@@ -73,74 +73,75 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Get existing section keys to detect deletions
+    // Delete sections that are no longer in the incoming payload
     const existingKeys = await prisma.landingSection.findMany({
       select: { id: true, sectionKey: true },
     });
     const incomingKeys = new Set(sections.map((s) => s.sectionKey));
-    const toDelete = existingKeys.filter((e) => !incomingKeys.has(e.sectionKey));
+    const toDeleteIds = existingKeys
+      .filter((e) => !incomingKeys.has(e.sectionKey))
+      .map((e) => e.id);
 
-    await prisma.$transaction(async (tx) => {
-      // Delete removed sections
-      for (const del of toDelete) {
-        await tx.landingSectionTranslation.deleteMany({
-          where: { sectionId: del.id },
-        });
-        await tx.landingSection.delete({ where: { id: del.id } });
-      }
+    if (toDeleteIds.length > 0) {
+      await prisma.landingSectionTranslation.deleteMany({
+        where: { sectionId: { in: toDeleteIds } },
+      });
+      await prisma.landingSection.deleteMany({
+        where: { id: { in: toDeleteIds } },
+      });
+    }
 
-      // Upsert each section + translations
-      for (const section of sections) {
-        const upserted = await tx.landingSection.upsert({
-          where: { sectionKey: section.sectionKey },
-          update: {
-            sectionType: section.sectionType,
-            sortOrder: section.sortOrder ?? 0,
-            imageUrl: section.imageUrl ?? null,
-            extraData: section.extraData ?? null,
-            status: section.status ?? "PUBLISHED",
-          },
-          create: {
-            sectionType: section.sectionType,
-            sectionKey: section.sectionKey,
-            sortOrder: section.sortOrder ?? 0,
-            imageUrl: section.imageUrl ?? null,
-            extraData: section.extraData ?? null,
-            status: section.status ?? "PUBLISHED",
-          },
-        });
+    // Upsert sections sequentially (each needs the id for translations)
+    for (const section of sections) {
+      const upserted = await prisma.landingSection.upsert({
+        where: { sectionKey: section.sectionKey },
+        update: {
+          sectionType: section.sectionType,
+          sortOrder: section.sortOrder ?? 0,
+          imageUrl: section.imageUrl ?? null,
+          extraData: section.extraData ?? null,
+          status: section.status ?? "PUBLISHED",
+        },
+        create: {
+          sectionType: section.sectionType,
+          sectionKey: section.sectionKey,
+          sortOrder: section.sortOrder ?? 0,
+          imageUrl: section.imageUrl ?? null,
+          extraData: section.extraData ?? null,
+          status: section.status ?? "PUBLISHED",
+        },
+      });
 
-        // Upsert translations in parallel per section
-        await Promise.all(
-          section.translations.map((t) =>
-            tx.landingSectionTranslation.upsert({
-              where: {
-                sectionId_locale: {
-                  sectionId: upserted.id,
-                  locale: t.locale,
-                },
-              },
-              update: {
-                title: t.title ?? "",
-                subtitle: t.subtitle ?? null,
-                description: t.description ?? null,
-                buttonText: t.buttonText ?? null,
-                buttonUrl: t.buttonUrl ?? null,
-              },
-              create: {
+      // Batch-upsert all translations for this section
+      await Promise.all(
+        section.translations.map((t) =>
+          prisma.landingSectionTranslation.upsert({
+            where: {
+              sectionId_locale: {
                 sectionId: upserted.id,
                 locale: t.locale,
-                title: t.title ?? "",
-                subtitle: t.subtitle ?? null,
-                description: t.description ?? null,
-                buttonText: t.buttonText ?? null,
-                buttonUrl: t.buttonUrl ?? null,
               },
-            })
-          )
-        );
-      }
-    }, { timeout: 30000 });
+            },
+            update: {
+              title: t.title ?? "",
+              subtitle: t.subtitle ?? null,
+              description: t.description ?? null,
+              buttonText: t.buttonText ?? null,
+              buttonUrl: t.buttonUrl ?? null,
+            },
+            create: {
+              sectionId: upserted.id,
+              locale: t.locale,
+              title: t.title ?? "",
+              subtitle: t.subtitle ?? null,
+              description: t.description ?? null,
+              buttonText: t.buttonText ?? null,
+              buttonUrl: t.buttonUrl ?? null,
+            },
+          })
+        )
+      );
+    }
 
     // Invalidate cache so frontend picks up changes immediately
     invalidateLandingCache();
