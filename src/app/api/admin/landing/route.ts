@@ -80,7 +80,6 @@ export async function PUT(request: NextRequest) {
     const incomingKeys = new Set(sections.map((s) => s.sectionKey));
     const toDelete = existingKeys.filter((e) => !incomingKeys.has(e.sectionKey));
 
-    // Use a transaction for atomicity
     await prisma.$transaction(async (tx) => {
       // Delete removed sections
       for (const del of toDelete) {
@@ -111,35 +110,37 @@ export async function PUT(request: NextRequest) {
           },
         });
 
-        // Upsert translations
-        for (const t of section.translations) {
-          await tx.landingSectionTranslation.upsert({
-            where: {
-              sectionId_locale: {
+        // Upsert translations in parallel per section
+        await Promise.all(
+          section.translations.map((t) =>
+            tx.landingSectionTranslation.upsert({
+              where: {
+                sectionId_locale: {
+                  sectionId: upserted.id,
+                  locale: t.locale,
+                },
+              },
+              update: {
+                title: t.title ?? "",
+                subtitle: t.subtitle ?? null,
+                description: t.description ?? null,
+                buttonText: t.buttonText ?? null,
+                buttonUrl: t.buttonUrl ?? null,
+              },
+              create: {
                 sectionId: upserted.id,
                 locale: t.locale,
+                title: t.title ?? "",
+                subtitle: t.subtitle ?? null,
+                description: t.description ?? null,
+                buttonText: t.buttonText ?? null,
+                buttonUrl: t.buttonUrl ?? null,
               },
-            },
-            update: {
-              title: t.title ?? "",
-              subtitle: t.subtitle ?? null,
-              description: t.description ?? null,
-              buttonText: t.buttonText ?? null,
-              buttonUrl: t.buttonUrl ?? null,
-            },
-            create: {
-              sectionId: upserted.id,
-              locale: t.locale,
-              title: t.title ?? "",
-              subtitle: t.subtitle ?? null,
-              description: t.description ?? null,
-              buttonText: t.buttonText ?? null,
-              buttonUrl: t.buttonUrl ?? null,
-            },
-          });
-        }
+            })
+          )
+        );
       }
-    });
+    }, { timeout: 30000 });
 
     // Invalidate cache so frontend picks up changes immediately
     invalidateLandingCache();
