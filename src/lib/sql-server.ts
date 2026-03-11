@@ -146,7 +146,8 @@ export async function callSqlServerProcedure<T = unknown>(
       }
     }
     const result = await request.execute(procedureName);
-    const set = result.recordsets?.[0];
+    const sets = result.recordsets as sql.IRecordSet<T>[] | undefined;
+    const set = sets?.[0];
     return Array.isArray(set) ? (set as T[]) : null;
   } catch (err) {
     console.error("[sql-server] Procedure error:", err);
