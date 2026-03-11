@@ -90,7 +90,12 @@
     "prefectures": "Sakop na Lugar",
     "detailsLink": "Tingnan ang Detalye ng Presyo",
     "ctaText": "Mag-apply Na",
-    "mapTitle": "Mapa ng Lugar"
+    "mapTitle": "Mapa ng Lugar",
+    "breakdownTitle": "Detalye ng Pagkalkula",
+    "breakdownTotal": "Kabuuan",
+    "estimatedUsage": "Tinatayang paggamit: {n} kWh/buwan",
+    "renewableSurcharge": "Dagdag-bayad para sa Renewable Energy",
+    "capacityCharge": "Bayad sa Kapasidad ng Kuryente"
   },
   "Chat": {
     "title": "Makipag-chat sa amin",

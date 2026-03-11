@@ -27,6 +27,28 @@ export type RegionPricing = {
   note: string;
 };
 
+export type TierDetail = {
+  label: string;
+  kwh: number;
+  unitPrice: number;
+  cost: number;
+};
+
+export type BillBreakdown = {
+  basicFeeLabel: string;
+  basicFee: number;
+  tiers: TierDetail[];
+  surcharge: { kwh: number; unitPrice: number; cost: number };
+  capacityCharge?: number;
+  total: number;
+};
+
+/** 再生可能エネルギー発電促進賦課金 (government-mandated, all providers) */
+export const RENEWABLE_SURCHARGE = 3.98;
+
+/** 容量拠出金反映額 (fixed monthly, Tokusuru Denki only) */
+export const CAPACITY_CHARGE = 143.58;
+
 export const REGIONS: RegionPricing[] = [
   // ── Hokkaido ──
   {
@@ -255,8 +277,10 @@ export const REGION_NAMES: Record<string, string> = {
 /** Calculate old provider monthly bill from kWh */
 export function calcOldBill(region: RegionPricing, kwh: number, ampere: number): number {
   let basicFee = 0;
+  let includedKwh = 0;
   if (region.isMinimumFee && region.minimumFee) {
     basicFee = region.minimumFee.oldPrice;
+    includedKwh = region.minimumFee.includedKwh;
   } else {
     const row = region.basicFee.find((r) => r.ampere === ampere);
     basicFee = row?.oldPrice ?? 0;
@@ -265,10 +289,10 @@ export function calcOldBill(region: RegionPricing, kwh: number, ampere: number):
   let volumeCost = 0;
   let remaining = kwh;
 
-  // 3-tier: 0-120, 120-300, 300+
-  const t1 = Math.min(remaining, 120);
-  volumeCost += t1 * region.volumeRate[0].price;
-  remaining -= t1;
+  const t1Total = Math.min(remaining, 120);
+  const t1Billable = Math.max(0, t1Total - includedKwh);
+  volumeCost += t1Billable * region.volumeRate[0].price;
+  remaining -= t1Total;
 
   if (remaining > 0) {
     const t2 = Math.min(remaining, 180);
@@ -280,7 +304,7 @@ export function calcOldBill(region: RegionPricing, kwh: number, ampere: number):
     volumeCost += remaining * region.volumeRate[2].price;
   }
 
-  return Math.round(basicFee + volumeCost);
+  return Math.round(basicFee + volumeCost + kwh * RENEWABLE_SURCHARGE);
 }
 
 /** Calculate Tokusuru Denki monthly bill from kWh */
@@ -305,43 +329,159 @@ export function calcNewBill(region: RegionPricing, kwh: number, ampere: number):
     volumeCost += remaining * region.newVolumeRate[1].price;
   }
 
-  return Math.round(basicFee + volumeCost);
+  return Math.round(basicFee + volumeCost + kwh * RENEWABLE_SURCHARGE + CAPACITY_CHARGE);
 }
 
-/** Estimate kWh from old provider bill amount */
+/**
+ * Estimate kWh from old provider bill amount.
+ * Bill = basicFee + tieredVolumeCost + kwh × RENEWABLE_SURCHARGE,
+ * so we use "effective price" (tier + surcharge) to reverse-solve for kWh.
+ */
 export function estimateKwhFromBill(region: RegionPricing, bill: number, ampere: number): number {
   let basicFee = 0;
+  let includedKwh = 0;
   if (region.isMinimumFee && region.minimumFee) {
     basicFee = region.minimumFee.oldPrice;
+    includedKwh = region.minimumFee.includedKwh;
   } else {
     const row = region.basicFee.find((r) => r.ampere === ampere);
     basicFee = row?.oldPrice ?? 0;
   }
 
   let remaining = bill - basicFee;
-  if (remaining <= 0) return 0;
+  if (remaining <= 0) return includedKwh;
 
   let kwh = 0;
 
-  // Tier 1: 0-120kWh
-  const t1Cost = 120 * region.volumeRate[0].price;
+  // Phase 0: included kWh (minimum-fee regions) – only surcharge applies
+  if (includedKwh > 0) {
+    const phase0Cost = includedKwh * RENEWABLE_SURCHARGE;
+    if (remaining <= phase0Cost) {
+      return Math.round(remaining / RENEWABLE_SURCHARGE);
+    }
+    remaining -= phase0Cost;
+    kwh = includedKwh;
+  }
+
+  // Effective price per tier = volume price + surcharge
+  const ep1 = region.volumeRate[0].price + RENEWABLE_SURCHARGE;
+  const t1Max = 120 - kwh;
+  const t1Cost = t1Max * ep1;
   if (remaining <= t1Cost) {
-    kwh += remaining / region.volumeRate[0].price;
+    kwh += remaining / ep1;
     return Math.round(kwh);
   }
-  kwh += 120;
+  kwh = 120;
   remaining -= t1Cost;
 
-  // Tier 2: 120-300kWh
-  const t2Cost = 180 * region.volumeRate[1].price;
+  const ep2 = region.volumeRate[1].price + RENEWABLE_SURCHARGE;
+  const t2Cost = 180 * ep2;
   if (remaining <= t2Cost) {
-    kwh += remaining / region.volumeRate[1].price;
+    kwh += remaining / ep2;
     return Math.round(kwh);
   }
   kwh += 180;
   remaining -= t2Cost;
 
-  // Tier 3: 300+
-  kwh += remaining / region.volumeRate[2].price;
+  const ep3 = region.volumeRate[2].price + RENEWABLE_SURCHARGE;
+  kwh += remaining / ep3;
   return Math.round(kwh);
+}
+
+/** Detailed old-provider bill breakdown */
+export function calcOldBillBreakdown(region: RegionPricing, kwh: number, ampere: number): BillBreakdown {
+  let basicFee = 0;
+  let basicFeeLabel = "";
+  let includedKwh = 0;
+
+  if (region.isMinimumFee && region.minimumFee) {
+    basicFee = region.minimumFee.oldPrice;
+    basicFeeLabel = `${region.minimumFee.includedKwh}kWh`;
+    includedKwh = region.minimumFee.includedKwh;
+  } else {
+    const row = region.basicFee.find((r) => r.ampere === ampere);
+    basicFee = row?.oldPrice ?? 0;
+    basicFeeLabel = `${ampere}A`;
+  }
+
+  const tiers: TierDetail[] = [];
+  let remaining = kwh;
+
+  const t1Total = Math.min(remaining, 120);
+  const t1Billable = Math.max(0, t1Total - includedKwh);
+  if (t1Billable > 0) {
+    tiers.push({
+      label: region.volumeRate[0].tier,
+      kwh: t1Billable,
+      unitPrice: region.volumeRate[0].price,
+      cost: t1Billable * region.volumeRate[0].price,
+    });
+  }
+  remaining -= t1Total;
+
+  if (remaining > 0) {
+    const t2 = Math.min(remaining, 180);
+    tiers.push({
+      label: region.volumeRate[1].tier,
+      kwh: t2,
+      unitPrice: region.volumeRate[1].price,
+      cost: t2 * region.volumeRate[1].price,
+    });
+    remaining -= t2;
+  }
+
+  if (remaining > 0) {
+    tiers.push({
+      label: region.volumeRate[2].tier,
+      kwh: remaining,
+      unitPrice: region.volumeRate[2].price,
+      cost: remaining * region.volumeRate[2].price,
+    });
+  }
+
+  const volumeCost = tiers.reduce((sum, t) => sum + t.cost, 0);
+  const surcharge = { kwh, unitPrice: RENEWABLE_SURCHARGE, cost: kwh * RENEWABLE_SURCHARGE };
+  return { basicFeeLabel, basicFee, tiers, surcharge, total: Math.round(basicFee + volumeCost + surcharge.cost) };
+}
+
+/** Detailed Tokusuru Denki bill breakdown */
+export function calcNewBillBreakdown(region: RegionPricing, kwh: number, ampere: number): BillBreakdown {
+  let basicFee = 0;
+  let basicFeeLabel = "";
+
+  if (region.isMinimumFee && region.minimumFee) {
+    basicFee = region.minimumFee.newPrice;
+    basicFeeLabel = "";
+  } else {
+    const row = region.basicFee.find((r) => r.ampere === ampere);
+    basicFee = row?.newPrice ?? 0;
+    basicFeeLabel = `${ampere}A`;
+  }
+
+  const tiers: TierDetail[] = [];
+  let remaining = kwh;
+
+  const t1 = Math.min(remaining, 200);
+  if (t1 > 0) {
+    tiers.push({
+      label: region.newVolumeRate[0].tier,
+      kwh: t1,
+      unitPrice: region.newVolumeRate[0].price,
+      cost: t1 * region.newVolumeRate[0].price,
+    });
+  }
+  remaining -= t1;
+
+  if (remaining > 0) {
+    tiers.push({
+      label: region.newVolumeRate[1].tier,
+      kwh: remaining,
+      unitPrice: region.newVolumeRate[1].price,
+      cost: remaining * region.newVolumeRate[1].price,
+    });
+  }
+
+  const volumeCost = tiers.reduce((sum, t) => sum + t.cost, 0);
+  const surcharge = { kwh, unitPrice: RENEWABLE_SURCHARGE, cost: kwh * RENEWABLE_SURCHARGE };
+  return { basicFeeLabel, basicFee, tiers, surcharge, capacityCharge: CAPACITY_CHARGE, total: Math.round(basicFee + volumeCost + surcharge.cost + CAPACITY_CHARGE) };
 }

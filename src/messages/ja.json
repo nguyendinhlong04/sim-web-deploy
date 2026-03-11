@@ -90,7 +90,12 @@
     "prefectures": "対象エリア",
     "detailsLink": "料金詳細を見る",
     "ctaText": "今すぐ申し込む",
-    "mapTitle": "エリアマップ"
+    "mapTitle": "エリアマップ",
+    "breakdownTitle": "計算内訳",
+    "breakdownTotal": "合計",
+    "estimatedUsage": "推定使用量: {n} kWh/月",
+    "renewableSurcharge": "再エネ賦課金（再生可能エネルギー発電促進賦課金）",
+    "capacityCharge": "容量拠出金反映額"
   },
   "Chat": {
     "title": "チャットでお問い合わせ",

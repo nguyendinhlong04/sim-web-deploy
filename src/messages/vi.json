@@ -90,7 +90,12 @@
     "prefectures": "Khu vực áp dụng",
     "detailsLink": "Xem chi tiết giá",
     "ctaText": "Đăng ký ngay",
-    "mapTitle": "Bản đồ khu vực"
+    "mapTitle": "Bản đồ khu vực",
+    "breakdownTitle": "Chi tiết tính toán",
+    "breakdownTotal": "Tổng cộng",
+    "estimatedUsage": "Ước tính sử dụng: {n} kWh/tháng",
+    "renewableSurcharge": "Phụ phí hỗ trợ năng lượng tái tạo",
+    "capacityCharge": "Phí đóng góp công suất"
   },
   "Chat": {
     "title": "Chat với chúng tôi",

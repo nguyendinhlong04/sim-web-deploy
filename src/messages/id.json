@@ -90,7 +90,12 @@
     "prefectures": "Area Layanan",
     "detailsLink": "Lihat Detail Harga",
     "ctaText": "Daftar Sekarang",
-    "mapTitle": "Peta Wilayah"
+    "mapTitle": "Peta Wilayah",
+    "breakdownTitle": "Rincian Perhitungan",
+    "breakdownTotal": "Total",
+    "estimatedUsage": "Perkiraan penggunaan: {n} kWh/bulan",
+    "renewableSurcharge": "Biaya Penunjang Energi Terbarukan",
+    "capacityCharge": "Biaya Kontribusi Kapasitas"
   },
   "Chat": {
     "title": "Chat dengan kami",

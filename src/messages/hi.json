@@ -90,7 +90,12 @@
     "prefectures": "कवर किए गए क्षेत्र",
     "detailsLink": "मूल्य विवरण देखें",
     "ctaText": "अभी आवेदन करें",
-    "mapTitle": "क्षेत्र का नक्शा"
+    "mapTitle": "क्षेत्र का नक्शा",
+    "breakdownTitle": "गणना विवरण",
+    "breakdownTotal": "कुल",
+    "estimatedUsage": "अनुमानित उपयोग: {n} kWh/माह",
+    "renewableSurcharge": "नवीकरणीय ऊर्जा सहायता अधिभार",
+    "capacityCharge": "क्षमता योगदान शुल्क"
   },
   "Chat": {
     "title": "हमसे चैट करें",

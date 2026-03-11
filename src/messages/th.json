@@ -90,7 +90,12 @@
     "prefectures": "พื้นที่ให้บริการ",
     "detailsLink": "ดูรายละเอียดราคา",
     "ctaText": "สมัครเลย",
-    "mapTitle": "แผนที่พื้นที่"
+    "mapTitle": "แผนที่พื้นที่",
+    "breakdownTitle": "รายละเอียดการคำนวณ",
+    "breakdownTotal": "รวม",
+    "estimatedUsage": "ประมาณการใช้: {n} kWh/เดือน",
+    "renewableSurcharge": "ค่าสนับสนุนพลังงานหมุนเวียน",
+    "capacityCharge": "ค่าสมทบกำลังการผลิต"
   },
   "Chat": {
     "title": "แชทกับเรา",

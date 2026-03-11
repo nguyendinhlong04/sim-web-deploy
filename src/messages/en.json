@@ -90,7 +90,12 @@
     "prefectures": "Covered Areas",
     "detailsLink": "View Pricing Details",
     "ctaText": "Apply Now",
-    "mapTitle": "Area Map"
+    "mapTitle": "Area Map",
+    "breakdownTitle": "Calculation Breakdown",
+    "breakdownTotal": "Total",
+    "estimatedUsage": "Estimated usage: {n} kWh/month",
+    "renewableSurcharge": "Renewable Energy Surcharge",
+    "capacityCharge": "Capacity Contribution Charge"
   },
   "Chat": {
     "title": "Chat with us",

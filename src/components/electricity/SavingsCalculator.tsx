@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { RegionPricing } from "@/lib/electricity-pricing";
-import { calcOldBill, calcNewBill, estimateKwhFromBill } from "@/lib/electricity-pricing";
+import type { RegionPricing, BillBreakdown } from "@/lib/electricity-pricing";
+import { estimateKwhFromBill, calcOldBillBreakdown, calcNewBillBreakdown } from "@/lib/electricity-pricing";
 
 type Props = {
   region: RegionPricing;
@@ -18,6 +18,9 @@ export default function SavingsCalculator({ region, t }: Props) {
     oldMonthly: number;
     newMonthly: number;
     yearlySaving: number;
+    estimatedKwh: number;
+    oldBreakdown: BillBreakdown;
+    newBreakdown: BillBreakdown;
   } | null>(null);
 
   const ampereOptions = region.isMinimumFee ? [] : region.basicFee.map((r) => r.ampere);
@@ -34,11 +37,18 @@ export default function SavingsCalculator({ region, t }: Props) {
       if (!kwh || kwh <= 0) return;
     }
 
-    const oldMonthly = calcOldBill(region, kwh, ampere);
-    const newMonthly = calcNewBill(region, kwh, ampere);
-    const yearlySaving = (oldMonthly - newMonthly) * 12;
+    const oldBreakdown = calcOldBillBreakdown(region, kwh, ampere);
+    const newBreakdown = calcNewBillBreakdown(region, kwh, ampere);
+    const yearlySaving = (oldBreakdown.total - newBreakdown.total) * 12;
 
-    setResult({ oldMonthly, newMonthly, yearlySaving });
+    setResult({
+      oldMonthly: oldBreakdown.total,
+      newMonthly: newBreakdown.total,
+      yearlySaving,
+      estimatedKwh: kwh,
+      oldBreakdown,
+      newBreakdown,
+    });
   };
 
   const savingPct = result && result.oldMonthly > 0
@@ -216,6 +226,130 @@ export default function SavingsCalculator({ region, t }: Props) {
             )}
           </div>
         </div>
+
+        {/* ── Calculation Breakdown ── */}
+        {result && (
+          <div className="mt-6 border-t border-gray-100 pt-6">
+            <h4 className="mb-1 text-sm font-bold text-gray-700">{t("breakdownTitle")}</h4>
+            {inputMode === "bill" && (
+              <p className="mb-3 text-xs text-gray-400">
+                {t("estimatedUsage").replace("{n}", String(result.estimatedKwh))}
+              </p>
+            )}
+
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              {/* Old provider */}
+              <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-4">
+                <div className="mb-3 flex items-center gap-2 text-sm font-bold text-gray-700">
+                  {region.providerName}
+                  {result.oldBreakdown.basicFeeLabel && (
+                    <span className="font-normal text-gray-400">
+                      ({result.oldBreakdown.basicFeeLabel})
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">
+                      {region.isMinimumFee ? t("minimumFee") : t("basicFee")}
+                    </span>
+                    <span className="font-medium text-gray-700">
+                      {result.oldBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                    </span>
+                  </div>
+                  {result.oldBreakdown.tiers.map((tier, i) => (
+                    <div key={i} className="flex justify-between gap-2">
+                      <span className="text-gray-500">
+                        {tier.label}
+                        <span className="ml-1 text-gray-400">
+                          {tier.kwh}kWh × {tier.unitPrice}円
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-medium text-gray-700">
+                        {tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      </span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-500">
+                      {t("renewableSurcharge")}
+                      <span className="ml-1 text-gray-400">
+                        {result.oldBreakdown.surcharge.kwh}kWh × {result.oldBreakdown.surcharge.unitPrice}円
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium text-gray-700">
+                      {result.oldBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-gray-200 pt-1.5 font-bold">
+                    <span className="text-gray-600">{t("breakdownTotal")}</span>
+                    <span className="text-gray-800">
+                      {result.oldBreakdown.total.toLocaleString()}{t("unit")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* New provider */}
+              <div className="rounded-xl border border-orange-200 bg-orange-50/80 p-4">
+                <div className="mb-3 flex items-center gap-2 text-sm font-bold text-orange-700">
+                  トクスルでんき
+                  {result.newBreakdown.basicFeeLabel && (
+                    <span className="font-normal text-orange-400">
+                      ({result.newBreakdown.basicFeeLabel})
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">{t("basicFee")}</span>
+                    <span className="font-medium text-orange-700">
+                      {result.newBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                    </span>
+                  </div>
+                  {result.newBreakdown.tiers.map((tier, i) => (
+                    <div key={i} className="flex justify-between gap-2">
+                      <span className="text-gray-500">
+                        {tier.label}
+                        <span className="ml-1 text-gray-400">
+                          {tier.kwh}kWh × {tier.unitPrice}円
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-medium text-orange-700">
+                        {tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      </span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-500">
+                      {t("renewableSurcharge")}
+                      <span className="ml-1 text-gray-400">
+                        {result.newBreakdown.surcharge.kwh}kWh × {result.newBreakdown.surcharge.unitPrice}円
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium text-orange-700">
+                      {result.newBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                    </span>
+                  </div>
+                  {result.newBreakdown.capacityCharge != null && result.newBreakdown.capacityCharge > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-gray-500">{t("capacityCharge")}</span>
+                      <span className="shrink-0 font-medium text-orange-700">
+                        {result.newBreakdown.capacityCharge.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-orange-200 pt-1.5 font-bold">
+                    <span className="text-orange-600">{t("breakdownTotal")}</span>
+                    <span className="text-orange-700">
+                      {result.newBreakdown.total.toLocaleString()}{t("unit")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
