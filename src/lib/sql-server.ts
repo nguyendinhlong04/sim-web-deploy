@@ -94,7 +94,7 @@ export type QueryResult<T> =
  */
 export async function querySqlServer<T = unknown>(
   query: string,
-  params?: { name: string; type: sql.SqlType; value: unknown }[]
+  params?: { name: string; type: sql.ISqlType; value: unknown }[]
 ): Promise<QueryResult<T>> {
   let poolInstance: sql.ConnectionPool | null = null;
   try {
@@ -128,7 +128,7 @@ export async function querySqlServer<T = unknown>(
  */
 export async function callSqlServerProcedure<T = unknown>(
   procedureName: string,
-  params?: { name: string; type: sql.SqlType; value: unknown }[]
+  params?: { name: string; type: sql.ISqlType; value: unknown }[]
 ): Promise<T[] | null> {
   let poolInstance: sql.ConnectionPool | null = null;
   try {
