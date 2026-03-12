@@ -62,6 +62,17 @@ function isYouTubeUrl(url: string): boolean {
   return url.includes("youtube.com") || url.includes("youtu.be");
 }
 
+const EXPAND_LABELS: Record<string, { more: string; less: string }> = {
+  vi: { more: "Xem thêm", less: "Thu gọn" },
+  en: { more: "Show more", less: "Show less" },
+  ja: { more: "もっと見る", less: "折りたたむ" },
+  th: { more: "ดูเพิ่มเติม", less: "ย่อ" },
+  fil: { more: "Tingnan pa", less: "Bawasan" },
+  hi: { more: "और देखें", less: "कम देखें" },
+  my: { more: "ပိုမိုကြည့်ရန်", less: "ချုံ့ရန်" },
+  id: { more: "Lihat lainnya", less: "Sembunyikan" },
+};
+
 export default function SimProductDetailPage({ params }: { params: { slug: string } }) {
   const locale = useLocale();
   const router = useRouter();
@@ -69,7 +80,9 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
-  const [openInfo, setOpenInfo] = useState<number | null>(null);
+  const [openInfo, setOpenInfo] = useState<number | null>(0);
+  const [infoExpanded, setInfoExpanded] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
 
   useEffect(() => {
     fetch(`/api/sim-products?locale=${locale}`)
@@ -123,6 +136,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
   }
 
   const t = product.translations[0] ?? { name: product.slug, subtitle: "", description: "" };
+  const expandLabel = EXPAND_LABELS[locale] ?? EXPAND_LABELS.en;
   // Combine images and videos into a single gallery, sorted by sortOrder
   const galleryItems = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder);
   const isPromoActive =
@@ -310,10 +324,40 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
 
           {/* Description */}
           {t.description && (
-            <div
-              className="prose prose-sm max-w-none text-gray-700 prose-a:text-blue-600 prose-a:underline"
-              dangerouslySetInnerHTML={{ __html: t.description }}
-            />
+            <div className="relative">
+              <div
+                className={`prose prose-sm max-w-none text-gray-700 prose-a:text-blue-600 prose-a:underline overflow-hidden transition-all duration-300 ${
+                  descExpanded ? "" : "max-h-40"
+                }`}
+                dangerouslySetInnerHTML={{ __html: t.description }}
+              />
+              {!descExpanded && (
+                <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent" />
+              )}
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setDescExpanded(!descExpanded)}
+                  className="mt-2 flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                >
+                  {descExpanded ? (
+                    <>
+                      {expandLabel.less}
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                      </svg>
+                    </>
+                  ) : (
+                    <>
+                      {expandLabel.more}
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -334,13 +378,51 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
                     className="flex w-full items-center justify-between px-5 py-4 text-left"
                   >
                     <span className="font-medium text-gray-900">{st.title}</span>
-                    <span className="ml-2 text-gray-400">{isOpen ? "−" : "+"}</span>
+                    <svg
+                      className={`ml-2 h-5 w-5 text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
                   </button>
                   {isOpen && (
-                    <div
-                      className="prose prose-sm max-w-none px-5 pb-4 text-gray-600 prose-a:text-blue-600 prose-a:underline"
-                      dangerouslySetInnerHTML={{ __html: st.description }}
-                    />
+                    <div className="relative px-5 pb-4">
+                      <div
+                        className={`prose prose-sm max-w-none text-gray-600 prose-a:text-blue-600 prose-a:underline overflow-hidden transition-all duration-300 ${
+                          infoExpanded ? "" : "max-h-48"
+                        }`}
+                        dangerouslySetInnerHTML={{ __html: st.description }}
+                      />
+                      {!infoExpanded && (
+                        <div className="pointer-events-none absolute bottom-4 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent" />
+                      )}
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setInfoExpanded(!infoExpanded)}
+                          className="mt-2 flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                        >
+                          {infoExpanded ? (
+                            <>
+                              {expandLabel.less}
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                              </svg>
+                            </>
+                          ) : (
+                            <>
+                              {expandLabel.more}
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
               );
@@ -356,7 +438,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
             <h2 className="text-xl font-semibold text-gray-900">Related Products</h2>
             <div className="h-px flex-1 bg-gray-200" />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {relatedProducts.map((p) => {
               const pt = p.translations[0] ?? { name: p.slug, subtitle: "" };
               const thumb = getThumb(p);
@@ -367,15 +449,13 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
                   href={`/${locale}/sim-the/${p.slug}`}
                   className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
                 >
-                  {/* Promo badge */}
-                  {promo && (
-                    <div className="absolute left-2 top-2 z-10 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                      SALE
-                    </div>
-                  )}
-
                   {/* Image */}
                   <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+                    {promo && (
+                      <div className="absolute left-2 top-2 z-10 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                        SALE
+                      </div>
+                    )}
                     {thumb ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
