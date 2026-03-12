@@ -10,6 +10,7 @@ async function isAdmin(req: NextRequest) {
 
 const createSchema = z.object({
   slug: z.string().min(1).max(200),
+  sku: z.string().max(100).default(""),
   group: z.string().min(1),
   provider: z.string().min(1),
   price: z.number().min(0).default(0),

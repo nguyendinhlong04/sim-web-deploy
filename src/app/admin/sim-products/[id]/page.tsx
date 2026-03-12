@@ -43,6 +43,7 @@ type InfoSection = {
 
 type FormData = {
   slug: string;
+  sku: string;
   group: string;
   provider: string;
   price: number;
@@ -69,6 +70,7 @@ const emptyTranslation = (locale: string): Translation => ({
 
 const emptyForm: FormData = {
   slug: "",
+  sku: "",
   group: "DATA",
   provider: "SOFTBANK",
   price: 0,
@@ -125,6 +127,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
         });
         setForm({
           slug: data.slug ?? "",
+          sku: data.sku ?? "",
           group: data.group ?? "DATA",
           provider: data.provider ?? "SOFTBANK",
           price: data.price ?? 0,
@@ -403,7 +406,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           <h2 className="mb-4 text-lg font-semibold text-gray-900">Product Information</h2>
           <div className="grid gap-4">
             {/* Common fields */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className={labelCls}>Slug</label>
                 <input
@@ -412,6 +415,16 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   value={form.slug}
                   onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                   placeholder="auto-generated-from-name"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>SKU</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={form.sku}
+                  onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
+                  placeholder="SIM-DATA-001"
                 />
               </div>
               <div>

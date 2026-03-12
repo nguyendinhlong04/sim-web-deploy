@@ -10,6 +10,7 @@ async function isAdmin(req: NextRequest) {
 
 const updateSchema = z.object({
   slug: z.string().min(1).max(200).optional(),
+  sku: z.string().max(100).optional(),
   group: z.string().min(1).optional(),
   provider: z.string().min(1).optional(),
   price: z.number().min(0).optional(),
