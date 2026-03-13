@@ -8,11 +8,11 @@ type Props = {
 };
 
 function fmtYen(n: number): string {
-  return n.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "円";
+  return "￥" + n.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function fmtSaving(diff: number): string {
-  return diff.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "円";
+  return "￥" + diff.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export default function PricingTable({ region, t }: Props) {

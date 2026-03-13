@@ -11,11 +11,13 @@ type Product = {
   slug: string;
   group: string;
   provider: string;
-  price: number;
-  promoPrice: number | null;
-  promoEnd: string | null;
   dataCapacity: string;
   validityDays: number;
+  sellingPrice: number | null;
+  promoSellingPrice: number | null;
+  billingRate: number | null;
+  promoBillingRate: number | null;
+  nextBillingDate: string | null;
   translations: { name: string; subtitle: string }[];
   media: { url: string; type: string }[];
 };
@@ -47,7 +49,7 @@ export default function HomePage() {
     // Fetch SIM products
     fetch(`/api/sim-products?locale=${locale}`)
       .then((r) => r.json())
-      .then((data) => setSimProducts((data.items ?? []).slice(0, 6)))
+      .then((data) => setSimProducts((data.items ?? []).slice(0, 10)))
       .catch(() => {})
       .finally(() => setLoading(false));
 
@@ -117,28 +119,24 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse rounded-2xl border border-gray-200 bg-white">
-                <div className="aspect-[16/10] rounded-t-2xl bg-gray-200" />
-                <div className="p-5 space-y-3">
-                  <div className="flex gap-2">
-                    <div className="h-5 w-16 rounded-full bg-gray-200" />
-                    <div className="h-5 w-12 rounded-full bg-gray-200" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="animate-pulse rounded-xl border border-gray-200 bg-white">
+                <div className="aspect-[4/3] rounded-t-xl bg-gray-200" />
+                <div className="space-y-2 p-3 lg:p-2.5">
+                  <div className="flex gap-1">
+                    <div className="h-4 w-10 rounded bg-gray-200" />
+                    <div className="h-4 w-8 rounded bg-gray-200" />
                   </div>
-                  <div className="h-5 w-3/4 rounded bg-gray-200" />
-                  <div className="h-4 w-1/2 rounded bg-gray-200" />
-                  <div className="flex justify-between pt-2">
-                    <div className="h-6 w-20 rounded bg-gray-200" />
-                    <div className="h-8 w-24 rounded-full bg-gray-200" />
-                  </div>
+                  <div className="h-4 w-3/4 rounded bg-gray-200" />
+                  <div className="h-5 w-16 rounded bg-gray-200" />
                 </div>
               </div>
             ))}
           </div>
         ) : simProducts.length > 0 ? (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
               {simProducts.map((p) => (
                 <SimProductCard
                   key={p.id}
@@ -151,9 +149,11 @@ export default function HomePage() {
                   group={p.group}
                   dataCapacity={p.dataCapacity}
                   validityDays={p.validityDays}
-                  price={p.price}
-                  promoPrice={p.promoPrice}
-                  promoEnd={p.promoEnd}
+                  sellingPrice={p.sellingPrice}
+                  promoSellingPrice={p.promoSellingPrice}
+                  billingRate={p.billingRate}
+                  promoBillingRate={p.promoBillingRate}
+                  nextBillingDate={p.nextBillingDate}
                   daysLabel={t("days")}
                   promoLabel={t("promo")}
                   ctaLabel={common("learnMore")}

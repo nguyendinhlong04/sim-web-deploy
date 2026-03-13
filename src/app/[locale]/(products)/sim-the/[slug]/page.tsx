@@ -5,6 +5,8 @@ import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StructuredData from "@/components/seo/StructuredData";
+import { getPricingLabels, formatLifetimePromo, formatLocalDate } from "@/lib/pricing-labels";
+import AddToCartButton from "@/components/cart/AddToCartButton";
 
 type Translation = { name: string; subtitle: string; description: string };
 type MediaItem = { url: string; type: string; sortOrder: number };
@@ -18,12 +20,15 @@ type Product = {
   slug: string;
   group: string;
   provider: string;
-  price: number;
-  promoPrice: number | null;
-  promoEnd: string | null;
-  promoStart: string | null;
   dataCapacity: string;
   validityDays: number;
+  sellingPrice: number | null;
+  promoSellingPrice: number | null;
+  promoSellingEnd: string | null;
+  billingRate: number | null;
+  promoBillingRate: number | null;
+  promoBillingEnd: string | null;
+  nextBillingDate: string | null;
   translations: Translation[];
   media: MediaItem[];
   infoSections: InfoSection[];
@@ -112,7 +117,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
       })
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((r) => r.product);
   }, [product, allProducts]);
 
@@ -137,17 +142,19 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
 
   const t = product.translations[0] ?? { name: product.slug, subtitle: "", description: "" };
   const expandLabel = EXPAND_LABELS[locale] ?? EXPAND_LABELS.en;
-  // Combine images and videos into a single gallery, sorted by sortOrder
+  const pl = getPricingLabels(locale);
   const galleryItems = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder);
-  const isPromoActive =
-    product.promoPrice != null && product.promoEnd && new Date(product.promoEnd) > new Date();
+  const hasSellingPromo =
+    product.promoSellingPrice != null && product.sellingPrice != null;
+  const hasBillingPromo =
+    product.promoBillingRate != null && product.billingRate != null;
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
 
   const getThumb = (p: Product) => p.media.find((m) => m.type === "IMAGE")?.url;
-  const isItemPromoActive = (p: Product) =>
-    p.promoPrice != null && p.promoEnd && new Date(p.promoEnd) > new Date();
+  const itemHasBillingPromo = (p: Product) =>
+    p.promoBillingRate != null && p.billingRate != null;
 
   return (
     <section className="space-y-8">
@@ -160,7 +167,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
           brand: { "@type": "Brand", name: product.provider },
           offers: {
             "@type": "Offer",
-            price: isPromoActive ? product.promoPrice : product.price,
+            price: hasSellingPromo ? product.promoSellingPrice : product.sellingPrice,
             priceCurrency: "JPY",
             availability: "https://schema.org/InStock",
           },
@@ -300,27 +307,136 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
           </div>
 
           {/* Pricing */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            {isPromoActive ? (
-              <div className="space-y-1">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-bold text-red-600">
-                    {formatPrice(product.promoPrice!)}
+          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            {/* Monthly fee -- primary / prominent */}
+            {product.billingRate != null && (
+              <div className="bg-gradient-to-br from-indigo-50 via-white to-purple-50 px-5 py-5">
+                <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">
+                  {pl.monthlyFee}
+                </p>
+                {hasBillingPromo ? (
+                  <div className="mt-2">
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-3xl font-extrabold text-indigo-700">
+                        {formatPrice(product.promoBillingRate!)}
+                      </span>
+                      <span className="text-lg text-gray-400 line-through">
+                        {formatPrice(product.billingRate)}
+                      </span>
+                      {product.billingRate > 0 && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">
+                          -{Math.round((1 - product.promoBillingRate! / product.billingRate) * 100)}%
+                        </span>
+                      )}
+                    </div>
+                    {product.promoBillingEnd && (
+                      <p className="mt-1 text-sm italic text-indigo-600/80">
+                        {formatLifetimePromo(product.promoBillingEnd, locale)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <span className="mt-2 block text-3xl font-extrabold text-gray-900">
+                    {formatPrice(product.billingRate)}
                   </span>
-                  <span className="text-lg text-gray-400 line-through">
-                    {formatPrice(product.price)}
-                  </span>
-                </div>
-                <p className="text-sm text-green-600">
-                  Promo ends {new Date(product.promoEnd!).toLocaleDateString()}
+                )}
+              </div>
+            )}
+
+            {/* Divider */}
+            {product.billingRate != null && (product.sellingPrice != null || product.nextBillingDate) && (
+              <div className="border-t border-gray-200" />
+            )}
+
+            {/* First month fee + Next billing date */}
+            {(product.sellingPrice != null || product.nextBillingDate) && (
+              <div className="grid gap-px bg-gray-200 sm:grid-cols-2">
+                {product.sellingPrice != null && (
+                  <div className="bg-white px-5 py-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">
+                      {pl.firstMonthFee}
+                    </p>
+                    {hasSellingPromo ? (
+                      <div className="mt-1.5">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xl font-bold text-red-600">
+                            {formatPrice(product.promoSellingPrice!)}
+                          </span>
+                          <span className="text-sm text-gray-400 line-through">
+                            {formatPrice(product.sellingPrice)}
+                          </span>
+                        </div>
+                        {product.promoSellingEnd && (
+                          <p className="mt-0.5 text-xs text-green-600">
+                            {pl.promoUntil} {formatLocalDate(product.promoSellingEnd, locale)}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="mt-1.5 block text-xl font-bold text-gray-900">
+                        {formatPrice(product.sellingPrice)}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {product.nextBillingDate && (() => {
+                  const parts = product.nextBillingDate.split("/");
+                  const billingMonth = parts.length >= 2 ? parseInt(parts[1], 10) : null;
+                  const usageMonth = billingMonth != null && !Number.isNaN(billingMonth)
+                    ? String(billingMonth === 12 ? 1 : billingMonth + 1).padStart(2, "0")
+                    : null;
+                  return (
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">
+                        {pl.nextBillingDate}
+                      </p>
+                      <span className="mt-1.5 block text-xl font-bold text-gray-900">
+                        {product.nextBillingDate}
+                      </span>
+                      {usageMonth && (
+                        <p className="mt-1 text-xs text-gray-500">
+                          {pl.billingForMonth.replace("{month}", usageMonth)}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* Free shipping perk banner */}
+            <div className="border-t border-gray-200 bg-gradient-to-r from-amber-50 to-orange-50 px-5 py-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-[11px] font-bold text-white">
+                  ★
+                </span>
+                <p className="text-sm font-medium leading-snug text-amber-900">
+                  {pl.freeShippingPerk}
                 </p>
               </div>
-            ) : (
-              <span className="text-3xl font-bold text-gray-900">
-                {formatPrice(product.price)}
-              </span>
-            )}
+            </div>
           </div>
+
+          {/* Add to Cart */}
+          <AddToCartButton
+            product={{
+              productId: product.id,
+              slug: product.slug,
+              name: t.name,
+              imageUrl: product.media.find((m) => m.type === "IMAGE")?.url ?? "",
+              provider: product.provider,
+              group: product.group,
+              dataCapacity: product.dataCapacity,
+              validityDays: product.validityDays,
+              unitPrice: hasSellingPromo
+                ? product.promoSellingPrice!
+                : product.sellingPrice ?? 0,
+              monthlyRate: hasBillingPromo
+                ? product.promoBillingRate!
+                : product.billingRate,
+              nextBillingDate: product.nextBillingDate,
+            }}
+          />
 
           {/* Description */}
           {t.description && (
@@ -438,82 +554,82 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
             <h2 className="text-xl font-semibold text-gray-900">Related Products</h2>
             <div className="h-px flex-1 bg-gray-200" />
           </div>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
             {relatedProducts.map((p) => {
               const pt = p.translations[0] ?? { name: p.slug, subtitle: "" };
               const thumb = getThumb(p);
-              const promo = isItemPromoActive(p);
+              const promo = itemHasBillingPromo(p);
+              const discount =
+                promo && p.billingRate! > 0
+                  ? Math.round((1 - p.promoBillingRate! / p.billingRate!) * 100)
+                  : 0;
               return (
                 <Link
                   key={p.id}
                   href={`/${locale}/sim-the/${p.slug}`}
-                  className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+                  className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-purple-300 hover:ring-2 hover:ring-purple-100"
                 >
                   {/* Image */}
                   <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                    {promo && (
-                      <div className="absolute left-2 top-2 z-10 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                        SALE
-                      </div>
-                    )}
                     {thumb ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={thumb}
                         alt={pt.name}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover transition group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-sm text-gray-400">
                         No image
                       </div>
                     )}
+                    {promo && (
+                      <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm lg:text-[9px]">
+                        SALE
+                      </span>
+                    )}
                   </div>
 
                   {/* Content */}
-                  <div className="p-3">
-                    {/* Tags */}
-                    <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
+                  <div className="p-3 lg:p-2.5">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-1">
+                      <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700 lg:text-[9px]">
                         {p.provider}
                       </span>
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                        {GROUP_LABELS[p.group] ?? p.group}
+                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 lg:text-[9px]">
+                        {p.dataCapacity || p.group}
                       </span>
-                      {p.dataCapacity && (
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
-                          {p.dataCapacity}
-                        </span>
-                      )}
+                      <span className="text-[10px] text-gray-400 lg:text-[9px]">{p.validityDays}d</span>
                     </div>
-
-                    {/* Name */}
-                    <h3 className="line-clamp-2 text-sm font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
-                      {pt.name}
-                    </h3>
-
-                    {/* Specs */}
-                    <p className="mt-1 text-xs text-gray-400">
-                      {p.validityDays} days
-                    </p>
-
-                    {/* Price */}
-                    <div className="mt-2 flex items-baseline gap-1.5">
-                      {promo ? (
-                        <>
-                          <span className="text-base font-bold text-red-600">
-                            {formatPrice(p.promoPrice!)}
-                          </span>
-                          <span className="text-xs text-gray-400 line-through">
-                            {formatPrice(p.price)}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-base font-bold text-gray-900">
-                          {formatPrice(p.price)}
-                        </span>
-                      )}
-                    </div>
+                    <h3 className="text-sm font-semibold leading-snug text-gray-900 lg:text-xs">{pt.name}</h3>
+                    {p.billingRate != null && (
+                      <div className="mt-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500 lg:text-[9px]">
+                          {pl.monthlyShort}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                          {promo ? (
+                            <>
+                              <span className="text-base font-bold text-indigo-700 lg:text-sm">
+                                {formatPrice(p.promoBillingRate!)}
+                              </span>
+                              <span className="text-xs text-gray-400 line-through lg:text-[11px]">
+                                {formatPrice(p.billingRate)}
+                              </span>
+                              {discount > 0 && (
+                                <span className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold text-red-600 lg:text-[9px]">
+                                  -{discount}%
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-base font-bold text-gray-900 lg:text-sm">
+                              {formatPrice(p.billingRate)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Link>
               );

@@ -1,0 +1,503 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { DELIVERY_TIME_OPTIONS } from "@/lib/pricing-labels";
+
+const STATUSES = ["", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
+
+const STATUS_STYLES: Record<string, string> = {
+  PENDING: "bg-yellow-50 text-yellow-700 border-yellow-200",
+  CONFIRMED: "bg-blue-50 text-blue-700 border-blue-200",
+  SHIPPED: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  DELIVERED: "bg-green-50 text-green-700 border-green-200",
+  CANCELLED: "bg-red-50 text-red-700 border-red-200",
+};
+
+const NEXT_STATUS: Record<string, string> = {
+  PENDING: "CONFIRMED",
+  CONFIRMED: "SHIPPED",
+  SHIPPED: "DELIVERED",
+};
+
+type OrderItem = {
+  id: string;
+  productName: string;
+  productSlug: string;
+  provider: string;
+  group: string;
+  quantity: number;
+  unitPrice: number;
+  monthlyRate: number | null;
+  nextBillingDate: string | null;
+  imageUrl: string;
+};
+
+type Order = {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  postalCode: string;
+  address1: string;
+  address2: string;
+  deliveryDate: string | null;
+  deliveryTime: string | null;
+  locale: string;
+  status: string;
+  notes: string | null;
+  totalAmount: number;
+  items: OrderItem[];
+  createdAt: string;
+};
+
+const formatPrice = (n: number) =>
+  new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
+
+const formatDate = (d: string) =>
+  new Date(d).toLocaleDateString("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+const getDeliveryTimeLabel = (val: string | null) => {
+  if (!val) return "-";
+  return DELIVERY_TIME_OPTIONS.find((o) => o.value === val)?.label ?? val;
+};
+
+export default function AdminOrdersPage() {
+  const router = useRouter();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterStatus, setFilterStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<Order | null>(null);
+  const [notesDraft, setNotesDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const fetchOrders = async () => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (filterStatus) params.set("status", filterStatus);
+    if (search.trim()) params.set("search", search.trim());
+    try {
+      const res = await fetch(`/api/admin/orders?${params}`);
+      if (res.status === 401) { router.push("/admin/login"); return; }
+      const data = await res.json();
+      setOrders(data.items ?? []);
+    } catch { /* ignore */ }
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchOrders(); }, [filterStatus]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchOrders();
+  };
+
+  const updateStatus = async (order: Order, newStatus: string) => {
+    setSaving(true);
+    await fetch("/api/admin/orders", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: order.id, status: newStatus }),
+    });
+    setSaving(false);
+    fetchOrders();
+    if (selected?.id === order.id) {
+      setSelected({ ...order, status: newStatus });
+    }
+  };
+
+  const saveNotes = async () => {
+    if (!selected) return;
+    setSaving(true);
+    await fetch("/api/admin/orders", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: selected.id, notes: notesDraft }),
+    });
+    setSaving(false);
+    setSelected({ ...selected, notes: notesDraft });
+    fetchOrders();
+  };
+
+  const openDetail = (order: Order) => {
+    setSelected(order);
+    setNotesDraft(order.notes ?? "");
+  };
+
+  const counts = {
+    all: orders.length,
+    PENDING: orders.filter((o) => o.status === "PENDING").length,
+    CONFIRMED: orders.filter((o) => o.status === "CONFIRMED").length,
+    SHIPPED: orders.filter((o) => o.status === "SHIPPED").length,
+  };
+
+  return (
+    <section className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Orders</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage customer orders for SIM products
+          </p>
+        </div>
+        <div className="flex gap-2 text-xs">
+          {counts.PENDING > 0 && (
+            <span className="rounded-full bg-yellow-100 px-3 py-1 font-medium text-yellow-800">
+              {counts.PENDING} pending
+            </span>
+          )}
+          {counts.CONFIRMED > 0 && (
+            <span className="rounded-full bg-blue-100 px-3 py-1 font-medium text-blue-800">
+              {counts.CONFIRMED} confirmed
+            </span>
+          )}
+          {counts.SHIPPED > 0 && (
+            <span className="rounded-full bg-indigo-100 px-3 py-1 font-medium text-indigo-800">
+              {counts.SHIPPED} shipped
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-md border border-gray-200 bg-white text-sm">
+          {STATUSES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setFilterStatus(s)}
+              className={`px-3 py-2 transition first:rounded-l-md last:rounded-r-md ${
+                filterStatus === s
+                  ? "bg-blue-600 text-white"
+                  : "text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              {s || "All"}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <input
+            type="text"
+            placeholder="Search order, name, phone..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+          />
+          <button
+            type="submit"
+            className="rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
+          >
+            Search
+          </button>
+        </form>
+      </div>
+
+      {/* Table */}
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : orders.length === 0 ? (
+        <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+          No orders found.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
+              <tr>
+                <th className="px-4 py-3">Order</th>
+                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3">Items</th>
+                <th className="px-4 py-3">Total</th>
+                <th className="px-4 py-3">Delivery</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {orders.map((o) => (
+                <tr
+                  key={o.id}
+                  className="cursor-pointer hover:bg-gray-50"
+                  onClick={() => openDetail(o)}
+                >
+                  <td className="px-4 py-3">
+                    <span className="font-mono text-xs font-semibold text-indigo-700">
+                      {o.orderNumber}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-gray-900">{o.customerName}</div>
+                    <div className="text-xs text-gray-400">{o.customerPhone}</div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-gray-600">
+                    {o.items.length} product{o.items.length > 1 ? "s" : ""}
+                    <span className="text-gray-400"> · </span>
+                    {o.items.reduce((s, i) => s + i.quantity, 0)} qty
+                  </td>
+                  <td className="px-4 py-3 font-medium">{formatPrice(o.totalAmount)}</td>
+                  <td className="px-4 py-3 text-xs">
+                    <div>{o.deliveryDate ?? "-"}</div>
+                    <div className="text-gray-400">{getDeliveryTimeLabel(o.deliveryTime)}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-block rounded border px-2 py-0.5 text-xs font-medium ${
+                        STATUS_STYLES[o.status] ?? "bg-gray-50 text-gray-700"
+                      }`}
+                    >
+                      {o.status}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
+                    {formatDate(o.createdAt)}
+                  </td>
+                  <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    {NEXT_STATUS[o.status] && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => updateStatus(o, NEXT_STATUS[o.status])}
+                        className="rounded border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                      >
+                        → {NEXT_STATUS[o.status]}
+                      </button>
+                    )}
+                    {o.status === "PENDING" && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => updateStatus(o, "CANCELLED")}
+                        className="ml-1 rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 pt-16 pb-8">
+          <div
+            className="w-full max-w-3xl rounded-xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Order {selected.orderNumber}
+                </h2>
+                <p className="text-sm text-gray-500">{formatDate(selected.createdAt)}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`rounded border px-2.5 py-1 text-xs font-medium ${
+                    STATUS_STYLES[selected.status] ?? "bg-gray-50 text-gray-700"
+                  }`}
+                >
+                  {selected.status}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                >
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-6 p-6">
+              {/* Customer & Shipping */}
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="rounded-lg border border-gray-200 p-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Customer
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="text-gray-500">Name:</span>{" "}
+                      <span className="font-medium text-gray-900">{selected.customerName}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Phone:</span>{" "}
+                      <a href={`tel:${selected.customerPhone}`} className="font-medium text-blue-600">
+                        {selected.customerPhone}
+                      </a>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Email:</span>{" "}
+                      <a href={`mailto:${selected.customerEmail}`} className="font-medium text-blue-600">
+                        {selected.customerEmail}
+                      </a>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Locale:</span>{" "}
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium">
+                        {selected.locale.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-gray-200 p-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Shipping
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="text-gray-500">Postal:</span>{" "}
+                      <span className="font-mono font-medium text-gray-900">
+                        〒{selected.postalCode.slice(0, 3)}-{selected.postalCode.slice(3)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Address:</span>{" "}
+                      <span className="font-medium text-gray-900">{selected.address1}</span>
+                    </div>
+                    {selected.address2 && (
+                      <div>
+                        <span className="text-gray-500">Detail:</span>{" "}
+                        <span className="text-gray-900">{selected.address2}</span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-gray-500">Delivery:</span>{" "}
+                      <span className="font-medium text-gray-900">
+                        {selected.deliveryDate ?? "-"}{" "}
+                        <span className="text-gray-500">
+                          {getDeliveryTimeLabel(selected.deliveryTime)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Order Items */}
+              <div>
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Items
+                </h3>
+                <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+                  {selected.items.map((item) => (
+                    <div key={item.id} className="flex items-center gap-4 p-4">
+                      <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
+                        {item.imageUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[10px] text-gray-400">
+                            IMG
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-gray-900">
+                            {item.productName}
+                          </span>
+                          <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+                            {item.provider}
+                          </span>
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                            {item.group}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex gap-4 text-xs text-gray-500">
+                          {item.monthlyRate != null && (
+                            <span>Monthly: {formatPrice(item.monthlyRate)}</span>
+                          )}
+                          {item.nextBillingDate && (
+                            <span>Next bill: {item.nextBillingDate}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right text-sm">
+                        <div className="text-gray-500">
+                          {formatPrice(item.unitPrice)} × {item.quantity}
+                        </div>
+                        <div className="font-semibold text-gray-900">
+                          {formatPrice(item.unitPrice * item.quantity)}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between bg-gray-50 px-4 py-3">
+                    <span className="text-sm font-semibold text-gray-900">Total</span>
+                    <span className="text-lg font-bold text-indigo-700">
+                      {formatPrice(selected.totalAmount)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Admin Notes
+                </h3>
+                <textarea
+                  rows={3}
+                  value={notesDraft}
+                  onChange={(e) => setNotesDraft(e.target.value)}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  placeholder="Internal notes about this order..."
+                />
+                <button
+                  type="button"
+                  onClick={saveNotes}
+                  disabled={saving || notesDraft === (selected.notes ?? "")}
+                  className="mt-2 rounded-md bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-40"
+                >
+                  Save Notes
+                </button>
+              </div>
+
+              {/* Status Actions */}
+              <div className="flex items-center gap-2 border-t border-gray-200 pt-4">
+                <span className="text-sm text-gray-500">Change status:</span>
+                {["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={saving || selected.status === s}
+                    onClick={() => {
+                      updateStatus(selected, s);
+                      setSelected({ ...selected, status: s });
+                    }}
+                    className={`rounded border px-3 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      STATUS_STYLES[s] ?? ""
+                    } hover:opacity-80`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

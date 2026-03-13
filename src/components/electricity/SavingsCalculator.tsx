@@ -130,9 +130,9 @@ export default function SavingsCalculator({ region, t }: Props) {
                       value={monthlyBill}
                       onChange={(e) => { setMonthlyBill(e.target.value); setResult(null); }}
                       placeholder="8,000"
-                      className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-12 text-lg focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                      className="w-full rounded-lg border border-gray-300 py-3 pl-12 pr-4 text-lg focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-gray-400">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400">
                       {t("unit")}
                     </span>
                   </div>
@@ -178,14 +178,14 @@ export default function SavingsCalculator({ region, t }: Props) {
                     <div className="mb-1 text-xs text-gray-500">{t("oldProvider")}</div>
                     <div className="text-sm font-medium text-gray-400">{t("monthly")}</div>
                     <div className="mt-1 text-xl font-bold text-gray-700">
-                      {result.oldMonthly.toLocaleString()}<span className="text-sm">{t("unit")}</span>
+                      <span className="text-sm">{t("unit")}</span>{result.oldMonthly.toLocaleString()}
                     </div>
                   </div>
                   <div className="rounded-xl bg-orange-50 p-4 text-center">
                     <div className="mb-1 text-xs text-orange-500">{t("newProvider")}</div>
                     <div className="text-sm font-medium text-orange-400">{t("monthly")}</div>
                     <div className="mt-1 text-xl font-bold text-orange-600">
-                      {result.newMonthly.toLocaleString()}<span className="text-sm">{t("unit")}</span>
+                      <span className="text-sm">{t("unit")}</span>{result.newMonthly.toLocaleString()}
                     </div>
                   </div>
                 </div>
@@ -208,11 +208,10 @@ export default function SavingsCalculator({ region, t }: Props) {
                 <div className="rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 p-5 text-center text-white shadow-lg">
                   <div className="text-sm font-medium text-green-100">{t("yearlySavings")}</div>
                   <div className="mt-1 text-4xl font-extrabold">
-                    {result.yearlySaving.toLocaleString()}
-                    <span className="text-lg">{t("unit")}</span>
+                    <span className="text-lg">{t("unit")}</span>{result.yearlySaving.toLocaleString()}
                   </div>
                   <div className="mt-1 text-sm text-green-200">
-                    ({t("monthly")}: {(result.oldMonthly - result.newMonthly).toLocaleString()}{t("unit")} × 12)
+                    ({t("monthly")}: {t("unit")}{(result.oldMonthly - result.newMonthly).toLocaleString()} × 12)
                   </div>
                 </div>
               </div>
@@ -254,7 +253,7 @@ export default function SavingsCalculator({ region, t }: Props) {
                       {region.isMinimumFee ? t("minimumFee") : t("basicFee")}
                     </span>
                     <span className="font-medium text-gray-700">
-                      {result.oldBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      ￥{result.oldBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   {result.oldBreakdown.tiers.map((tier, i) => (
@@ -262,11 +261,11 @@ export default function SavingsCalculator({ region, t }: Props) {
                       <span className="text-gray-500">
                         {tier.label}
                         <span className="ml-1 text-gray-400">
-                          {tier.kwh}kWh × {tier.unitPrice}円
+                          {tier.kwh}kWh × ￥{tier.unitPrice}
                         </span>
                       </span>
                       <span className="shrink-0 font-medium text-gray-700">
-                        {tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                        ￥{tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   ))}
@@ -274,17 +273,17 @@ export default function SavingsCalculator({ region, t }: Props) {
                     <span className="text-gray-500">
                       {t("renewableSurcharge")}
                       <span className="ml-1 text-gray-400">
-                        {result.oldBreakdown.surcharge.kwh}kWh × {result.oldBreakdown.surcharge.unitPrice}円
+                        {result.oldBreakdown.surcharge.kwh}kWh × ￥{result.oldBreakdown.surcharge.unitPrice}
                       </span>
                     </span>
                     <span className="shrink-0 font-medium text-gray-700">
-                      {result.oldBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      ￥{result.oldBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div className="flex justify-between border-t border-gray-200 pt-1.5 font-bold">
                     <span className="text-gray-600">{t("breakdownTotal")}</span>
                     <span className="text-gray-800">
-                      {result.oldBreakdown.total.toLocaleString()}{t("unit")}
+                      {t("unit")}{result.oldBreakdown.total.toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -304,7 +303,7 @@ export default function SavingsCalculator({ region, t }: Props) {
                   <div className="flex justify-between">
                     <span className="text-gray-500">{t("basicFee")}</span>
                     <span className="font-medium text-orange-700">
-                      {result.newBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      ￥{result.newBreakdown.basicFee.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   {result.newBreakdown.tiers.map((tier, i) => (
@@ -312,11 +311,11 @@ export default function SavingsCalculator({ region, t }: Props) {
                       <span className="text-gray-500">
                         {tier.label}
                         <span className="ml-1 text-gray-400">
-                          {tier.kwh}kWh × {tier.unitPrice}円
+                          {tier.kwh}kWh × ￥{tier.unitPrice}
                         </span>
                       </span>
                       <span className="shrink-0 font-medium text-orange-700">
-                        {tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                        ￥{tier.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   ))}
@@ -324,25 +323,25 @@ export default function SavingsCalculator({ region, t }: Props) {
                     <span className="text-gray-500">
                       {t("renewableSurcharge")}
                       <span className="ml-1 text-gray-400">
-                        {result.newBreakdown.surcharge.kwh}kWh × {result.newBreakdown.surcharge.unitPrice}円
+                        {result.newBreakdown.surcharge.kwh}kWh × ￥{result.newBreakdown.surcharge.unitPrice}
                       </span>
                     </span>
                     <span className="shrink-0 font-medium text-orange-700">
-                      {result.newBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                      ￥{result.newBreakdown.surcharge.cost.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   {result.newBreakdown.capacityCharge != null && result.newBreakdown.capacityCharge > 0 && (
                     <div className="flex justify-between gap-2">
                       <span className="text-gray-500">{t("capacityCharge")}</span>
                       <span className="shrink-0 font-medium text-orange-700">
-                        {result.newBreakdown.capacityCharge.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}円
+                        ￥{result.newBreakdown.capacityCharge.toLocaleString("ja-JP", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-orange-200 pt-1.5 font-bold">
                     <span className="text-orange-600">{t("breakdownTotal")}</span>
                     <span className="text-orange-700">
-                      {result.newBreakdown.total.toLocaleString()}{t("unit")}
+                      {t("unit")}{result.newBreakdown.total.toLocaleString()}
                     </span>
                   </div>
                 </div>

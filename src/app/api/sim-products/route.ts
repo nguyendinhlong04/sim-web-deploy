@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { enrichWithPricing } from "@/lib/pricing";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -26,5 +27,7 @@ export async function GET(request: NextRequest) {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 
-  return NextResponse.json({ items: products });
+  const enriched = await enrichWithPricing(products);
+
+  return NextResponse.json({ items: enriched });
 }

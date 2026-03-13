@@ -147,6 +147,143 @@ model SimProductInfoTranslation {
   @@unique([infoId, locale])
 }
 
+// ── Product Catalog (CellphoneS-style) ───────────────────
+
+model ProductCategory {
+  id           String                       @id @default(cuid())
+  slug         String                       @unique
+  name         String
+  imageUrl     String?
+  parentId     String?
+  parent       ProductCategory?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     ProductCategory[]            @relation("CategoryTree")
+  sortOrder    Int                          @default(0)
+  status       String                       @default("PUBLISHED")
+  translations ProductCategoryTranslation[]
+  products     Product[]
+  createdAt    DateTime                     @default(now())
+  updatedAt    DateTime                     @updatedAt
+}
+
+model ProductCategoryTranslation {
+  id          String          @id @default(cuid())
+  categoryId  String
+  category    ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale      String
+  name        String
+  description String?
+
+  @@unique([categoryId, locale])
+}
+
+model Product {
+  id            String               @id @default(cuid())
+  slug          String               @unique
+  sku           String?
+  name          String
+  brand         String?
+  categoryId    String
+  category      ProductCategory      @relation(fields: [categoryId], references: [id])
+  description   String?              @db.Text
+  highlights    String[]
+  condition     String?              // CU_DEP, TRAY_XUOC, XUOC_CAN, DA_KICH_HOAT, DOI_BAO_HANH
+  originalPrice Float
+  salePrice     Float?
+  rating        Float                @default(0)
+  ratingCount   Int                  @default(0)
+  status        String               @default("DRAFT")
+  sortOrder     Int                  @default(0)
+  translations  ProductTranslation[]
+  media         ProductMedia[]
+  specs         ProductSpec[]
+  variants      ProductVariant[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model ProductTranslation {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale      String
+  name        String
+  description String? @db.Text
+  highlights  String[]
+  specs       Json?   @default("[]")
+
+  @@unique([productId, locale])
+}
+
+model ProductMedia {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  type      String  @default("IMAGE")
+  alt       String?
+  sortOrder Int     @default(0)
+}
+
+model ProductSpec {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  key       String
+  value     String
+  sortOrder Int     @default(0)
+}
+
+model ProductVariant {
+  id            String  @id @default(cuid())
+  productId     String
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name          String
+  sku           String?
+  color         String?
+  originalPrice Float
+  salePrice     Float?
+  stock         Int     @default(0)
+  sortOrder     Int     @default(0)
+}
+
+// ── Orders ───────────────────────────────────────────────
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  customerName  String
+  customerPhone String
+  customerEmail String
+  postalCode    String      @default("")
+  address1      String      @default("")
+  address2      String      @default("")
+  deliveryDate  String?
+  deliveryTime  String?
+  locale        String      @default("vi")
+  status        String      @default("PENDING") // PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+  notes         String?     @db.Text
+  totalAmount   Float       @default(0)
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id              String @id @default(cuid())
+  orderId         String
+  order           Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String
+  productName     String
+  productSlug     String
+  provider        String
+  group           String
+  quantity        Int    @default(1)
+  unitPrice       Float  @default(0) // first-month fee after promo
+  monthlyRate     Float? // billing rate after promo
+  nextBillingDate String?
+  imageUrl        String?
+}
+
 // ── Landing Page Sections ────────────────────────────────
 
 model LandingSection {

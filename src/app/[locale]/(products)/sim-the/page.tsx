@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import StructuredData from "@/components/seo/StructuredData";
+import { getPricingLabels } from "@/lib/pricing-labels";
+import AddToCartButton from "@/components/cart/AddToCartButton";
 
 const GROUPS = [
   { value: "", label: "all" },
@@ -25,11 +27,13 @@ type Product = {
   slug: string;
   group: string;
   provider: string;
-  price: number;
-  promoPrice: number | null;
-  promoEnd: string | null;
   dataCapacity: string;
   validityDays: number;
+  sellingPrice: number | null;
+  promoSellingPrice: number | null;
+  billingRate: number | null;
+  promoBillingRate: number | null;
+  nextBillingDate: string | null;
   translations: { name: string; subtitle: string }[];
   media: { url: string; type: string }[];
 };
@@ -58,11 +62,13 @@ export default function SimThePage() {
   const getName = (p: Product) => p.translations[0]?.name ?? p.slug;
   const getSubtitle = (p: Product) => p.translations[0]?.subtitle ?? "";
   const getThumb = (p: Product) => p.media.find((m) => m.type === "IMAGE")?.url;
-  const isPromoActive = (p: Product) =>
-    p.promoPrice != null && p.promoEnd && new Date(p.promoEnd) > new Date();
+  const hasBillingPromo = (p: Product) =>
+    p.promoBillingRate != null && p.billingRate != null;
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
+
+  const pl = getPricingLabels(locale);
 
   return (
     <section className="space-y-8">
@@ -126,15 +132,15 @@ export default function SimThePage() {
           No products available at the moment.
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
           {products.map((p) => (
             <Link
               key={p.id}
               href={`/${locale}/sim-the/${p.slug}`}
-              className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
+              className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-purple-300 hover:ring-2 hover:ring-purple-100"
             >
               {/* Image */}
-              <div className="aspect-[4/3] overflow-hidden bg-gray-100">
+              <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
                 {getThumb(p) ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -147,39 +153,79 @@ export default function SimThePage() {
                     No image
                   </div>
                 )}
+                {hasBillingPromo(p) && (
+                  <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm lg:text-[9px]">
+                    SALE
+                  </span>
+                )}
+                <div className="absolute bottom-2 right-2 opacity-0 transition-opacity group-hover:opacity-100">
+                  <AddToCartButton
+                    variant="icon"
+                    product={{
+                      productId: p.id,
+                      slug: p.slug,
+                      name: getName(p),
+                      imageUrl: getThumb(p) ?? "",
+                      provider: p.provider,
+                      group: p.group,
+                      dataCapacity: p.dataCapacity,
+                      validityDays: p.validityDays,
+                      unitPrice: hasBillingPromo(p)
+                        ? p.promoSellingPrice ?? p.sellingPrice ?? 0
+                        : p.sellingPrice ?? 0,
+                      monthlyRate: hasBillingPromo(p)
+                        ? p.promoBillingRate!
+                        : p.billingRate,
+                      nextBillingDate: p.nextBillingDate,
+                    }}
+                  />
+                </div>
               </div>
 
               {/* Content */}
-              <div className="p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="rounded bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
+              <div className="p-3 lg:p-2.5">
+                <div className="mb-1.5 flex flex-wrap items-center gap-1">
+                  <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700 lg:text-[9px]">
                     {p.provider}
                   </span>
-                  <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                  <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 lg:text-[9px]">
                     {p.dataCapacity || p.group}
                   </span>
-                  <span className="text-xs text-gray-400">{p.validityDays}d</span>
+                  <span className="text-[10px] text-gray-400 lg:text-[9px]">{p.validityDays}d</span>
                 </div>
-                <h3 className="font-semibold text-gray-900">{getName(p)}</h3>
+                <h3 className="text-sm font-semibold leading-snug text-gray-900 lg:text-xs">{getName(p)}</h3>
                 {getSubtitle(p) && (
-                  <p className="mt-1 text-sm text-gray-500">{getSubtitle(p)}</p>
+                  <p className="mt-0.5 text-xs text-gray-500 lg:text-[11px]">{getSubtitle(p)}</p>
                 )}
-                <div className="mt-3 flex items-baseline gap-2">
-                  {isPromoActive(p) ? (
-                    <>
-                      <span className="text-lg font-bold text-red-600">
-                        {formatPrice(p.promoPrice!)}
-                      </span>
-                      <span className="text-sm text-gray-400 line-through">
-                        {formatPrice(p.price)}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-lg font-bold text-gray-900">
-                      {formatPrice(p.price)}
-                    </span>
-                  )}
-                </div>
+                {/* Monthly fee (billing rate) */}
+                {p.billingRate != null && (
+                  <div className="mt-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500 lg:text-[9px]">
+                      {pl.monthlyShort}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      {hasBillingPromo(p) ? (
+                        <>
+                          <span className="text-base font-bold text-indigo-700 lg:text-sm">
+                            {formatPrice(p.promoBillingRate!)}
+                          </span>
+                          <span className="text-xs text-gray-400 line-through lg:text-[11px]">
+                            {formatPrice(p.billingRate)}
+                          </span>
+                          {p.billingRate > 0 && (
+                            <span className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold text-red-600 lg:text-[9px]">
+                              -{Math.round((1 - p.promoBillingRate! / p.billingRate) * 100)}%
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-base font-bold text-gray-900 lg:text-sm">
+                          {formatPrice(p.billingRate)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </Link>
           ))}
