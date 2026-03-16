@@ -162,6 +162,7 @@ export default function SimThePage() {
                   <AddToCartButton
                     variant="icon"
                     product={{
+                      type: "sim",
                       productId: p.id,
                       slug: p.slug,
                       name: getName(p),

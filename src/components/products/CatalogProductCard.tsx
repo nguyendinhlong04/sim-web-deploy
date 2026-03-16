@@ -78,7 +78,7 @@ export default function CatalogProductCard({
   return (
     <Link
       href={`/${locale}/san-pham/${categorySlug}/${slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-gray-200"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300"
     >
       {/* Image area */}
       <div className="relative aspect-square overflow-hidden bg-white">
@@ -87,7 +87,7 @@ export default function CatalogProductCard({
           <img
             src={imageUrl}
             alt={name}
-            className="h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-110"
+            className="h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gray-50 text-gray-200">
@@ -137,7 +137,7 @@ export default function CatalogProductCard({
         </h3>
 
         <div className="mt-auto">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-base font-bold text-red-600">
               {formatPrice(price)}
             </span>
@@ -148,11 +148,6 @@ export default function CatalogProductCard({
             )}
           </div>
 
-          {salePrice && (
-            <div className="mt-1.5 inline-block rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-600">
-              {t("installment")}
-            </div>
-          )}
         </div>
 
         {rating > 0 && (

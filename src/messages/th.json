@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "ผลิตภัณฑ์เทคโนโลยี",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "ดู SIM ทั้งหมด",
     "noProducts": "ยังไม่มีสินค้า กลับมาเร็ว ๆ นี้!",
     "days": "วัน",
-    "promo": "โปรโมชั่น"
+    "promo": "โปรโมชั่น",
+    "servicesTitle": "บริการของเรา",
+    "servicesDesc": "โซลูชันครบวงจรสำหรับชีวิตดิจิทัล",
+    "electricServiceDesc": "โซลูชันไฟฟ้าที่มีเสถียรภาพ ประหยัดค่าใช้จ่าย",
+    "simServiceDesc": "แผน SIM ที่ยืดหยุ่น ตอบสนองทุกความต้องการ",
+    "techServiceDesc": "สินค้าเทคโนโลยีของแท้ในราคาดีที่สุด",
+    "wifiServiceDesc": "อินเทอร์เน็ตความเร็วสูง ครอบคลุมกว้าง จัดการง่าย",
+    "featuredProducts": "สินค้าเทคโนโลยีแนะนำ",
+    "featuredProductsDesc": "ค้นพบสินค้าเทคโนโลยียอดนิยม",
+    "viewAllProducts": "ดูสินค้าทั้งหมด",
+    "newsTitle": "ข่าวล่าสุด",
+    "newsDesc": "อัปเดตข่าวสารและเทรนด์ล่าสุด",
+    "viewAllNews": "ดูข่าวทั้งหมด",
+    "readMore": "อ่านเพิ่มเติม",
+    "noNews": "ยังไม่มีบทความ",
+    "statsProducts": "สินค้า",
+    "statsCustomers": "ลูกค้า",
+    "statsSupport": "ซัพพอร์ต 24/7",
+    "ctaTitle": "ต้องการคำปรึกษา?",
+    "ctaDesc": "ทีมผู้เชี่ยวชาญพร้อมช่วยเหลือคุณตลอดเวลา",
+    "ctaButton": "ติดต่อเราเลย",
+    "trustClients": "ลูกค้าที่ไว้วางใจ",
+    "trustSupport": "ซัพพอร์ตรวดเร็ว"
   },
   "Common": {
     "learnMore": "Learn more"

@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "Produk Teknologi",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "Lihat semua paket SIM",
     "noProducts": "Belum ada produk. Periksa kembali nanti!",
     "days": "hari",
-    "promo": "Promo"
+    "promo": "Promo",
+    "servicesTitle": "Layanan Kami",
+    "servicesDesc": "Solusi lengkap untuk kehidupan digital",
+    "electricServiceDesc": "Solusi listrik stabil dan hemat biaya.",
+    "simServiceDesc": "Paket SIM data fleksibel untuk setiap kebutuhan.",
+    "techServiceDesc": "Produk teknologi asli dengan harga terbaik.",
+    "wifiServiceDesc": "Internet cepat, jangkauan luas, mudah dikelola.",
+    "featuredProducts": "Produk Teknologi Unggulan",
+    "featuredProductsDesc": "Temukan produk teknologi paling populer",
+    "viewAllProducts": "Lihat semua produk",
+    "newsTitle": "Berita Terbaru",
+    "newsDesc": "Tetap update dengan tren dan info terbaru",
+    "viewAllNews": "Lihat semua berita",
+    "readMore": "Baca selengkapnya",
+    "noNews": "Belum ada artikel.",
+    "statsProducts": "Produk",
+    "statsCustomers": "Pelanggan",
+    "statsSupport": "Dukungan 24/7",
+    "ctaTitle": "Butuh konsultasi?",
+    "ctaDesc": "Tim ahli kami siap membantu Anda kapan saja, di mana saja.",
+    "ctaButton": "Hubungi kami sekarang",
+    "trustClients": "Klien terpercaya",
+    "trustSupport": "Dukungan cepat"
   },
   "Common": {
     "learnMore": "Learn more"

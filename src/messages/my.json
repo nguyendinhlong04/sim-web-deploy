@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "နည်းပညာထုတ်ကုန်များ",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "View all SIM plans",
     "noProducts": "No products available yet. Check back soon!",
     "days": "days",
-    "promo": "Sale"
+    "promo": "Sale",
+    "servicesTitle": "ကျွန်ုပ်တို့၏ ဝန်ဆောင်မှုများ",
+    "servicesDesc": "ဒစ်ဂျစ်တယ်ဘ၀အတွက် ပြည့်စုံသော ဖြေရှင်းချက်များ",
+    "electricServiceDesc": "တည်ငြိမ်ပြီး ကုန်ကျစရိတ်သက်သာသော လျှပ်စစ်ဖြေရှင်းချက်။",
+    "simServiceDesc": "လိုအပ်ချက်တိုင်းအတွက် ပြောင်းလွယ်သော SIM ဒေတာ ပက်ကေ့ချ်။",
+    "techServiceDesc": "အကောင်းဆုံးစျေးနှုန်းဖြင့် စစ်မှန်သော နည်းပညာထုတ်ကုန်များ။",
+    "wifiServiceDesc": "မြန်နှုန်းမြင့် အင်တာနက်၊ ကျယ်ပြန့်သော ခြုံငုံမှု။",
+    "featuredProducts": "ထင်ရှားသော နည်းပညာထုတ်ကုန်များ",
+    "featuredProductsDesc": "အနှစ်သက်ဆုံး နည်းပညာထုတ်ကုန်များ ရှာဖွေပါ",
+    "viewAllProducts": "ထုတ်ကုန်အားလုံး ကြည့်ရန်",
+    "newsTitle": "နောက်ဆုံးရ သတင်းများ",
+    "newsDesc": "နောက်ဆုံးပေါ် လမ်းကြောင်းများ မွမ်းမံထားပါ",
+    "viewAllNews": "သတင်းအားလုံး ကြည့်ရန်",
+    "readMore": "ဆက်ဖတ်ရန်",
+    "noNews": "ဆောင်းပါးများ မရှိသေးပါ။",
+    "statsProducts": "ထုတ်ကုန်များ",
+    "statsCustomers": "ဖောက်သည်များ",
+    "statsSupport": "24/7 ပံ့ပိုးမှု",
+    "ctaTitle": "အကြံဉာဏ် လိုအပ်ပါသလား?",
+    "ctaDesc": "ကျွမ်းကျင်သူ အဖွဲ့သည် သင့်ကို အချိန်မရွေး ကူညီရန် အသင့်ရှိပါသည်။",
+    "ctaButton": "ယခု ဆက်သွယ်ပါ",
+    "trustClients": "ယုံကြည်ရသော ဖောက်သည်များ",
+    "trustSupport": "လျင်မြန်သော ပံ့ပိုးမှု"
   },
   "Common": {
     "learnMore": "Learn more"

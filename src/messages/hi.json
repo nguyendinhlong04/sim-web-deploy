@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "प्रौद्योगिकी उत्पाद",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "View all SIM plans",
     "noProducts": "No products available yet. Check back soon!",
     "days": "days",
-    "promo": "Sale"
+    "promo": "Sale",
+    "servicesTitle": "हमारी सेवाएं",
+    "servicesDesc": "डिजिटल जीवन के लिए व्यापक समाधान",
+    "electricServiceDesc": "स्थिर, लागत-कुशल बिजली समाधान।",
+    "simServiceDesc": "हर जरूरत के लिए लचीले SIM डेटा प्लान।",
+    "techServiceDesc": "सर्वोत्तम कीमतों पर असली टेक उत्पाद।",
+    "wifiServiceDesc": "हाई-स्पीड इंटरनेट, व्यापक कवरेज, आसान प्रबंधन।",
+    "featuredProducts": "प्रमुख टेक उत्पाद",
+    "featuredProductsDesc": "सबसे लोकप्रिय टेक उत्पाद खोजें",
+    "viewAllProducts": "सभी उत्पाद देखें",
+    "newsTitle": "नवीनतम समाचार",
+    "newsDesc": "नवीनतम रुझानों और अपडेट से जुड़े रहें",
+    "viewAllNews": "सभी समाचार देखें",
+    "readMore": "और पढ़ें",
+    "noNews": "अभी कोई लेख उपलब्ध नहीं है।",
+    "statsProducts": "उत्पाद",
+    "statsCustomers": "ग्राहक",
+    "statsSupport": "24/7 सहायता",
+    "ctaTitle": "परामर्श चाहिए?",
+    "ctaDesc": "हमारी विशेषज्ञ टीम कभी भी आपकी सहायता के लिए तैयार है।",
+    "ctaButton": "अभी संपर्क करें",
+    "trustClients": "विश्वसनीय ग्राहक",
+    "trustSupport": "तेज़ सहायता"
   },
   "Common": {
     "learnMore": "Learn more"

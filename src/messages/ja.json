@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "テクノロジー製品",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "すべてのSIMプランを見る",
     "noProducts": "現在商品がありません。後ほどご確認ください。",
     "days": "日",
-    "promo": "セール"
+    "promo": "セール",
+    "servicesTitle": "サービス一覧",
+    "servicesDesc": "デジタルライフのための総合ソリューション",
+    "electricServiceDesc": "安定した電力供給とコスト削減を実現します。",
+    "simServiceDesc": "あらゆるニーズに対応する柔軟なSIMプラン。",
+    "techServiceDesc": "最高品質のテクノロジー製品を最安値で。",
+    "wifiServiceDesc": "高速インターネットで広範囲カバー、簡単管理。",
+    "featuredProducts": "注目のテクノロジー製品",
+    "featuredProductsDesc": "最も人気のあるテクノロジー製品をご覧ください",
+    "viewAllProducts": "すべての製品を見る",
+    "newsTitle": "最新ニュース",
+    "newsDesc": "最新のトレンドと情報をお届けします",
+    "viewAllNews": "すべてのニュースを見る",
+    "readMore": "続きを読む",
+    "noNews": "まだ記事がありません。",
+    "statsProducts": "製品",
+    "statsCustomers": "お客様",
+    "statsSupport": "24時間サポート",
+    "ctaTitle": "ご相談はお気軽に",
+    "ctaDesc": "専門チームがいつでもどこでもサポートいたします。",
+    "ctaButton": "お問い合わせ",
+    "trustClients": "信頼のお客様",
+    "trustSupport": "迅速サポート"
   },
   "Common": {
     "learnMore": "Learn more"

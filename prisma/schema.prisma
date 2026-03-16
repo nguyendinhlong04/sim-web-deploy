@@ -269,19 +269,27 @@ model Order {
 }
 
 model OrderItem {
-  id              String @id @default(cuid())
+  id              String  @id @default(cuid())
   orderId         String
-  order           Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order           Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId       String
   productName     String
   productSlug     String
-  provider        String
-  group           String
-  quantity        Int    @default(1)
-  unitPrice       Float  @default(0) // first-month fee after promo
-  monthlyRate     Float? // billing rate after promo
+  type            String? // "sim" | "product"
+  provider        String?
+  group           String?
+  quantity        Int     @default(1)
+  unitPrice       Float   @default(0)
+  monthlyRate     Float?
   nextBillingDate String?
   imageUrl        String?
+  dataCapacity    String?
+  validityDays    Int?
+  variantId       String?
+  variantName     String?
+  originalPrice   Float?
+  condition       String?
+  brand           String?
 }
 
 // ── Landing Page Sections ────────────────────────────────

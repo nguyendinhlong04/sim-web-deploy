@@ -193,7 +193,7 @@ export default function ProductDetailPage() {
           />
         </div>
         {!showFullDesc && (
-          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-white to-transparent" />
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-white to-transparent" />
         )}
         <button
           onClick={() => setShowFullDesc(!showFullDesc)}
@@ -509,11 +509,6 @@ export default function ProductDetailPage() {
               </>
             )}
           </button>
-
-          {/* Installment */}
-          <div className="rounded-xl bg-blue-50 px-4 py-3 text-center text-sm font-semibold text-blue-700">
-            {t("installment")}
-          </div>
 
           {/* Specs – desktop only (right sidebar) */}
           <div className="hidden lg:block">{specsSection}</div>

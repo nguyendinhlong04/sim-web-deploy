@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "Technology Products",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "View all SIM plans",
     "noProducts": "No products available yet. Check back soon!",
     "days": "days",
-    "promo": "Sale"
+    "promo": "Sale",
+    "servicesTitle": "Our Services",
+    "servicesDesc": "Comprehensive solutions for digital living",
+    "electricServiceDesc": "Stable, cost-efficient electricity solutions for homes and businesses.",
+    "simServiceDesc": "Flexible SIM data plans tailored to every need.",
+    "techServiceDesc": "Genuine tech products at the best market prices.",
+    "wifiServiceDesc": "High-speed internet with wide coverage and easy management.",
+    "featuredProducts": "Featured Tech Products",
+    "featuredProductsDesc": "Discover the most popular technology products",
+    "viewAllProducts": "View all products",
+    "newsTitle": "Latest News",
+    "newsDesc": "Stay up-to-date with the latest trends and updates",
+    "viewAllNews": "View all news",
+    "readMore": "Read more",
+    "noNews": "No articles available yet.",
+    "statsProducts": "Products",
+    "statsCustomers": "Customers",
+    "statsSupport": "24/7 Support",
+    "ctaTitle": "Need consultation?",
+    "ctaDesc": "Our expert team is ready to assist you anytime, anywhere.",
+    "ctaButton": "Contact us now",
+    "trustClients": "Trusted clients",
+    "trustSupport": "Fast support"
   },
   "Common": {
     "learnMore": "Learn more"

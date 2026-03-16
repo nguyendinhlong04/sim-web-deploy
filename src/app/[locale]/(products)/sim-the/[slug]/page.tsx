@@ -420,6 +420,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
           {/* Add to Cart */}
           <AddToCartButton
             product={{
+              type: "sim",
               productId: product.id,
               slug: product.slug,
               name: t.name,

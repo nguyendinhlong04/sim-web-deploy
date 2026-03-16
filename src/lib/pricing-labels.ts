@@ -44,6 +44,10 @@ export type CartLabels = {
   nextBillLabel: string;
   remove: string;
   items: string;
+  conditionLabel: string;
+  variantLabel: string;
+  originalPriceLabel: string;
+  brandLabel: string;
 };
 
 const PRICING_LABELS: Record<string, PricingLabels> = {
@@ -176,6 +180,10 @@ const CART_LABELS: Record<string, CartLabels> = {
     nextBillLabel: "Đóng cước tiếp theo",
     remove: "Xóa",
     items: "sản phẩm",
+    conditionLabel: "Tình trạng máy",
+    variantLabel: "Phiên bản / Màu sắc",
+    originalPriceLabel: "Giá gốc (JPY)",
+    brandLabel: "Thương hiệu",
   },
   en: {
     addToCart: "Add to cart",
@@ -211,6 +219,10 @@ const CART_LABELS: Record<string, CartLabels> = {
     nextBillLabel: "Next billing",
     remove: "Remove",
     items: "items",
+    conditionLabel: "Condition",
+    variantLabel: "Version / Color",
+    originalPriceLabel: "Original price (JPY)",
+    brandLabel: "Brand",
   },
   ja: {
     addToCart: "カートに追加",
@@ -246,6 +258,10 @@ const CART_LABELS: Record<string, CartLabels> = {
     nextBillLabel: "次回請求日",
     remove: "削除",
     items: "点",
+    conditionLabel: "状態",
+    variantLabel: "バージョン / カラー",
+    originalPriceLabel: "定価（税込）",
+    brandLabel: "ブランド",
   },
   th: {
     addToCart: "เพิ่มลงตะกร้า",
@@ -281,11 +297,167 @@ const CART_LABELS: Record<string, CartLabels> = {
     nextBillLabel: "เรียกเก็บถัดไป",
     remove: "ลบ",
     items: "ชิ้น",
+    conditionLabel: "สภาพเครื่อง",
+    variantLabel: "เวอร์ชัน / สี",
+    originalPriceLabel: "ราคาเดิม (JPY)",
+    brandLabel: "แบรนด์",
   },
 };
 
 export function getCartLabels(locale: string): CartLabels {
   return CART_LABELS[locale] ?? CART_LABELS.en;
+}
+
+export type AddressLookupLabels = {
+  title: string;
+  searching: string;
+  close: string;
+  cannotResolve: string;
+  selectNext: string;
+  goBack: string;
+  useThisAddress: string;
+  filterPlaceholder: string;
+  noMatch: string;
+  processing: string;
+  errorSession: string;
+  errorSearch: string;
+  errorResolve: string;
+  searchAddress: string;
+};
+
+const ADDRESS_LOOKUP_LABELS: Record<string, AddressLookupLabels> = {
+  vi: {
+    title: "Tìm kiếm địa chỉ",
+    searching: "Đang tìm kiếm địa chỉ...",
+    close: "Đóng",
+    cannotResolve: "Không thể xác định địa chỉ. Vui lòng nhập thủ công.",
+    selectNext: "Chọn tiếp địa chỉ",
+    goBack: "Quay lại",
+    useThisAddress: "Sử dụng địa chỉ này",
+    filterPlaceholder: "Nhập từ khóa để lọc...",
+    noMatch: "Không tìm thấy kết quả phù hợp",
+    processing: "Đang xử lý...",
+    errorSession: "Không thể tạo phiên. Vui lòng thử lại.",
+    errorSearch: "Tìm kiếm địa chỉ thất bại.",
+    errorResolve: "Không thể xử lý địa chỉ.",
+    searchAddress: "Tìm địa chỉ",
+  },
+  en: {
+    title: "Search Address",
+    searching: "Searching address...",
+    close: "Close",
+    cannotResolve: "Could not determine address. Please enter manually.",
+    selectNext: "Select address continuation",
+    goBack: "Go back",
+    useThisAddress: "Use this address",
+    filterPlaceholder: "Filter by keyword...",
+    noMatch: "No matching candidates",
+    processing: "Processing...",
+    errorSession: "Failed to create session.",
+    errorSearch: "Address search failed.",
+    errorResolve: "Failed to resolve address.",
+    searchAddress: "Search",
+  },
+  ja: {
+    title: "住所を検索",
+    searching: "住所を検索中...",
+    close: "閉じる",
+    cannotResolve: "住所を特定できませんでした。手動で入力してください。",
+    selectNext: "住所の続きを選択してください",
+    goBack: "前へ戻る",
+    useThisAddress: "この住所を使用する",
+    filterPlaceholder: "任意のワードで絞り込みできます。",
+    noMatch: "一致する候補がありません",
+    processing: "処理中...",
+    errorSession: "セッションの作成に失敗しました。",
+    errorSearch: "住所検索に失敗しました。",
+    errorResolve: "住所の解決に失敗しました。",
+    searchAddress: "住所検索",
+  },
+  th: {
+    title: "ค้นหาที่อยู่",
+    searching: "กำลังค้นหาที่อยู่...",
+    close: "ปิด",
+    cannotResolve: "ไม่สามารถระบุที่อยู่ได้ กรุณากรอกด้วยตนเอง",
+    selectNext: "เลือกที่อยู่ต่อ",
+    goBack: "ย้อนกลับ",
+    useThisAddress: "ใช้ที่อยู่นี้",
+    filterPlaceholder: "พิมพ์คำค้นเพื่อกรอง...",
+    noMatch: "ไม่พบรายการที่ตรงกัน",
+    processing: "กำลังดำเนินการ...",
+    errorSession: "ไม่สามารถสร้างเซสชันได้",
+    errorSearch: "ค้นหาที่อยู่ล้มเหลว",
+    errorResolve: "ไม่สามารถดำเนินการที่อยู่ได้",
+    searchAddress: "ค้นหา",
+  },
+  fil: {
+    title: "Maghanap ng Address",
+    searching: "Naghahanap ng address...",
+    close: "Isara",
+    cannotResolve: "Hindi matukoy ang address. Mangyaring mag-type nang manu-mano.",
+    selectNext: "Piliin ang susunod na address",
+    goBack: "Bumalik",
+    useThisAddress: "Gamitin ang address na ito",
+    filterPlaceholder: "I-type ang keyword para i-filter...",
+    noMatch: "Walang katugmang resulta",
+    processing: "Pinoproseso...",
+    errorSession: "Hindi makalikha ng session.",
+    errorSearch: "Nabigo ang paghahanap ng address.",
+    errorResolve: "Hindi malutas ang address.",
+    searchAddress: "Hanapin",
+  },
+  hi: {
+    title: "पता खोजें",
+    searching: "पता खोज रहे हैं...",
+    close: "बंद करें",
+    cannotResolve: "पता निर्धारित नहीं हो सका। कृपया मैन्युअल रूप से दर्ज करें।",
+    selectNext: "अगला पता चुनें",
+    goBack: "वापस जाएं",
+    useThisAddress: "इस पते का उपयोग करें",
+    filterPlaceholder: "फ़िल्टर करने के लिए कीवर्ड टाइप करें...",
+    noMatch: "कोई मिलान नहीं मिला",
+    processing: "प्रोसेसिंग...",
+    errorSession: "सेशन बनाने में विफल।",
+    errorSearch: "पता खोज विफल।",
+    errorResolve: "पता हल करने में विफल।",
+    searchAddress: "खोजें",
+  },
+  my: {
+    title: "လိပ်စာရှာဖွေ",
+    searching: "လိပ်စာရှာဖွေနေသည်...",
+    close: "ပိတ်မည်",
+    cannotResolve: "လိပ်စာကိုဆုံးဖြတ်၍မရပါ။ ကိုယ်တိုင်ရိုက်ထည့်ပါ။",
+    selectNext: "နောက်ထပ်လိပ်စာကိုရွေးပါ",
+    goBack: "နောက်သို့",
+    useThisAddress: "ဤလိပ်စာကိုသုံးမည်",
+    filterPlaceholder: "စစ်ထုတ်ရန် keyword ရိုက်ပါ...",
+    noMatch: "ကိုက်ညီသောရလဒ်မရှိပါ",
+    processing: "လုပ်ဆောင်နေသည်...",
+    errorSession: "Session ဖန်တီး၍မရပါ။",
+    errorSearch: "လိပ်စာရှာဖွေ၍မရပါ။",
+    errorResolve: "လိပ်စာဖြေရှင်း၍မရပါ။",
+    searchAddress: "ရှာဖွေ",
+  },
+  id: {
+    title: "Cari Alamat",
+    searching: "Mencari alamat...",
+    close: "Tutup",
+    cannotResolve: "Tidak dapat menentukan alamat. Silakan masukkan secara manual.",
+    selectNext: "Pilih lanjutan alamat",
+    goBack: "Kembali",
+    useThisAddress: "Gunakan alamat ini",
+    filterPlaceholder: "Ketik kata kunci untuk filter...",
+    noMatch: "Tidak ada hasil yang cocok",
+    processing: "Memproses...",
+    errorSession: "Gagal membuat sesi.",
+    errorSearch: "Pencarian alamat gagal.",
+    errorResolve: "Gagal menyelesaikan alamat.",
+    searchAddress: "Cari",
+  },
+};
+
+export function getAddressLookupLabels(locale: string): AddressLookupLabels {
+  return ADDRESS_LOOKUP_LABELS[locale] ?? ADDRESS_LOOKUP_LABELS.en;
 }
 
 export const DELIVERY_TIME_OPTIONS = [

@@ -32,6 +32,28 @@ export async function GET(req: NextRequest) {
     orderBy: { createdAt: "desc" },
   });
 
+  const simItems = orders
+    .flatMap((o) => o.items)
+    .filter((i) => i.provider && (!i.dataCapacity || i.validityDays == null));
+  if (simItems.length > 0) {
+    const productIds = [...new Set(simItems.map((i) => i.productId))];
+    const simProducts = await prisma.simProduct.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, dataCapacity: true, validityDays: true, group: true },
+    });
+    const simMap = new Map(simProducts.map((p) => [p.id, p]));
+    for (const order of orders) {
+      for (const item of order.items) {
+        const sim = simMap.get(item.productId);
+        if (!sim) continue;
+        const rec = item as Record<string, unknown>;
+        if (!item.dataCapacity) rec.dataCapacity = sim.dataCapacity;
+        if (item.validityDays == null) rec.validityDays = sim.validityDays;
+        if (!item.group) rec.group = sim.group;
+      }
+    }
+  }
+
   return NextResponse.json({ items: orders });
 }
 

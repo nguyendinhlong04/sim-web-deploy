@@ -1,0 +1,327 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { expectedStateForAction } from "@/lib/area-check/state-machine";
+import {
+  acquireSessionLock,
+  getAreaCheckSession,
+  patchAreaCheckSession,
+  releaseSessionLock,
+  transitionAreaCheckSession,
+} from "@/lib/area-check/session-store";
+import { normalizePostalCode } from "@/lib/area-check/normalizers";
+import {
+  disposeLiveRunnerSession,
+  resolveAddressResult,
+  resolveAddressResultLive,
+  searchAddressCandidates,
+  searchAddressCandidatesLive,
+  SOFTBANK_AREA_CHECK_URL,
+} from "@/lib/area-check/proxy-runner";
+import { AreaCheckError } from "@/lib/area-check/errors";
+import { ensureFeatureEnabled, errorResponse } from "@/lib/area-check/response";
+import { getCache, setCache } from "@/lib/area-check/cache";
+import { isRateLimited } from "@/lib/area-check/rate-limit";
+import {
+  AreaCheckFallback,
+  AreaCheckHousingType,
+  AreaCheckService,
+} from "@/lib/area-check/types";
+
+const searchByPostalSchema = z.object({
+  sessionId: z.string().min(1),
+  action: z.literal("SEARCH_BY_POSTAL"),
+  postalCode: z.string().min(3),
+});
+
+const selectAddressSchema = z.object({
+  sessionId: z.string().min(1),
+  action: z.literal("SELECT_ADDRESS_CANDIDATE"),
+  candidateId: z.string().min(1),
+});
+
+const goBackSchema = z.object({
+  sessionId: z.string().min(1),
+  action: z.literal("GO_BACK"),
+  candidatePath: z.string(),
+  addressCandidates: z.array(z.object({ id: z.string(), label: z.string() })),
+});
+
+const stepSchema = z.union([searchByPostalSchema, selectAddressSchema, goBackSchema]);
+
+function buildFallback(
+  message: string,
+  prefill?: {
+    service?: AreaCheckService;
+    housingType?: AreaCheckHousingType;
+    postalCode?: string;
+  },
+): AreaCheckFallback {
+  return {
+    type: "OPEN_UPSTREAM",
+    message,
+    upstreamUrl: SOFTBANK_AREA_CHECK_URL,
+    prefill,
+  };
+}
+
+export async function POST(req: NextRequest) {
+  let sessionIdForUnlock = "";
+  const startedAt = Date.now();
+  let actionLabel = "unknown";
+
+  try {
+    ensureFeatureEnabled();
+
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    if (isRateLimited(`step:${ip}`)) {
+      throw new AreaCheckError("RATE_LIMITED", "Too many requests", { retryable: true });
+    }
+
+    const body = await req.json();
+    const parsed = stepSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AreaCheckError("VALIDATION_ERROR", "Invalid step payload");
+    }
+
+    const payload = parsed.data;
+    sessionIdForUnlock = payload.sessionId;
+    actionLabel = payload.action;
+    const session = getAreaCheckSession(payload.sessionId);
+    if (!session) {
+      throw new AreaCheckError("SESSION_NOT_FOUND", "Session not found");
+    }
+
+    const expectedState = expectedStateForAction(payload.action);
+    const validStates = Array.isArray(expectedState) ? expectedState : [expectedState];
+    if (!validStates.includes(session.state)) {
+      throw new AreaCheckError(
+        "INVALID_STATE_TRANSITION",
+        `Expected state ${validStates.join("|")}, got ${session.state}`,
+      );
+    }
+
+    if (!acquireSessionLock(session.id)) {
+      throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
+        retryable: true,
+      });
+    }
+
+    if (payload.action === "GO_BACK") {
+      await disposeLiveRunnerSession(session.id);
+      const newPath = payload.candidatePath || undefined;
+      transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
+      patchAreaCheckSession(session.id, {
+        selectedCandidateId: newPath,
+        addressCandidates: payload.addressCandidates,
+        result: undefined,
+      });
+
+      return NextResponse.json({
+        state: "ADDRESS_CANDIDATES_READY",
+        ok: true,
+      });
+    }
+
+    if (payload.action === "SEARCH_BY_POSTAL") {
+      const normalizedPostalCode = normalizePostalCode(payload.postalCode);
+      if (normalizedPostalCode.length !== 7) {
+        throw new AreaCheckError("VALIDATION_ERROR", "Postal code must be 7 digits");
+      }
+
+      transitionAreaCheckSession(session.id, "SEARCHING_POSTAL");
+      patchAreaCheckSession(session.id, {
+        postalCode: normalizedPostalCode,
+        selectedCandidateId: undefined,
+        addressCandidates: undefined,
+        result: undefined,
+      });
+
+      let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
+      try {
+        // Fast path: keep one live upstream page per session so next address
+        // selections do not need full replay from the beginning.
+        result = await searchAddressCandidatesLive(
+          session.id,
+          session.service,
+          session.housingType,
+          normalizedPostalCode,
+        );
+      } catch (liveError) {
+        const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
+        const cached = getCache<Awaited<ReturnType<typeof searchAddressCandidates>>>(cacheKey);
+        result =
+          cached ??
+          (await searchAddressCandidates(session.service, session.housingType, normalizedPostalCode));
+        if (!cached) {
+          setCache(cacheKey, result);
+        }
+        if (liveError instanceof AreaCheckError) {
+          console.warn("[area-check.step] live search fallback", {
+            sessionId: session.id,
+            errorCode: liveError.code,
+          });
+        }
+      }
+
+      patchAreaCheckSession(session.id, {
+        lastRawTextSnippet: result.rawTextSnippet,
+        lastRawHtmlSnippet: result.rawHtmlSnippet,
+      });
+
+      if (result.immediateResult) {
+        transitionAreaCheckSession(session.id, "RESULT_READY");
+        patchAreaCheckSession(session.id, { result: result.immediateResult });
+
+        return NextResponse.json({
+          state: "RESULT_READY",
+          result: result.immediateResult,
+          resolvedAddress: result.resolvedAddress || undefined,
+          capturedAt: new Date().toISOString(),
+        });
+      }
+
+      if (!result.candidates.length) {
+        transitionAreaCheckSession(session.id, "FAILED");
+        throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found", {
+          fallback: buildFallback("住所候補が見つかりませんでした。公式ページでご確認ください。", {
+            service: session.service,
+            housingType: session.housingType,
+            postalCode: normalizedPostalCode,
+          }),
+        });
+      }
+
+      transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
+      patchAreaCheckSession(session.id, { addressCandidates: result.candidates });
+
+      return NextResponse.json({
+        state: "ADDRESS_CANDIDATES_READY",
+        addressCandidates: result.candidates,
+        resolvedAddress: result.resolvedAddress || undefined,
+        nextAction: "SELECT_ADDRESS_CANDIDATE",
+      });
+    }
+
+    transitionAreaCheckSession(session.id, "RESOLVING_RESULT");
+    const selected = session.addressCandidates?.find((candidate) => candidate.id === payload.candidateId);
+    if (!selected) {
+      throw new AreaCheckError("VALIDATION_ERROR", "Candidate ID is invalid");
+    }
+
+    const selectedPath = session.selectedCandidateId
+      ? `${session.selectedCandidateId}|${payload.candidateId}`
+      : payload.candidateId;
+
+    let output: Awaited<ReturnType<typeof resolveAddressResult>>;
+    try {
+      output = await resolveAddressResultLive(session.id, payload.candidateId);
+    } catch (liveError) {
+      const cacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
+      const cached = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(cacheKey);
+      output =
+        cached ??
+        (await resolveAddressResult(
+          session.service,
+          session.housingType,
+          session.postalCode ?? "",
+          selectedPath,
+        ));
+      if (!cached) {
+        setCache(cacheKey, output);
+      }
+      if (liveError instanceof AreaCheckError) {
+        console.warn("[area-check.step] live resolve fallback", {
+          sessionId: session.id,
+          errorCode: liveError.code,
+        });
+      }
+    }
+
+    if (output.result) {
+      transitionAreaCheckSession(session.id, "RESULT_READY");
+      patchAreaCheckSession(session.id, {
+        selectedCandidateId: selectedPath,
+        result: output.result,
+        lastRawTextSnippet: output.rawTextSnippet,
+        lastRawHtmlSnippet: output.rawHtmlSnippet,
+      });
+
+      return NextResponse.json({
+        state: "RESULT_READY",
+        result: output.result,
+        resolvedAddress: output.resolvedAddress || undefined,
+        capturedAt: new Date().toISOString(),
+      });
+    }
+
+    if (output.nextCandidates && output.nextCandidates.length > 0) {
+      transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
+      patchAreaCheckSession(session.id, {
+        selectedCandidateId: selectedPath,
+        addressCandidates: output.nextCandidates,
+        lastRawTextSnippet: output.rawTextSnippet,
+        lastRawHtmlSnippet: output.rawHtmlSnippet,
+      });
+
+      return NextResponse.json({
+        state: "ADDRESS_CANDIDATES_READY",
+        addressCandidates: output.nextCandidates,
+        resolvedAddress: output.resolvedAddress || undefined,
+        nextAction: "SELECT_ADDRESS_CANDIDATE",
+      });
+    }
+
+    throw new AreaCheckError("UPSTREAM_CHANGED", "No result and no next candidates");
+  } catch (error) {
+    if (error instanceof AreaCheckError && sessionIdForUnlock) {
+      patchAreaCheckSession(sessionIdForUnlock, {
+        lastErrorCode: error.code,
+      });
+    }
+
+    if (sessionIdForUnlock) {
+      const current = getAreaCheckSession(sessionIdForUnlock);
+      if (current) {
+        const isRetryable = error instanceof AreaCheckError && error.retryable;
+        if (current.state === "RESOLVING_RESULT" && isRetryable) {
+          try {
+            transitionAreaCheckSession(sessionIdForUnlock, "ADDRESS_CANDIDATES_READY");
+          } catch {
+            try { transitionAreaCheckSession(sessionIdForUnlock, "FAILED"); } catch { /* noop */ }
+            await disposeLiveRunnerSession(sessionIdForUnlock);
+          }
+        } else if (current.state === "SEARCHING_POSTAL" || current.state === "RESOLVING_RESULT") {
+          try {
+            transitionAreaCheckSession(sessionIdForUnlock, "FAILED");
+          } catch { /* noop */ }
+          await disposeLiveRunnerSession(sessionIdForUnlock);
+        }
+      }
+    }
+    if (error instanceof AreaCheckError) {
+      console.error("[area-check.step] failed", {
+        sessionId: sessionIdForUnlock || null,
+        action: actionLabel,
+        errorCode: error.code,
+        durationMs: Date.now() - startedAt,
+      });
+    } else {
+      console.error("[area-check.step] failed", {
+        sessionId: sessionIdForUnlock || null,
+        action: actionLabel,
+        errorCode: "INTERNAL_ERROR",
+        durationMs: Date.now() - startedAt,
+      });
+    }
+    return errorResponse(error);
+  } finally {
+    console.info("[area-check.step] done", {
+      sessionId: sessionIdForUnlock || null,
+      action: actionLabel,
+      durationMs: Date.now() - startedAt,
+    });
+    if (sessionIdForUnlock) {
+      releaseSessionLock(sessionIdForUnlock);
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Trang chủ",
-    "products": "Sản phẩm",
+    "products": "Sản phẩm công nghệ",
     "electric": "Điện",
     "homeWifi": "Home WiFi",
     "sim": "SIM thẻ",
@@ -25,7 +25,29 @@
     "viewAllSim": "Xem tất cả SIM",
     "noProducts": "Chưa có sản phẩm nào. Quay lại sau nhé!",
     "days": "ngày",
-    "promo": "Khuyến mãi"
+    "promo": "Khuyến mãi",
+    "servicesTitle": "Dịch vụ của chúng tôi",
+    "servicesDesc": "Giải pháp toàn diện cho cuộc sống số",
+    "electricServiceDesc": "Giải pháp điện ổn định, tiết kiệm chi phí cho gia đình và doanh nghiệp.",
+    "simServiceDesc": "SIM data linh hoạt, đa dạng gói cước phù hợp mọi nhu cầu.",
+    "techServiceDesc": "Sản phẩm công nghệ chính hãng với giá tốt nhất thị trường.",
+    "wifiServiceDesc": "Internet tốc độ cao, phủ sóng rộng, quản lý dễ dàng.",
+    "featuredProducts": "Sản phẩm công nghệ nổi bật",
+    "featuredProductsDesc": "Khám phá các sản phẩm công nghệ được yêu thích nhất",
+    "viewAllProducts": "Xem tất cả sản phẩm",
+    "newsTitle": "Tin tức mới nhất",
+    "newsDesc": "Cập nhật thông tin và xu hướng mới nhất",
+    "viewAllNews": "Xem tất cả tin tức",
+    "readMore": "Đọc thêm",
+    "noNews": "Chưa có bài viết nào.",
+    "statsProducts": "Sản phẩm",
+    "statsCustomers": "Khách hàng",
+    "statsSupport": "Hỗ trợ 24/7",
+    "ctaTitle": "Bạn cần tư vấn?",
+    "ctaDesc": "Đội ngũ chuyên gia sẵn sàng hỗ trợ bạn mọi lúc, mọi nơi.",
+    "ctaButton": "Liên hệ ngay",
+    "trustClients": "Khách hàng tin tưởng",
+    "trustSupport": "Hỗ trợ nhanh chóng"
   },
   "Common": {
     "learnMore": "Xem chi tiết"

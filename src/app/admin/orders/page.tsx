@@ -24,13 +24,21 @@ type OrderItem = {
   id: string;
   productName: string;
   productSlug: string;
-  provider: string;
-  group: string;
+  type: "sim" | "product" | null;
+  provider: string | null;
+  group: string | null;
   quantity: number;
   unitPrice: number;
   monthlyRate: number | null;
   nextBillingDate: string | null;
   imageUrl: string;
+  dataCapacity: string | null;
+  validityDays: number | null;
+  variantId: string | null;
+  variantName: string | null;
+  originalPrice: number | null;
+  condition: string | null;
+  brand: string | null;
 };
 
 type Order = {
@@ -50,6 +58,14 @@ type Order = {
   totalAmount: number;
   items: OrderItem[];
   createdAt: string;
+};
+
+const CONDITION_LABELS: Record<string, string> = {
+  CU_DEP: "Cũ Đẹp",
+  TRAY_XUOC: "Trầy Xước",
+  XUOC_CAN: "Xước Cấn",
+  DA_KICH_HOAT: "Đã Kích Hoạt",
+  DOI_BAO_HANH: "Đổi Bảo Hành",
 };
 
 const formatPrice = (n: number) =>
@@ -146,7 +162,7 @@ export default function AdminOrdersPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Orders</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Manage customer orders for SIM products
+            Manage customer orders
           </p>
         </div>
         <div className="flex gap-2 text-xs">
@@ -229,8 +245,11 @@ export default function AdminOrdersPage() {
               {orders.map((o) => (
                 <tr
                   key={o.id}
+                  role="button"
+                  tabIndex={0}
                   className="cursor-pointer hover:bg-gray-50"
                   onClick={() => openDetail(o)}
+                  onKeyDown={(e) => { if (e.key === "Enter") openDetail(o); }}
                 >
                   <td className="px-4 py-3">
                     <span className="font-mono text-xs font-semibold text-indigo-700">
@@ -401,7 +420,7 @@ export default function AdminOrdersPage() {
                 </h3>
                 <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
                   {selected.items.map((item) => (
-                    <div key={item.id} className="flex items-center gap-4 p-4">
+                    <div key={item.id} className="flex items-start gap-4 p-4">
                       <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded border border-gray-100 bg-gray-50">
                         {item.imageUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
@@ -412,28 +431,107 @@ export default function AdminOrdersPage() {
                           </div>
                         )}
                       </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-medium text-gray-900">
                             {item.productName}
                           </span>
-                          <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
-                            {item.provider}
-                          </span>
-                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
-                            {item.group}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 flex gap-4 text-xs text-gray-500">
-                          {item.monthlyRate != null && (
-                            <span>Monthly: {formatPrice(item.monthlyRate)}</span>
+                          {item.type === "product" ? (
+                            <>
+                              {item.brand && (
+                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                                  {item.brand}
+                                </span>
+                              )}
+                              {item.condition && (
+                                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-medium text-orange-700">
+                                  {CONDITION_LABELS[item.condition] ?? item.condition}
+                                </span>
+                              )}
+                              {item.variantName && (
+                                <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
+                                  {item.variantName}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              {item.provider && (
+                                <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+                                  {item.provider}
+                                </span>
+                              )}
+                              {(item.dataCapacity || item.group) && (
+                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                                  {item.dataCapacity || item.group}
+                                </span>
+                              )}
+                            </>
                           )}
-                          {item.nextBillingDate && (
-                            <span>Next bill: {item.nextBillingDate}</span>
-                          )}
                         </div>
+                        {item.type === "product" ? (
+                          <div className="mt-1 space-y-0.5 text-xs text-gray-500">
+                            {item.condition && (
+                              <div>
+                                <span className="font-medium text-gray-600">Tình trạng máy:</span>{" "}
+                                {CONDITION_LABELS[item.condition] ?? item.condition}
+                              </div>
+                            )}
+                            {item.variantName && (
+                              <div>
+                                <span className="font-medium text-gray-600">Phiên bản / Màu sắc:</span>{" "}
+                                {item.variantName}
+                              </div>
+                            )}
+                            {item.originalPrice != null && (
+                              <div>
+                                <span className="font-medium text-gray-600">Giá gốc (JPY):</span>{" "}
+                                <span className={item.originalPrice > item.unitPrice ? "line-through text-gray-400" : ""}>
+                                  {formatPrice(item.originalPrice)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="mt-1 space-y-0.5 text-xs text-gray-500">
+                            <div className="flex flex-wrap gap-4">
+                              {(item.dataCapacity || item.group) && (
+                                <span>
+                                  <span className="font-medium text-gray-600">Data Capacity:</span>{" "}
+                                  {item.dataCapacity || item.group}
+                                </span>
+                              )}
+                              {item.group && (
+                                <span>
+                                  <span className="font-medium text-gray-600">Group:</span>{" "}
+                                  {item.group}
+                                </span>
+                              )}
+                              {item.validityDays != null && (
+                                <span>
+                                  <span className="font-medium text-gray-600">Validity:</span>{" "}
+                                  {item.validityDays} days
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-4">
+                              {item.monthlyRate != null && (
+                                <span>
+                                  <span className="font-medium text-gray-600">Monthly:</span>{" "}
+                                  {formatPrice(item.monthlyRate)}
+                                </span>
+                              )}
+                              {item.nextBillingDate && (
+                                <span>
+                                  <span className="font-medium text-gray-600">Next bill:</span>{" "}
+                                  {item.nextBillingDate}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <div className="text-right text-sm">
+                      <div className="flex-shrink-0 text-right text-sm">
                         <div className="text-gray-500">
                           {formatPrice(item.unitPrice)} × {item.quantity}
                         </div>

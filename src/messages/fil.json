@@ -1,7 +1,7 @@
 {
   "Nav": {
     "home": "Home",
-    "products": "Products",
+    "products": "Mga Produktong Teknolohiya",
     "electric": "Electricity",
     "homeWifi": "Home WiFi",
     "sim": "SIM",
@@ -25,7 +25,29 @@
     "viewAllSim": "View all SIM plans",
     "noProducts": "No products available yet. Check back soon!",
     "days": "days",
-    "promo": "Sale"
+    "promo": "Sale",
+    "servicesTitle": "Mga Serbisyo Namin",
+    "servicesDesc": "Komprehensibong solusyon para sa digital na pamumuhay",
+    "electricServiceDesc": "Maaasahang solusyon sa kuryente, matipid sa gastos.",
+    "simServiceDesc": "Flexible na SIM data plan para sa lahat ng pangangailangan.",
+    "techServiceDesc": "Tunay na produktong tech sa pinakamahusay na presyo.",
+    "wifiServiceDesc": "Mabilis na internet, malawak na saklaw, madaling pamahalaan.",
+    "featuredProducts": "Mga Pangunahing Tech Products",
+    "featuredProductsDesc": "Tuklasin ang pinakapopular na produktong teknolohiya",
+    "viewAllProducts": "Tingnan lahat ng produkto",
+    "newsTitle": "Pinakabagong Balita",
+    "newsDesc": "Manatiling updated sa mga pinakabagong trends",
+    "viewAllNews": "Tingnan lahat ng balita",
+    "readMore": "Basahin pa",
+    "noNews": "Wala pang mga artikulo.",
+    "statsProducts": "Produkto",
+    "statsCustomers": "Kliyente",
+    "statsSupport": "24/7 Suporta",
+    "ctaTitle": "Kailangan ng konsultasyon?",
+    "ctaDesc": "Ang aming eksperto ay handang tumulong sa iyo anumang oras.",
+    "ctaButton": "Makipag-ugnayan ngayon",
+    "trustClients": "Mga pinagkakatiwalaang kliyente",
+    "trustSupport": "Mabilis na suporta"
   },
   "Common": {
     "learnMore": "Learn more"
