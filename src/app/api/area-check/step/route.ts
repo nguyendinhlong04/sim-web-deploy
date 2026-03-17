@@ -31,6 +31,8 @@ import {
 
 export const maxDuration = 60;
 const HANDLER_TIMEOUT_MS = 50_000;
+const USE_STATEFUL_LIVE_RUNNER =
+  process.env.AREA_CHECK_USE_LIVE_RUNNER === "true" && !process.env.VERCEL;
 
 function remainingMs(startedAt: number) {
   return HANDLER_TIMEOUT_MS - (Date.now() - startedAt);
@@ -223,13 +225,28 @@ export async function POST(req: NextRequest) {
       } else {
         const timeoutMs = remainingMs(startedAt);
         try {
-          result = await runWithSafeTimeout(
-            searchAddressCandidatesLive(
-            session.id, session.service, session.housingType, normalizedPostalCode,
-            ),
-            timeoutMs,
-            "Search timed out",
-          );
+          if (USE_STATEFUL_LIVE_RUNNER) {
+            result = await runWithSafeTimeout(
+              searchAddressCandidatesLive(
+                session.id,
+                session.service,
+                session.housingType,
+                normalizedPostalCode,
+              ),
+              timeoutMs,
+              "Search timed out",
+            );
+          } else {
+            result = await runWithSafeTimeout(
+              searchAddressCandidates(
+                session.service,
+                session.housingType,
+                normalizedPostalCode,
+              ),
+              timeoutMs,
+              "Search timed out",
+            );
+          }
           setCache(cacheKey, result);
         } catch (liveError) {
           if (liveError instanceof AreaCheckError) {
@@ -240,7 +257,11 @@ export async function POST(req: NextRequest) {
             throw liveError instanceof AreaCheckError ? liveError
               : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
           }
-          result = await searchAddressCandidates(session.service, session.housingType, normalizedPostalCode);
+          result = await searchAddressCandidates(
+            session.service,
+            session.housingType,
+            normalizedPostalCode,
+          );
           setCache(cacheKey, result);
         }
       }
@@ -325,11 +346,24 @@ export async function POST(req: NextRequest) {
     } else {
       const timeoutMs = remainingMs(startedAt);
       try {
-        output = await runWithSafeTimeout(
-          resolveAddressResultLive(session.id, payload.candidateId),
-          timeoutMs,
-          "Resolve timed out",
-        );
+        if (USE_STATEFUL_LIVE_RUNNER) {
+          output = await runWithSafeTimeout(
+            resolveAddressResultLive(session.id, payload.candidateId),
+            timeoutMs,
+            "Resolve timed out",
+          );
+        } else {
+          output = await runWithSafeTimeout(
+            resolveAddressResult(
+              session.service,
+              session.housingType,
+              session.postalCode ?? payload.postalCode ?? "",
+              selectedPath,
+            ),
+            timeoutMs,
+            "Resolve timed out",
+          );
+        }
         setCache(resolveCacheKey, output);
       } catch (liveError) {
         if (liveError instanceof AreaCheckError) {
