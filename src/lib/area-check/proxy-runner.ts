@@ -14,7 +14,15 @@ const IS_VERCEL = !!process.env.VERCEL;
 const SOFTBANK_AREA_CHECK_URL = "https://www.softbank.jp/internet/special/area-check/?intref=sbhikaritop";
 let sharedBrowserPromise: Promise<Browser> | null = null;
 const LIVE_SESSION_TTL_MS = 10 * 60 * 1000;
-const FUNCTION_TIMEOUT_MS = 50_000;
+const PAGE_DEFAULT_TIMEOUT_MS = IS_VERCEL ? 12000 : 5000;
+const PAGE_NAV_TIMEOUT_MS = IS_VERCEL ? 15000 : 8000;
+const WAIT_CANDIDATE_ATTEMPTS = IS_VERCEL ? 16 : 8;
+const WAIT_CANDIDATE_POLL_MS = IS_VERCEL ? 500 : 350;
+const REAL_CONTENT_DEFAULT_ITERATIONS = IS_VERCEL ? 24 : 12;
+const REAL_CONTENT_POLL_MS = IS_VERCEL ? 250 : 150;
+const SELECT_ATTEMPTS = IS_VERCEL ? 3 : 2;
+const SELECT_RETRY_WAIT_MS = IS_VERCEL ? 700 : 400;
+const SELECT_AFTER_CLICK_WAIT_MS = IS_VERCEL ? 900 : 600;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -411,8 +419,8 @@ async function parseResult(page: any): Promise<AreaCheckResult | null> {
 
 async function waitForCandidatesOrResult(
   page: any,
-  maxAttempts = 8,
-  pollMs = 350,
+  maxAttempts = WAIT_CANDIDATE_ATTEMPTS,
+  pollMs = WAIT_CANDIDATE_POLL_MS,
 ): Promise<void> {
   for (let i = 0; i < maxAttempts; i += 1) {
     const rawText = await getBodyText(page);
@@ -425,8 +433,8 @@ async function waitForCandidatesOrResult(
 
 async function selectAddressAndContinue(page: any, candidateId: string): Promise<boolean> {
   const normalizedCandidate = normalizeText(candidateId);
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (attempt > 0) await page.waitForTimeout(400);
+  for (let attempt = 0; attempt < SELECT_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) await page.waitForTimeout(SELECT_RETRY_WAIT_MS);
 
     const domClicked = await page.evaluate((text: string) => {
       const normalize = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -443,15 +451,15 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
       return false;
     }, candidateId).catch(() => false);
     if (domClicked) {
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(SELECT_AFTER_CLICK_WAIT_MS);
       return true;
     }
 
     const target = page.getByText(candidateId, { exact: true }).first();
     if ((await target.count()) > 0 && (await target.isVisible().catch(() => false))) {
       try {
-        await target.click({ timeout: 2000 });
-        await page.waitForTimeout(600);
+        await target.click({ timeout: IS_VERCEL ? 3000 : 2000 });
+        await page.waitForTimeout(SELECT_AFTER_CLICK_WAIT_MS);
         return true;
       } catch { /* fall through */ }
     }
@@ -459,8 +467,8 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
     const fuzzy = page.getByText(candidateId, { exact: false }).first();
     if ((await fuzzy.count()) > 0 && (await fuzzy.isVisible().catch(() => false))) {
       try {
-        await fuzzy.click({ timeout: 2000 });
-        await page.waitForTimeout(600);
+        await fuzzy.click({ timeout: IS_VERCEL ? 3000 : 2000 });
+        await page.waitForTimeout(SELECT_AFTER_CLICK_WAIT_MS);
         return true;
       } catch { /* fall through */ }
     }
@@ -489,7 +497,7 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
     }, normalizedCandidate);
 
     if (clicked) {
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(SELECT_AFTER_CLICK_WAIT_MS);
       return true;
     }
   }
@@ -502,7 +510,7 @@ const BLOCKED_RESOURCE_TYPES = new Set(["image", "font", "media", "stylesheet"])
 
 async function setupPage(context: any) {
   const page = await context.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(PAGE_DEFAULT_TIMEOUT_MS);
   await page.route("**/*", (route: any) => {
     const type = route.request().resourceType();
     if (BLOCKED_RESOURCE_TYPES.has(type)) return route.abort();
@@ -522,7 +530,7 @@ async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
   const page = await setupPage(context);
 
   try {
-    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 8000 });
+    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: PAGE_NAV_TIMEOUT_MS });
     return await fn(page);
   } finally {
     await context.close();
@@ -662,7 +670,7 @@ export async function searchAddressCandidatesLive(
   const page = await setupPage(context);
 
   try {
-    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 8000 });
+    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: PAGE_NAV_TIMEOUT_MS });
     await chooseServiceAndHousing(page, service, housingType);
     await fillPostalAndSearch(page, postalCode);
 
@@ -670,7 +678,7 @@ export async function searchAddressCandidatesLive(
       page,
       null,
       null,
-      6,
+      IS_VERCEL ? 10 : 6,
     );
     const immediateResult = immediateResultRaw ?? undefined;
     const rawTextSnippet = normalizeText(await getBodyText(page)).slice(0, 4000);
@@ -770,7 +778,10 @@ export async function resolveAddressResult(
 }
 
 async function getBodyText(page: any): Promise<string> {
-  return await page.locator("body").innerText({ timeout: 4000 }).catch(() => "");
+  return await page
+    .locator("body")
+    .innerText({ timeout: IS_VERCEL ? 7000 : 4000 })
+    .catch(() => "");
 }
 
 async function getFastFingerprint(page: any): Promise<string> {
@@ -809,7 +820,7 @@ async function waitForRealContent(
   page: any,
   bodyBefore: string | null,
   candidatesBefore: AddressCandidate[] | null,
-  maxIterations = 12,
+  maxIterations = REAL_CONTENT_DEFAULT_ITERATIONS,
 ): Promise<{
   result: AreaCheckResult | null;
   candidates: AddressCandidate[];
@@ -824,7 +835,7 @@ async function waitForRealContent(
     if (!bodyChanged) {
       const fp = await getFastFingerprint(page);
       if (fp === bodyBefore) {
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(REAL_CONTENT_POLL_MS);
         continue;
       }
       bodyChanged = true;
@@ -834,7 +845,7 @@ async function waitForRealContent(
     if (domCandidates.length > 0) {
       const domFp = domCandidates.map((c) => c.id).join("|");
       if (prevFp !== null && domFp === prevFp) {
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(REAL_CONTENT_POLL_MS);
         continue;
       }
       const domResolved = await page.evaluate(() => {
@@ -844,7 +855,7 @@ async function waitForRealContent(
       const normResolved = normalizeText(domResolved);
 
       if (isTransitionalCandidate(domCandidates, normResolved)) {
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(REAL_CONTENT_POLL_MS);
         continue;
       }
 
@@ -871,18 +882,18 @@ async function waitForRealContent(
 
     const currFp = lastCandidates.map((c) => c.id).join("|");
     if (prevFp !== null && currFp === prevFp) {
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(REAL_CONTENT_POLL_MS);
       continue;
     }
 
     if (isTransitionalCandidate(lastCandidates, lastResolved)) {
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(REAL_CONTENT_POLL_MS);
       continue;
     }
 
     if (lastCandidates.length >= 1) break;
 
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(REAL_CONTENT_POLL_MS);
   }
 
   return { result: null, candidates: lastCandidates, resolvedAddress: lastResolved };
