@@ -441,6 +441,26 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+    if (
+      error instanceof AreaCheckError &&
+      (error.code === "UPSTREAM_CHANGED" || error.code === "UPSTREAM_ERROR")
+    ) {
+      const current = sessionIdForUnlock ? getAreaCheckSession(sessionIdForUnlock) : null;
+      const fallbackError = new AreaCheckError(
+        "NO_ADDRESS_FOUND",
+        "自動判定に失敗しました。公式ページでご確認ください。",
+        {
+          retryable: true,
+          fallback: buildFallback("自動判定に失敗しました。公式ページでご確認ください。", {
+            service: current?.service,
+            housingType: current?.housingType,
+            postalCode: current?.postalCode,
+          }),
+        },
+      );
+      return errorResponse(fallbackError, current?.state);
+    }
+
     if (error instanceof AreaCheckError) {
       console.error("[area-check.step] failed", {
         sessionId: sessionIdForUnlock || null,

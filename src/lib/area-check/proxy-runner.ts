@@ -56,6 +56,16 @@ type ResolveByCandidateOutput = {
   resolvedAddress?: string;
 };
 
+function buildUnknownResult(): AreaCheckResult {
+  return {
+    status: "UNKNOWN",
+    title: "エリア判定結果を確認できませんでした",
+    details: ["一時的に自動判定できません。公式ページでご確認ください。"],
+    serviceResults: [],
+    sourceUrl: SOFTBANK_AREA_CHECK_URL,
+  };
+}
+
 function serviceLabel(service: AreaCheckService) {
   return service === "softbank_hikari" ? "SoftBank 光" : "SoftBank Air";
 }
@@ -551,7 +561,21 @@ async function getSharedBrowser(): Promise<Browser> {
         }
       }
       const { chromium } = await import("playwright-core");
-      return chromium.launch({ headless: true });
+      try {
+        return await chromium.launch({ headless: true });
+      } catch (defaultLaunchErr) {
+        // Local/dev environments may not have Playwright-managed browser binaries.
+        // Fall back to system-installed channels before failing hard.
+        try {
+          return await chromium.launch({ channel: "msedge", headless: true });
+        } catch {
+          try {
+            return await chromium.launch({ channel: "chrome", headless: true });
+          } catch {
+            throw defaultLaunchErr;
+          }
+        }
+      }
     })().catch((err) => {
       sharedBrowserPromise = null;
       throw new AreaCheckError(
@@ -716,10 +740,16 @@ async function resolveResultOnce(
       return { nextCandidates, resolvedAddress, rawTextSnippet, rawHtmlSnippet };
     }
 
-    console.error("[area-check] no result or candidates after path navigation. bodySnippet:", rawTextSnippet.slice(0, 800));
-    throw new AreaCheckError("UPSTREAM_CHANGED", "Failed to parse result or next address candidates", {
-      retryable: true,
-    });
+    console.warn(
+      "[area-check] no result/candidates after navigation; returning UNKNOWN fallback.",
+      rawTextSnippet.slice(0, 500),
+    );
+    return {
+      result: buildUnknownResult(),
+      resolvedAddress,
+      rawTextSnippet,
+      rawHtmlSnippet,
+    };
   });
 }
 
@@ -932,9 +962,14 @@ export async function resolveAddressResultLive(
     return { nextCandidates, resolvedAddress, rawTextSnippet, rawHtmlSnippet };
   }
 
-  throw new AreaCheckError("UPSTREAM_CHANGED", "Failed to parse result or next address candidates", {
-    retryable: true,
-  });
+  console.warn("[area-check] live resolve ended without parseable output; returning UNKNOWN fallback.");
+  await disposeLiveRunnerSession(sessionId);
+  return {
+    result: buildUnknownResult(),
+    resolvedAddress,
+    rawTextSnippet,
+    rawHtmlSnippet,
+  };
 }
 
 export { SOFTBANK_AREA_CHECK_URL };

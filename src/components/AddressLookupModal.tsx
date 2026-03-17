@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAddressLookupLabels } from "@/lib/pricing-labels";
 
 type AddressCandidate = { id: string; label: string };
+type StepErrorPayload = { message?: string; fallback?: { upstreamUrl?: string } };
 
 type HistoryEntry = {
   candidates: AddressCandidate[];
@@ -108,7 +109,8 @@ export default function AddressLookupModal({
     for (let guard = 0; guard < 10; guard++) {
       const { ok, data } = await selectCandidateStep(sid, chosen);
       if (!ok) {
-        setError(L.errorResolve);
+        const apiError = (data ?? {}) as StepErrorPayload;
+        setError(apiError.message || L.errorResolve);
         return;
       }
       if (data?.resolvedAddress) {
@@ -214,7 +216,8 @@ export default function AddressLookupModal({
     try {
       const { ok, data } = await selectCandidateStep(sessionId, candidateId);
       if (!ok) {
-        setError(L.errorResolve);
+        const apiError = (data ?? {}) as StepErrorPayload;
+        setError(apiError.message || L.errorResolve);
         setCandidateHistory((prev) => prev.slice(0, -1));
         return;
       }
