@@ -31,8 +31,7 @@ import {
 
 export const maxDuration = 60;
 const HANDLER_TIMEOUT_MS = 50_000;
-const USE_STATEFUL_LIVE_RUNNER =
-  process.env.AREA_CHECK_USE_LIVE_RUNNER === "true" && !process.env.VERCEL;
+const USE_STATEFUL_LIVE_RUNNER = process.env.AREA_CHECK_USE_LIVE_RUNNER !== "false";
 
 function remainingMs(startedAt: number) {
   return HANDLER_TIMEOUT_MS - (Date.now() - startedAt);
