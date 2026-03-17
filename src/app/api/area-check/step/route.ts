@@ -331,7 +331,7 @@ export async function POST(req: NextRequest) {
       throw new AreaCheckError("VALIDATION_ERROR", "Candidate ID is invalid");
     }
 
-    const selectedPath = session.selectedCandidateId
+    let selectedPath = session.selectedCandidateId
       ? `${session.selectedCandidateId}|${payload.candidateId}`
       : payload.candidatePath
         ? `${payload.candidatePath}|${payload.candidateId}`
@@ -373,10 +373,32 @@ export async function POST(req: NextRequest) {
           throw liveError instanceof AreaCheckError ? liveError
             : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
         }
-        output = await resolveAddressResult(
-          session.service, session.housingType,
-          session.postalCode ?? payload.postalCode ?? "", selectedPath,
-        );
+        const postal = session.postalCode ?? payload.postalCode ?? "";
+        let lastResolveError: unknown = null;
+        try {
+          output = await resolveAddressResult(
+            session.service,
+            session.housingType,
+            postal,
+            selectedPath,
+          );
+        } catch (resolveError) {
+          lastResolveError = resolveError;
+          // Upstream occasionally needs an additional same-node traversal
+          // before returning the next candidate tier.
+          const retryPath = `${selectedPath}|${payload.candidateId}`;
+          try {
+            output = await resolveAddressResult(
+              session.service,
+              session.housingType,
+              postal,
+              retryPath,
+            );
+            selectedPath = retryPath;
+          } catch (retryError) {
+            throw retryError ?? lastResolveError;
+          }
+        }
         setCache(resolveCacheKey, output);
       }
     }
