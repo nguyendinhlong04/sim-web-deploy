@@ -8,7 +8,7 @@ import type {
   ServiceResult,
 } from "./types";
 
-const PAGE_TIMEOUT = 20_000;
+const PAGE_TIMEOUT = 25_000;
 const POLL_MS = 800;
 const MAX_POLLS = 30;
 
@@ -18,36 +18,55 @@ async function bodyText(page: any): Promise<string> {
   return page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
 }
 
+function isCommError(text: string): boolean {
+  return /通信エラー|通信障害/.test(text);
+}
+
+function isBusyUrl(url: string): boolean {
+  return url.includes("/cmn/busy");
+}
+
 async function gotoAndSearch(
   page: any,
   postalCode: string,
-  retries = 2,
+  retries = 3,
 ) {
   const p = normalizePostalCode(postalCode);
 
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      console.info("[ntt-west] retry attempt", attempt);
+      await page.waitForTimeout(3000 + attempt * 3000);
+    }
+
     await page.goto(FLETS_WEST_URL, {
       waitUntil: "commit",
       timeout: PAGE_TIMEOUT,
     });
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 25; i++) {
       await page.waitForTimeout(500);
       const u: string = page.url();
       if (u.includes("/area/areaSearch")) break;
-      if (u.includes("/cmn/busy")) break;
+      if (isBusyUrl(u)) break;
     }
 
     const url: string = page.url();
     console.info("[ntt-west] settled URL:", url);
 
-    if (url.includes("/cmn/busy")) {
+    if (isBusyUrl(url)) {
       console.warn("[ntt-west] busy page detected, attempt", attempt);
-      if (attempt < retries) {
-        await page.waitForTimeout(3000 + attempt * 2000);
-        continue;
-      }
+      if (attempt < retries) continue;
       throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", {
+        retryable: true,
+      });
+    }
+
+    const pageBody = await bodyText(page);
+    if (isCommError(pageBody)) {
+      console.warn("[ntt-west] comm error on load, attempt", attempt);
+      if (attempt < retries) continue;
+      throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West communication error", {
         retryable: true,
       });
     }
@@ -59,17 +78,27 @@ async function gotoAndSearch(
     const searchBtn = page.locator("#id_tak_bt_ybk_jks");
     await searchBtn.waitFor({ state: "visible", timeout: 5000 });
     await searchBtn.click();
-    await page.waitForTimeout(4000);
+    console.info("[ntt-west] search clicked for", p);
+
+    // Wait for the search to process (button goes disabled then result appears)
+    await page.waitForTimeout(3000);
 
     const afterUrl: string = page.url();
     console.info("[ntt-west] URL after search:", afterUrl);
-    if (afterUrl.includes("/cmn/busy")) {
+
+    if (isBusyUrl(afterUrl)) {
       console.warn("[ntt-west] busy page after search, attempt", attempt);
-      if (attempt < retries) {
-        await page.waitForTimeout(3000 + attempt * 2000);
-        continue;
-      }
+      if (attempt < retries) continue;
       throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", {
+        retryable: true,
+      });
+    }
+
+    const afterBody = await bodyText(page);
+    if (isCommError(afterBody)) {
+      console.warn("[ntt-west] comm error after search, attempt", attempt);
+      if (attempt < retries) continue;
+      throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West communication error", {
         retryable: true,
       });
     }
@@ -80,6 +109,15 @@ async function gotoAndSearch(
 
 async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
   for (let i = 0; i < MAX_POLLS; i++) {
+    // Early exit on error
+    if (i % 5 === 4) {
+      const body = await bodyText(page);
+      if (isCommError(body)) {
+        console.warn("[ntt-west] comm error during modal wait");
+        return [];
+      }
+    }
+
     const labels: string[] = await page
       .evaluate(() => {
         const openDialogs = document.querySelectorAll("dialog[open]");
@@ -88,9 +126,9 @@ async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
             .map((a) => (a.textContent || "").trim())
             .filter(
               (t) =>
-                t.length >= 3 &&
+                t.length >= 2 &&
                 t.length <= 120 &&
-                /[都道府県市区町村郡]/.test(t),
+                !t.includes("該当"),
             );
           if (links.length > 0) return links;
         }
@@ -159,70 +197,92 @@ async function clickDialogOption(
     .catch(() => null);
 }
 
-async function autoClickThroughModals(page: any, maxSteps = 8) {
+async function autoClickThroughModals(page: any, maxSteps = 10) {
   for (let i = 0; i < maxSteps; i++) {
     await page.waitForTimeout(1500);
+
     const hasOpenDialog = await page
       .evaluate(() => document.querySelectorAll("dialog[open]").length > 0)
       .catch(() => false);
     if (!hasOpenDialog) return;
 
     const clicked = await clickDialogOption(page);
-    console.info("[ntt-west] modal auto-click:", clicked);
+    console.info("[ntt-west] modal auto-click step", i, ":", clicked);
     if (!clicked) return;
   }
 }
 
 function parseWestResult(raw: string): AreaCheckResult | null {
   const norm = normalizeText(raw);
-  const avail = /提供可能|提供エリアです|ご利用いただけます/.test(norm);
-  const unavail = /提供不可|エリア外|ご利用いただけません/.test(norm);
-  if (!avail && !unavail) return null;
 
-  const lines = raw.split("\n").map((l) => normalizeText(l)).filter(Boolean);
+  const avail =
+    /提供可能|提供エリアです|ご利用いただけます|お申し込みいただけます/.test(norm);
+  const unavail =
+    /提供不可|エリア外|ご利用いただけません|提供しておりません/.test(norm);
+  const hasServiceTable = /フレッツ\s*光/.test(norm) && /[○×]/.test(norm);
+  const hasJudgment = /判定結果|サービス提供判定/.test(norm);
+
+  if (!avail && !unavail && !hasServiceTable && !hasJudgment) return null;
+
+  const lines = raw
+    .split("\n")
+    .map((l) => normalizeText(l))
+    .filter(Boolean);
   const serviceResults: ServiceResult[] = [];
-  const svcNames = [
+  const svcPatterns = [
     "フレッツ 光ネクスト",
     "フレッツ 光クロス",
     "フレッツ光ネクスト",
     "フレッツ光クロス",
     "フレッツ 光ライト",
     "フレッツ光ライト",
+    "フレッツ 光",
   ];
 
   for (let i = 0; i < lines.length; i++) {
-    const match = svcNames.find((s) => lines[i].includes(s));
+    const match = svcPatterns.find((s) => lines[i].includes(s));
     if (!match) continue;
 
     let status: "AVAILABLE" | "UNAVAILABLE" | "UNKNOWN" = "UNKNOWN";
     let statusText = "";
     for (let j = i; j < Math.min(i + 5, lines.length); j++) {
-      if (/提供可能|ご利用いただけます|○/.test(lines[j])) {
+      if (/提供可能|ご利用いただけます|○|お申し込み/.test(lines[j])) {
         status = "AVAILABLE";
         statusText = lines[j];
         break;
       }
-      if (/提供不可|エリア外|ご利用いただけません|×/.test(lines[j])) {
+      if (/提供不可|エリア外|ご利用いただけません|×|提供しておりません/.test(lines[j])) {
         status = "UNAVAILABLE";
         statusText = lines[j];
         break;
       }
     }
+
     if (status !== "UNKNOWN") {
       serviceResults.push({
         serviceName: lines[i],
         status,
         statusText: statusText || lines[i],
       });
+    } else if (avail) {
+      serviceResults.push({
+        serviceName: lines[i],
+        status: "AVAILABLE",
+        statusText: "提供可能",
+      });
     }
   }
 
-  const overallStatus = serviceResults.some((s) => s.status === "AVAILABLE")
-    ? "AVAILABLE"
-    : "UNAVAILABLE";
+  const overallStatus = unavail && !avail
+    ? "UNAVAILABLE"
+    : serviceResults.some((s) => s.status === "AVAILABLE")
+      ? "AVAILABLE"
+      : avail
+        ? "AVAILABLE"
+        : "UNAVAILABLE";
 
   const title =
-    lines.find((l) => /提供可能|エリア外|提供不可/.test(l)) ||
+    lines.find((l) => /提供可能|エリア外|提供不可|判定結果/.test(l)) ||
     (overallStatus === "AVAILABLE" ? "提供可能" : "提供エリア外");
 
   return {
@@ -237,6 +297,12 @@ function parseWestResult(raw: string): AreaCheckResult | null {
 function extractResolvedAddr(raw: string): string {
   const m = raw.match(/〒[\d\-－]+\s*(.+?)(?:\n|住所を訂正|審査|$)/);
   return m ? normalizeText(m[1]) : "";
+}
+
+async function checkForResult(page: any): Promise<AreaCheckResult | null> {
+  const body = await bodyText(page);
+  if (isCommError(body)) return null;
+  return parseWestResult(body);
 }
 
 // --------------- public API ---------------
@@ -254,6 +320,7 @@ export async function searchWest(
   console.info("[ntt-west] searchWest:", postalCode);
   await gotoAndSearch(page, postalCode);
   console.info("[ntt-west] page URL after search:", page.url());
+
   const dialogInfo = await page
     .evaluate(() => {
       const ds = document.querySelectorAll("dialog");
@@ -265,6 +332,7 @@ export async function searchWest(
     })
     .catch(() => []);
   console.info("[ntt-west] dialogs:", JSON.stringify(dialogInfo));
+
   const candidates = await waitForAddressModal(page);
   console.info("[ntt-west] candidates:", candidates.length);
 
@@ -273,6 +341,17 @@ export async function searchWest(
   const rawHtmlSnippet = (await page.content().catch(() => "")).slice(0, 12000);
 
   if (candidates.length === 0) {
+    // Check if we got a direct result without candidates
+    const immediateResult = parseWestResult(raw) ?? undefined;
+    if (immediateResult) {
+      return {
+        candidates: [],
+        rawTextSnippet,
+        rawHtmlSnippet,
+        immediateResult,
+        resolvedAddress: extractResolvedAddr(raw),
+      };
+    }
     throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found");
   }
 
@@ -308,6 +387,7 @@ export async function resolveWest(
 
   await autoClickThroughModals(page);
 
+  // Check for "検索結果を確認" button
   await page.waitForTimeout(1000);
   const confirmBtn = page.getByText("検索結果を確認");
   if ((await confirmBtn.count()) > 0) {
@@ -315,22 +395,65 @@ export async function resolveWest(
     console.info("[ntt-west] clicked 検索結果を確認");
   }
 
-  for (let i = 0; i < 30; i++) {
+  // Wait for result - check body text at EVERY iteration, not just URL
+  for (let i = 0; i < 25; i++) {
     await page.waitForTimeout(1500);
-    const url: string = page.url();
-    if (url.includes("result") && !url.includes("Loading")) {
-      const raw = await bodyText(page);
-      const result = parseWestResult(raw);
-      if (result) {
-        return {
-          result,
-          resolvedAddress: extractResolvedAddr(raw),
-          rawTextSnippet: normalizeText(raw).slice(0, 4000),
-          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-        };
+
+    const body = await bodyText(page);
+
+    // Check for communication error
+    if (isCommError(body)) {
+      console.warn("[ntt-west] comm error during result wait");
+      break;
+    }
+
+    // Check for result in body text (regardless of URL)
+    const result = parseWestResult(body);
+    if (result) {
+      console.info("[ntt-west] result found at iteration", i);
+      return {
+        result,
+        resolvedAddress: extractResolvedAddr(body),
+        rawTextSnippet: normalizeText(body).slice(0, 4000),
+        rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+      };
+    }
+
+    // Also check for confirm button that might appear after modals
+    const confirmBtnLate = page.getByText("検索結果を確認");
+    if ((await confirmBtnLate.count().catch(() => 0)) > 0) {
+      await confirmBtnLate.click().catch(() => {});
+      console.info("[ntt-west] clicked late 検索結果を確認");
+      await page.waitForTimeout(2000);
+      continue;
+    }
+
+    // Check if there are still open dialogs to click through
+    const hasOpenDialog = await page
+      .evaluate(() => {
+        const ds = document.querySelectorAll("dialog[open]");
+        for (const d of ds) {
+          const links = d.querySelectorAll("li a");
+          if (links.length > 0) return true;
+        }
+        return false;
+      })
+      .catch(() => false);
+
+    if (hasOpenDialog) {
+      const autoClicked = await clickDialogOption(page);
+      if (autoClicked) {
+        console.info("[ntt-west] late modal auto-click:", autoClicked);
+        continue;
       }
     }
-    if (i > 20) break;
+
+    // If we've been waiting too long without any activity, break
+    if (i > 15) {
+      const url: string = page.url();
+      console.info("[ntt-west] still waiting, URL:", url, "body length:", body.length);
+      if (i > 20) break;
+    }
   }
 
   const raw = await bodyText(page);
@@ -338,8 +461,15 @@ export async function resolveWest(
   const snippet = normalizeText(raw).slice(0, 4000);
   const html = (await page.content().catch(() => "")).slice(0, 12000);
 
+  console.info("[ntt-west] final body snippet:", snippet.slice(0, 200));
+
   if (result) {
-    return { result, resolvedAddress: extractResolvedAddr(raw), rawTextSnippet: snippet, rawHtmlSnippet: html };
+    return {
+      result,
+      resolvedAddress: extractResolvedAddr(raw),
+      rawTextSnippet: snippet,
+      rawHtmlSnippet: html,
+    };
   }
 
   return {

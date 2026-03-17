@@ -4,6 +4,7 @@ import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { resolveProvider, getUpstreamUrl } from "@/lib/area-check/postal-router";
 import { searchEast, resolveEast } from "@/lib/area-check/ntt-east-runner";
 import { searchWest, resolveWest } from "@/lib/area-check/ntt-west-runner";
+import { searchWestHttp, resolveWestHttp } from "@/lib/area-check/ntt-west-http";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
@@ -133,12 +134,16 @@ export async function searchAddressCandidates(
   const provider = resolveProvider(postal);
 
   try {
-    return await runWithBrowser(async (page) => {
-      if (provider === "ntt_east") {
-        return searchEast(page, postal);
+    if (provider === "ntt_west") {
+      // Try HTTP-only approach first (faster, no browser needed)
+      try {
+        return await searchWestHttp(postal);
+      } catch (httpErr) {
+        console.warn("[area-check] HTTP search failed, falling back to browser:", (httpErr as any)?.message);
+        return await runWithBrowser((page) => searchWest(page, postal));
       }
-      return searchWest(page, postal);
-    });
+    }
+    return await runWithBrowser((page) => searchEast(page, postal));
   } catch (error) {
     if (error instanceof AreaCheckError) throw error;
     const msg = (error as any)?.message ?? String(error);
@@ -159,12 +164,19 @@ export async function resolveAddressResult(
   const provider = resolveProvider(postal);
 
   try {
-    return await runWithBrowser(async (page) => {
-      if (provider === "ntt_east") {
-        return resolveEast(page, postal, candidatePath, housingType);
+    if (provider === "ntt_west") {
+      try {
+        return await resolveWestHttp(postal, candidatePath, housingType);
+      } catch (httpErr) {
+        console.warn("[area-check] HTTP resolve failed, falling back to browser:", (httpErr as any)?.message);
+        return await runWithBrowser((page) =>
+          resolveWest(page, postal, candidatePath, housingType),
+        );
       }
-      return resolveWest(page, postal, candidatePath, housingType);
-    });
+    }
+    return await runWithBrowser((page) =>
+      resolveEast(page, postal, candidatePath, housingType),
+    );
   } catch (error) {
     if (error instanceof AreaCheckError) throw error;
     const msg = (error as any)?.message ?? String(error);
@@ -197,3 +209,4 @@ export async function resolveAddressResultLive(
 export async function disposeLiveRunnerSession(_sessionId: string) {
   /* no-op – FLETS runners are stateless */
 }
+
