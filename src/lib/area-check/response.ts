@@ -10,10 +10,12 @@ const ERROR_STATUS: Partial<Record<AreaCheckErrorCode, number>> = {
   INVALID_STATE_TRANSITION: 409,
   CONCURRENT_STEP_RUNNING: 409,
   RATE_LIMITED: 429,
-  NO_ADDRESS_FOUND: 422,
-  UPSTREAM_TIMEOUT: 504,
-  UPSTREAM_CHANGED: 422,
-  UPSTREAM_ERROR: 422,
+  // Recoverable upstream issues are returned as 200 with error payload
+  // so client fetch does not surface as browser-level failed resource noise.
+  NO_ADDRESS_FOUND: 200,
+  UPSTREAM_TIMEOUT: 200,
+  UPSTREAM_CHANGED: 200,
+  UPSTREAM_ERROR: 200,
   INTERNAL_ERROR: 500,
 };
 

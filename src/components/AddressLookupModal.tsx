@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAddressLookupLabels } from "@/lib/pricing-labels";
 
 type AddressCandidate = { id: string; label: string };
-type StepErrorPayload = { message?: string; fallback?: { upstreamUrl?: string } };
+type StepErrorPayload = { errorCode?: string; message?: string; fallback?: { upstreamUrl?: string } };
 
 type HistoryEntry = {
   candidates: AddressCandidate[];
@@ -28,6 +28,8 @@ export default function AddressLookupModal({
   onAddressSelected,
 }: Props) {
   const L = getAddressLookupLabels(locale);
+  const isApiError = (data: unknown): data is StepErrorPayload =>
+    Boolean(data && typeof data === "object" && "errorCode" in data);
 
   const [sessionId, setSessionId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export default function AddressLookupModal({
       }),
     });
     const data = await res.json();
-    if (!res.ok) return null;
+    if (!res.ok || isApiError(data)) return null;
     return data.sessionId as string;
   }
 
@@ -101,7 +103,7 @@ export default function AddressLookupModal({
       }),
     });
     const data = await res.json();
-    return { ok: res.ok, data };
+    return { ok: res.ok && !isApiError(data), data };
   }
 
   async function autoAdvance(sid: string, firstCandidateId: string) {
@@ -167,7 +169,7 @@ export default function AddressLookupModal({
       });
 
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || isApiError(data)) {
         setError(data.message || L.errorSearch);
         return;
       }

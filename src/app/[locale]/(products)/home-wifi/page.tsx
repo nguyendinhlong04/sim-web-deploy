@@ -181,6 +181,8 @@ export default function HomeWifiPage() {
   const [candidateHistory, setCandidateHistory] = useState<
     Array<{ candidates: AddressCandidate[]; resolvedAddress: string; trail: string[] }>
   >([]);
+  const isApiError = (data: unknown): data is ApiErrorPayload =>
+    Boolean(data && typeof data === "object" && "errorCode" in data);
 
   const canSearchPostal = useMemo(
     () => normalizePostalCode(postalCode).length === 7 && Boolean(sessionId),
@@ -240,7 +242,7 @@ export default function HomeWifiPage() {
       });
 
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || isApiError(data)) {
         setError(data);
         return;
       }
@@ -285,7 +287,7 @@ export default function HomeWifiPage() {
       });
 
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || isApiError(data)) {
         setError(data);
         return;
       }
@@ -340,7 +342,7 @@ export default function HomeWifiPage() {
       }),
     });
     const data = await res.json();
-    return { ok: res.ok, data };
+    return { ok: res.ok && !isApiError(data), data };
   }
 
   async function autoAdvance(firstCandidateId: string) {
