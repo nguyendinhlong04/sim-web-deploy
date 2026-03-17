@@ -32,6 +32,46 @@ import {
 export const maxDuration = 60;
 const HANDLER_TIMEOUT_MS = 50_000;
 
+function remainingMs(startedAt: number) {
+  return HANDLER_TIMEOUT_MS - (Date.now() - startedAt);
+}
+
+async function runWithSafeTimeout<T>(
+  task: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string,
+): Promise<T> {
+  if (timeoutMs <= 0) {
+    throw new AreaCheckError("UPSTREAM_TIMEOUT", timeoutMessage, { retryable: true });
+  }
+
+  return await new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timeoutId = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      // Prevent unhandled rejection if task rejects after timeout.
+      task.catch(() => undefined);
+      reject(new AreaCheckError("UPSTREAM_TIMEOUT", timeoutMessage, { retryable: true }));
+    }, timeoutMs);
+
+    task.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        reject(error);
+      },
+    );
+  });
+}
+
 const serviceEnum = z.enum(["softbank_hikari", "softbank_air"]);
 const housingEnum = z.enum(["apartment", "house"]);
 const candidateArray = z.array(z.object({ id: z.string(), label: z.string() }));
@@ -181,18 +221,15 @@ export async function POST(req: NextRequest) {
       if (cached) {
         result = cached;
       } else {
-        const elapsed = Date.now() - startedAt;
-        const remainingMs = HANDLER_TIMEOUT_MS - elapsed;
+        const timeoutMs = remainingMs(startedAt);
         try {
-          const livePromise = searchAddressCandidatesLive(
+          result = await runWithSafeTimeout(
+            searchAddressCandidatesLive(
             session.id, session.service, session.housingType, normalizedPostalCode,
-          );
-          result = await Promise.race([
-            livePromise,
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new AreaCheckError("UPSTREAM_TIMEOUT", "Search timed out", { retryable: true })), remainingMs),
             ),
-          ]);
+            timeoutMs,
+            "Search timed out",
+          );
           setCache(cacheKey, result);
         } catch (liveError) {
           if (liveError instanceof AreaCheckError) {
@@ -286,16 +323,13 @@ export async function POST(req: NextRequest) {
     if (cachedResolve) {
       output = cachedResolve;
     } else {
-      const elapsed = Date.now() - startedAt;
-      const remainingMs = HANDLER_TIMEOUT_MS - elapsed;
+      const timeoutMs = remainingMs(startedAt);
       try {
-        const livePromise = resolveAddressResultLive(session.id, payload.candidateId);
-        output = await Promise.race([
-          livePromise,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new AreaCheckError("UPSTREAM_TIMEOUT", "Resolve timed out", { retryable: true })), remainingMs),
-          ),
-        ]);
+        output = await runWithSafeTimeout(
+          resolveAddressResultLive(session.id, payload.candidateId),
+          timeoutMs,
+          "Resolve timed out",
+        );
         setCache(resolveCacheKey, output);
       } catch (liveError) {
         if (liveError instanceof AreaCheckError) {
