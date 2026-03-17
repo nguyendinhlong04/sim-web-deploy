@@ -16,10 +16,12 @@ let sharedBrowserPromise: Promise<Browser> | null = null;
 const LIVE_SESSION_TTL_MS = 10 * 60 * 1000;
 const PAGE_DEFAULT_TIMEOUT_MS = IS_VERCEL ? 12000 : 5000;
 const PAGE_NAV_TIMEOUT_MS = IS_VERCEL ? 15000 : 8000;
-const WAIT_CANDIDATE_ATTEMPTS = IS_VERCEL ? 16 : 8;
+const WAIT_CANDIDATE_ATTEMPTS = IS_VERCEL ? 20 : 8;
 const WAIT_CANDIDATE_POLL_MS = IS_VERCEL ? 500 : 350;
-const REAL_CONTENT_DEFAULT_ITERATIONS = IS_VERCEL ? 24 : 12;
+const REAL_CONTENT_DEFAULT_ITERATIONS = IS_VERCEL ? 40 : 12;
 const REAL_CONTENT_POLL_MS = IS_VERCEL ? 250 : 150;
+const POST_CLICK_WAIT_ITERATIONS = IS_VERCEL ? 40 : 12;
+const POST_CLICK_RETRY_ITERATIONS = IS_VERCEL ? 60 : 20;
 const SELECT_ATTEMPTS = IS_VERCEL ? 3 : 2;
 const SELECT_RETRY_WAIT_MS = IS_VERCEL ? 700 : 400;
 const SELECT_AFTER_CLICK_WAIT_MS = IS_VERCEL ? 900 : 600;
@@ -762,7 +764,12 @@ async function resolveResultOnce(
         console.warn("[area-check] click failed for token:", token);
         await page.waitForTimeout(800);
       }
-      let stepOutput = await waitForRealContent(page, fpBefore, candsBefore, 12);
+      let stepOutput = await waitForRealContent(
+        page,
+        fpBefore,
+        candsBefore,
+        POST_CLICK_WAIT_ITERATIONS,
+      );
       const sameCandidates =
         !stepOutput.result &&
         stepOutput.candidates.length > 0 &&
@@ -770,7 +777,12 @@ async function resolveResultOnce(
       if (sameCandidates) {
         console.warn("[area-check] no-op selection detected, retrying token:", token);
         await selectAddressAndContinue(page, token);
-        stepOutput = await waitForRealContent(page, fpBefore, candsBefore, 20);
+        stepOutput = await waitForRealContent(
+          page,
+          fpBefore,
+          candsBefore,
+          POST_CLICK_RETRY_ITERATIONS,
+        );
       }
     }
 
@@ -993,7 +1005,7 @@ export async function resolveAddressResultLive(
       live.page,
       bodyBefore,
       candidatesBefore,
-      12,
+      POST_CLICK_WAIT_ITERATIONS,
     ));
     const sameCandidates =
       !result &&
@@ -1006,7 +1018,7 @@ export async function resolveAddressResultLive(
         live.page,
         bodyBefore,
         candidatesBefore,
-        20,
+        POST_CLICK_RETRY_ITERATIONS,
       ));
     }
 
@@ -1016,7 +1028,7 @@ export async function resolveAddressResultLive(
         live.page,
         bodyBefore,
         candidatesBefore,
-        8,
+        POST_CLICK_WAIT_ITERATIONS,
       ));
     }
   }
