@@ -525,8 +525,6 @@ async function getSharedBrowser(): Promise<Browser> {
       if (IS_VERCEL) {
         const chromiumBinary = (await import("@sparticuz/chromium")).default;
         const { chromium } = await import("playwright-core");
-        chromiumBinary.setHeadlessMode = true;
-        chromiumBinary.setGraphicsMode = false;
         return chromium.launch({
           args: chromiumBinary.args,
           executablePath: await chromiumBinary.executablePath(),
