@@ -25,18 +25,22 @@ async function gotoAndSearch(
 ) {
   const p = normalizePostalCode(postalCode);
 
+  const DIRECT_URL = "https://flets.ntt-west.co.jp/area/areaSearch";
+
   for (let attempt = 0; attempt <= retries; attempt++) {
-    await page.goto(FLETS_WEST_URL, {
-      waitUntil: "commit",
+    const targetUrl = attempt === 0 ? DIRECT_URL : FLETS_WEST_URL;
+    await page.goto(targetUrl, {
+      waitUntil: attempt === 0 ? "domcontentloaded" : "commit",
       timeout: PAGE_TIMEOUT,
     });
 
-    // Wait for JS redirects to settle (flets-w.com -> startingProcess -> areaSearch)
-    for (let i = 0; i < 20; i++) {
-      await page.waitForTimeout(500);
-      const u: string = page.url();
-      if (u.includes("/area/areaSearch")) break;
-      if (u.includes("/cmn/busy")) break;
+    if (attempt > 0) {
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(500);
+        const u: string = page.url();
+        if (u.includes("/area/areaSearch")) break;
+        if (u.includes("/cmn/busy")) break;
+      }
     }
 
     const url: string = page.url();
