@@ -92,8 +92,23 @@ async function getSharedBrowser(): Promise<Browser> {
 }
 
 async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
-  const browser = await getSharedBrowser();
-  const context = await browser.newContext();
+  let browser;
+  try {
+    browser = await getSharedBrowser();
+  } catch (err) {
+    console.error("[area-check] browser launch error:", (err as any)?.message ?? err);
+    throw err;
+  }
+
+  let context;
+  try {
+    context = await browser.newContext();
+  } catch (err) {
+    console.error("[area-check] newContext failed, resetting browser:", (err as any)?.message);
+    sharedBrowserPromise = null;
+    throw new AreaCheckError("INTERNAL_ERROR", `Browser context failed: ${(err as any)?.message}`);
+  }
+
   const page = await setupPage(context);
   try {
     return await fn(page);
@@ -121,8 +136,9 @@ export async function searchAddressCandidates(
     });
   } catch (error) {
     if (error instanceof AreaCheckError) throw error;
-    console.error("[area-check] search failed:", provider, (error as any)?.message ?? error);
-    throw new AreaCheckError("UPSTREAM_TIMEOUT", "Upstream search timeout", {
+    const msg = (error as any)?.message ?? String(error);
+    console.error("[area-check] search failed:", provider, msg);
+    throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, {
       retryable: true,
     });
   }
@@ -146,8 +162,9 @@ export async function resolveAddressResult(
     });
   } catch (error) {
     if (error instanceof AreaCheckError) throw error;
-    console.error("[area-check] resolve failed:", provider, (error as any)?.message ?? error);
-    throw new AreaCheckError("UPSTREAM_ERROR", "Unable to resolve result", {
+    const msg = (error as any)?.message ?? String(error);
+    console.error("[area-check] resolve failed:", provider, msg);
+    throw new AreaCheckError("UPSTREAM_ERROR", `Resolve failed: ${msg}`, {
       retryable: true,
     });
   }
