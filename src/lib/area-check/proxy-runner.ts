@@ -525,7 +525,7 @@ async function getSharedBrowser(): Promise<Browser> {
       if (IS_VERCEL) {
         let execPath: string;
         try {
-          const chromiumBinary = (await import("@sparticuz/chromium")).default;
+          const chromiumBinary = (await import("@sparticuz/chromium")).default as any;
           chromiumBinary.setHeadlessMode = true;
           chromiumBinary.setGraphicsMode = false;
           execPath = await chromiumBinary.executablePath();
