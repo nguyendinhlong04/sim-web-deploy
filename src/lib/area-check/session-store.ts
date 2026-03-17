@@ -1,60 +1,19 @@
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
 import { AreaCheckSession } from "@/lib/area-check/types";
 import { assertTransition } from "@/lib/area-check/state-machine";
 
 const SESSION_TTL_MS = 10 * 60 * 1000;
+const sessions = new Map<string, AreaCheckSession>();
 
 function now() {
   return Date.now();
 }
 
-function sessionsDir() {
-  return path.join(process.cwd(), ".next", "area-check-sessions");
-}
-
-function ensureSessionsDir() {
-  fs.mkdirSync(sessionsDir(), { recursive: true });
-}
-
-function sessionPath(sessionId: string) {
-  return path.join(sessionsDir(), `${sessionId}.json`);
-}
-
-function readSession(sessionId: string): AreaCheckSession | null {
-  try {
-    const filePath = sessionPath(sessionId);
-    if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, "utf8");
-    return JSON.parse(raw) as AreaCheckSession;
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(session: AreaCheckSession) {
-  ensureSessionsDir();
-  fs.writeFileSync(sessionPath(session.id), JSON.stringify(session), "utf8");
-}
-
-function deleteSession(sessionId: string) {
-  const filePath = sessionPath(sessionId);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-}
-
 function purgeExpiredSessions() {
-  ensureSessionsDir();
-  const files = fs.readdirSync(sessionsDir());
   const t = now();
-  for (const file of files) {
-    if (!file.endsWith(".json")) continue;
-    const id = file.slice(0, -5);
-    const session = readSession(id);
-    if (!session || session.expiresAt <= t) {
-      deleteSession(id);
+  for (const [id, session] of sessions) {
+    if (session.expiresAt <= t) {
+      sessions.delete(id);
     }
   }
 }
@@ -75,15 +34,15 @@ export function createAreaCheckSession(
     expiresAt: t + SESSION_TTL_MS,
     lock: false,
   };
-  writeSession(session);
+  sessions.set(session.id, session);
   return session;
 }
 
 export function getAreaCheckSession(sessionId: string): AreaCheckSession | null {
-  const session = readSession(sessionId);
+  const session = sessions.get(sessionId) ?? null;
   if (!session) return null;
   if (session.expiresAt <= now()) {
-    deleteSession(sessionId);
+    sessions.delete(sessionId);
     return null;
   }
   return session;
@@ -94,7 +53,6 @@ export function touchAreaCheckSession(sessionId: string): AreaCheckSession | nul
   if (!session) return null;
   session.expiresAt = now() + SESSION_TTL_MS;
   session.updatedAt = now();
-  writeSession(session);
   return session;
 }
 
@@ -108,7 +66,6 @@ export function transitionAreaCheckSession(
   session.state = toState;
   session.updatedAt = now();
   session.expiresAt = now() + SESSION_TTL_MS;
-  writeSession(session);
   return session;
 }
 
@@ -118,9 +75,8 @@ export function patchAreaCheckSession(
 ): AreaCheckSession | null {
   const session = getAreaCheckSession(sessionId);
   if (!session) return null;
-  const next = { ...session, ...patch, updatedAt: now(), expiresAt: now() + SESSION_TTL_MS };
-  writeSession(next);
-  return next;
+  Object.assign(session, patch, { updatedAt: now(), expiresAt: now() + SESSION_TTL_MS });
+  return session;
 }
 
 export function acquireSessionLock(sessionId: string): boolean {
@@ -128,7 +84,6 @@ export function acquireSessionLock(sessionId: string): boolean {
   if (!session || session.lock) return false;
   session.lock = true;
   session.updatedAt = now();
-  writeSession(session);
   return true;
 }
 
@@ -137,5 +92,4 @@ export function releaseSessionLock(sessionId: string): void {
   if (!session) return;
   session.lock = false;
   session.updatedAt = now();
-  writeSession(session);
 }

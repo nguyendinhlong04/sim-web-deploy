@@ -520,7 +520,13 @@ async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
 
 async function getSharedBrowser(): Promise<Browser> {
   if (!sharedBrowserPromise) {
-    sharedBrowserPromise = chromium.launch({ headless: true });
+    sharedBrowserPromise = chromium.launch({ headless: true }).catch((err) => {
+      sharedBrowserPromise = null;
+      throw new AreaCheckError(
+        "INTERNAL_ERROR",
+        `Playwright browser launch failed: ${err?.message ?? err}`,
+      );
+    });
   }
   return sharedBrowserPromise;
 }
