@@ -14,6 +14,20 @@ const IS_VERCEL = !!process.env.VERCEL;
 const SOFTBANK_AREA_CHECK_URL = "https://www.softbank.jp/internet/special/area-check/?intref=sbhikaritop";
 let sharedBrowserPromise: Promise<Browser> | null = null;
 const LIVE_SESSION_TTL_MS = 10 * 60 * 1000;
+const FUNCTION_TIMEOUT_MS = 50_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new AreaCheckError("UPSTREAM_TIMEOUT", `${label} timed out after ${ms}ms`, { retryable: true })),
+      ms,
+    );
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
+}
 
 type LiveRunnerSession = {
   context: any;
@@ -107,7 +121,7 @@ async function fillPostalAndSearch(page: any, postalCode: string) {
   for (const zipText of inputVariants) {
     await postalInput.fill(zipText);
     await postalInput.press("Tab");
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(150);
     if ((await searchButton.count()) > 0 && (await searchButton.isEnabled())) {
       await searchButton.click();
       clicked = true;
@@ -387,8 +401,8 @@ async function parseResult(page: any): Promise<AreaCheckResult | null> {
 
 async function waitForCandidatesOrResult(
   page: any,
-  maxAttempts = 12,
-  pollMs = 600,
+  maxAttempts = 8,
+  pollMs = 350,
 ): Promise<void> {
   for (let i = 0; i < maxAttempts; i += 1) {
     const rawText = await getBodyText(page);
@@ -401,10 +415,9 @@ async function waitForCandidatesOrResult(
 
 async function selectAddressAndContinue(page: any, candidateId: string): Promise<boolean> {
   const normalizedCandidate = normalizeText(candidateId);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await page.waitForTimeout(800);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) await page.waitForTimeout(400);
 
-    // First try: direct DOM click in candidate container (most precise)
     const domClicked = await page.evaluate((text: string) => {
       const normalize = (s: string) => s.replace(/\s+/g, " ").trim();
       const target = normalize(text);
@@ -420,35 +433,26 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
       return false;
     }, candidateId).catch(() => false);
     if (domClicked) {
-      await page.waitForTimeout(1200);
-      return true;
-    }
-    if (domClicked) {
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(600);
       return true;
     }
 
-    // Second try: global exact match
     const target = page.getByText(candidateId, { exact: true }).first();
     if ((await target.count()) > 0 && (await target.isVisible().catch(() => false))) {
       try {
-        await target.click({ timeout: 3000 });
-        await page.waitForTimeout(1200);
+        await target.click({ timeout: 2000 });
+        await page.waitForTimeout(600);
         return true;
-      } catch {
-        /* fall through to evaluate strategy */
-      }
+      } catch { /* fall through */ }
     }
 
     const fuzzy = page.getByText(candidateId, { exact: false }).first();
     if ((await fuzzy.count()) > 0 && (await fuzzy.isVisible().catch(() => false))) {
       try {
-        await fuzzy.click({ timeout: 3000 });
-        await page.waitForTimeout(1200);
+        await fuzzy.click({ timeout: 2000 });
+        await page.waitForTimeout(600);
         return true;
-      } catch {
-        /* fall through to evaluate strategy */
-      }
+      } catch { /* fall through */ }
     }
 
     const clicked = await page.evaluate((text: string) => {
@@ -462,31 +466,20 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
         const trimmed = normalize(node.textContent ?? "");
         if (!trimmed) continue;
         let score = 0;
-        if (trimmed === normalizedText) {
-          score = 3;
-        } else if (trimmed.includes(normalizedText)) {
-          score = 2;
-        }
+        if (trimmed === normalizedText) score = 3;
+        else if (trimmed.includes(normalizedText)) score = 2;
         if (score > bestScore) {
           const el = node.parentElement?.closest("button, a, [role='button'], li, label, span");
-          if (el && el instanceof HTMLElement) {
-            bestEl = el;
-            bestScore = score;
-          } else if (node.parentElement instanceof HTMLElement) {
-            bestEl = node.parentElement;
-            bestScore = score;
-          }
+          if (el && el instanceof HTMLElement) { bestEl = el; bestScore = score; }
+          else if (node.parentElement instanceof HTMLElement) { bestEl = node.parentElement; bestScore = score; }
         }
       }
-      if (bestEl) {
-        bestEl.click();
-        return true;
-      }
+      if (bestEl) { bestEl.click(); return true; }
       return false;
     }, normalizedCandidate);
 
     if (clicked) {
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(600);
       return true;
     }
   }
@@ -495,24 +488,31 @@ async function selectAddressAndContinue(page: any, candidateId: string): Promise
   return false;
 }
 
+const BLOCKED_RESOURCE_TYPES = new Set(["image", "font", "media", "stylesheet"]);
+
+async function setupPage(context: any) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.route("**/*", (route: any) => {
+    const type = route.request().resourceType();
+    if (BLOCKED_RESOURCE_TYPES.has(type)) return route.abort();
+    const url = route.request().url();
+    if (url.includes("analytics") || url.includes("gtm") || url.includes("tracking")) return route.abort();
+    return route.continue();
+  });
+  return page;
+}
+
 async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
   const browser = await getSharedBrowser();
   const context = await browser.newContext({
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(9000);
-  await page.route("**/*", (route: any) => {
-    const type = route.request().resourceType();
-    if (type === "image" || type === "font" || type === "media") {
-      return route.abort();
-    }
-    return route.continue();
-  });
+  const page = await setupPage(context);
 
   try {
-    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 12000 });
+    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 8000 });
     return await fn(page);
   } finally {
     await context.close();
@@ -612,12 +612,8 @@ export async function searchAddressCandidates(
   postalCode: string,
 ): Promise<SearchByPostalOutput> {
   try {
-    const firstTry = await searchOnce(service, housingType, postalCode);
-    if (firstTry.candidates.length > 0 || firstTry.immediateResult) return firstTry;
-
-    const secondTry = await searchOnce(service, housingType, postalCode);
-    if (secondTry.candidates.length > 0 || secondTry.immediateResult) return secondTry;
-
+    const result = await searchOnce(service, housingType, postalCode);
+    if (result.candidates.length > 0 || result.immediateResult) return result;
     throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates were found");
   } catch (error) {
     if (error instanceof AreaCheckError) throw error;
@@ -639,18 +635,10 @@ export async function searchAddressCandidatesLive(
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(9000);
-  await page.route("**/*", (route: any) => {
-    const type = route.request().resourceType();
-    if (type === "image" || type === "font" || type === "media") {
-      return route.abort();
-    }
-    return route.continue();
-  });
+  const page = await setupPage(context);
 
   try {
-    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 12000 });
+    await page.goto(SOFTBANK_AREA_CHECK_URL, { waitUntil: "domcontentloaded", timeout: 8000 });
     await chooseServiceAndHousing(page, service, housingType);
     await fillPostalAndSearch(page, postalCode);
 
@@ -658,7 +646,7 @@ export async function searchAddressCandidatesLive(
       page,
       null,
       null,
-      10,
+      6,
     );
     const immediateResult = immediateResultRaw ?? undefined;
     const rawTextSnippet = normalizeText(await getBodyText(page)).slice(0, 4000);
@@ -706,10 +694,10 @@ async function resolveResultOnce(
       const candsBefore = await extractAddressCandidates(page);
       const clicked = await selectAddressAndContinue(page, token);
       if (!clicked) {
-        console.warn("[area-check] click failed for token, waiting longer:", token);
-        await page.waitForTimeout(2000);
+        console.warn("[area-check] click failed for token:", token);
+        await page.waitForTimeout(800);
       }
-      await waitForRealContent(page, fpBefore, candsBefore, 25);
+      await waitForRealContent(page, fpBefore, candsBefore, 12);
     }
 
     const rawBodyText = await getBodyText(page);
@@ -743,21 +731,16 @@ export async function resolveAddressResult(
 ) {
   try {
     return await resolveResultOnce(service, housingType, postalCode, candidatePath);
-  } catch (firstError) {
-    console.warn("[area-check] first resolve attempt failed, retrying...", String(firstError));
-    try {
-      return await resolveResultOnce(service, housingType, postalCode, candidatePath);
-    } catch (error) {
-      if (error instanceof AreaCheckError) throw error;
-      throw new AreaCheckError("UPSTREAM_ERROR", "Unable to resolve result from upstream", {
-        retryable: true,
-      });
-    }
+  } catch (error) {
+    if (error instanceof AreaCheckError) throw error;
+    throw new AreaCheckError("UPSTREAM_ERROR", "Unable to resolve result from upstream", {
+      retryable: true,
+    });
   }
 }
 
 async function getBodyText(page: any): Promise<string> {
-  return await page.locator("body").innerText({ timeout: 8000 }).catch(() => "");
+  return await page.locator("body").innerText({ timeout: 4000 }).catch(() => "");
 }
 
 async function getFastFingerprint(page: any): Promise<string> {
@@ -796,7 +779,7 @@ async function waitForRealContent(
   page: any,
   bodyBefore: string | null,
   candidatesBefore: AddressCandidate[] | null,
-  maxIterations = 30,
+  maxIterations = 12,
 ): Promise<{
   result: AreaCheckResult | null;
   candidates: AddressCandidate[];
@@ -811,18 +794,17 @@ async function waitForRealContent(
     if (!bodyChanged) {
       const fp = await getFastFingerprint(page);
       if (fp === bodyBefore) {
-        await page.waitForTimeout(200);
+        await page.waitForTimeout(150);
         continue;
       }
       bodyChanged = true;
     }
 
-    // Try fast DOM extraction first (avoids expensive innerText reflow)
     const domCandidates = await extractCandidatesFromDOM(page);
     if (domCandidates.length > 0) {
       const domFp = domCandidates.map((c) => c.id).join("|");
       if (prevFp !== null && domFp === prevFp) {
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(150);
         continue;
       }
       const domResolved = await page.evaluate(() => {
@@ -832,7 +814,7 @@ async function waitForRealContent(
       const normResolved = normalizeText(domResolved);
 
       if (isTransitionalCandidate(domCandidates, normResolved)) {
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(150);
         continue;
       }
 
@@ -859,18 +841,18 @@ async function waitForRealContent(
 
     const currFp = lastCandidates.map((c) => c.id).join("|");
     if (prevFp !== null && currFp === prevFp) {
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(150);
       continue;
     }
 
     if (isTransitionalCandidate(lastCandidates, lastResolved)) {
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(150);
       continue;
     }
 
     if (lastCandidates.length >= 1) break;
 
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(150);
   }
 
   return { result: null, candidates: lastCandidates, resolvedAddress: lastResolved };
@@ -924,7 +906,7 @@ export async function resolveAddressResultLive(
       live.page,
       bodyBefore,
       candidatesBefore,
-      30,
+      12,
     ));
 
     if (!result && nextCandidates.length === 0) {
@@ -933,7 +915,7 @@ export async function resolveAddressResultLive(
         live.page,
         bodyBefore,
         candidatesBefore,
-        20,
+        8,
       ));
     }
   }

@@ -30,6 +30,7 @@ import {
 } from "@/lib/area-check/types";
 
 export const maxDuration = 60;
+const HANDLER_TIMEOUT_MS = 50_000;
 
 const serviceEnum = z.enum(["softbank_hikari", "softbank_air"]);
 const housingEnum = z.enum(["apartment", "house"]);
@@ -175,27 +176,35 @@ export async function POST(req: NextRequest) {
       });
 
       let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
-      try {
-        result = await searchAddressCandidatesLive(
-          session.id,
-          session.service,
-          session.housingType,
-          normalizedPostalCode,
-        );
-      } catch (liveError) {
-        const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
-        const cached = getCache<Awaited<ReturnType<typeof searchAddressCandidates>>>(cacheKey);
-        result =
-          cached ??
-          (await searchAddressCandidates(session.service, session.housingType, normalizedPostalCode));
-        if (!cached) {
+      const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
+      const cached = getCache<Awaited<ReturnType<typeof searchAddressCandidates>>>(cacheKey);
+      if (cached) {
+        result = cached;
+      } else {
+        const elapsed = Date.now() - startedAt;
+        const remainingMs = HANDLER_TIMEOUT_MS - elapsed;
+        try {
+          const livePromise = searchAddressCandidatesLive(
+            session.id, session.service, session.housingType, normalizedPostalCode,
+          );
+          result = await Promise.race([
+            livePromise,
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new AreaCheckError("UPSTREAM_TIMEOUT", "Search timed out", { retryable: true })), remainingMs),
+            ),
+          ]);
           setCache(cacheKey, result);
-        }
-        if (liveError instanceof AreaCheckError) {
-          console.warn("[area-check.step] live search fallback", {
-            sessionId: session.id,
-            errorCode: liveError.code,
-          });
+        } catch (liveError) {
+          if (liveError instanceof AreaCheckError) {
+            console.warn("[area-check.step] live search failed", { sessionId: session.id, errorCode: liveError.code });
+          }
+          const elapsedAfterLive = Date.now() - startedAt;
+          if (elapsedAfterLive > HANDLER_TIMEOUT_MS - 10_000) {
+            throw liveError instanceof AreaCheckError ? liveError
+              : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
+          }
+          result = await searchAddressCandidates(session.service, session.housingType, normalizedPostalCode);
+          setCache(cacheKey, result);
         }
       }
 
@@ -272,31 +281,36 @@ export async function POST(req: NextRequest) {
         : payload.candidateId;
 
     let output: Awaited<ReturnType<typeof resolveAddressResult>>;
-    try {
-      output = await resolveAddressResultLive(session.id, payload.candidateId);
-    } catch (liveError) {
+    const resolveCacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
+    const cachedResolve = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(resolveCacheKey);
+    if (cachedResolve) {
+      output = cachedResolve;
+    } else {
+      const elapsed = Date.now() - startedAt;
+      const remainingMs = HANDLER_TIMEOUT_MS - elapsed;
       try {
-        output = await resolveAddressResultLive(payload.sessionId, payload.candidateId);
-      } catch {
-        const cacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
-        const cached = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(cacheKey);
-        output =
-          cached ??
-          (await resolveAddressResult(
-            session.service,
-            session.housingType,
-            session.postalCode ?? payload.postalCode ?? "",
-            selectedPath,
-          ));
-        if (!cached) {
-          setCache(cacheKey, output);
-        }
+        const livePromise = resolveAddressResultLive(session.id, payload.candidateId);
+        output = await Promise.race([
+          livePromise,
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new AreaCheckError("UPSTREAM_TIMEOUT", "Resolve timed out", { retryable: true })), remainingMs),
+          ),
+        ]);
+        setCache(resolveCacheKey, output);
+      } catch (liveError) {
         if (liveError instanceof AreaCheckError) {
-          console.warn("[area-check.step] live resolve fallback", {
-            sessionId: session.id,
-            errorCode: liveError.code,
-          });
+          console.warn("[area-check.step] live resolve failed", { sessionId: session.id, errorCode: liveError.code });
         }
+        const elapsedAfterLive = Date.now() - startedAt;
+        if (elapsedAfterLive > HANDLER_TIMEOUT_MS - 10_000) {
+          throw liveError instanceof AreaCheckError ? liveError
+            : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
+        }
+        output = await resolveAddressResult(
+          session.service, session.housingType,
+          session.postalCode ?? payload.postalCode ?? "", selectedPath,
+        );
+        setCache(resolveCacheKey, output);
       }
     }
 
