@@ -305,6 +305,121 @@ async function checkForResult(page: any): Promise<AreaCheckResult | null> {
   return parseWestResult(body);
 }
 
+// Single-session search+resolve (avoids double-search rate limiting)
+export async function searchAndResolveWest(
+  page: any,
+  postalCode: string,
+  candidateLabel: string,
+  _housingType: AreaCheckHousingType,
+): Promise<{
+  result?: AreaCheckResult;
+  nextCandidates?: AddressCandidate[];
+  rawTextSnippet: string;
+  rawHtmlSnippet: string;
+  resolvedAddress?: string;
+}> {
+  console.info("[ntt-west] searchAndResolveWest:", postalCode, candidateLabel);
+  await gotoAndSearch(page, postalCode);
+
+  // Wait for dialog with candidates
+  const candidates = await waitForAddressModal(page);
+  console.info("[ntt-west] single-session candidates:", candidates.length);
+
+  if (candidates.length === 0) {
+    throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates in single-session resolve");
+  }
+
+  // Click the matching address
+  const clicked = await clickDialogOption(page, candidateLabel);
+  if (!clicked) {
+    // Try clicking first option as fallback
+    const fallbackClicked = await clickDialogOption(page);
+    if (!fallbackClicked) {
+      throw new AreaCheckError(
+        "UPSTREAM_CHANGED",
+        `Could not click address: ${candidateLabel}`,
+        { retryable: true },
+      );
+    }
+    console.info("[ntt-west] single-session clicked fallback:", fallbackClicked);
+  } else {
+    console.info("[ntt-west] single-session clicked:", clicked);
+  }
+
+  // Navigate through remaining modals
+  await autoClickThroughModals(page);
+
+  // Check for confirm button
+  await page.waitForTimeout(1000);
+  const confirmBtn = page.getByText("検索結果を確認");
+  if ((await confirmBtn.count()) > 0) {
+    await confirmBtn.click();
+    console.info("[ntt-west] single-session clicked confirm");
+  }
+
+  // Wait for result
+  for (let i = 0; i < 25; i++) {
+    await page.waitForTimeout(1500);
+
+    const body = await bodyText(page);
+    if (isCommError(body)) break;
+
+    const result = parseWestResult(body);
+    if (result) {
+      console.info("[ntt-west] single-session result found at iteration", i);
+      return {
+        result,
+        resolvedAddress: extractResolvedAddr(body),
+        rawTextSnippet: normalizeText(body).slice(0, 4000),
+        rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+      };
+    }
+
+    // Check for late confirm button
+    const lateCfm = page.getByText("検索結果を確認");
+    if ((await lateCfm.count().catch(() => 0)) > 0) {
+      await lateCfm.click().catch(() => {});
+      await page.waitForTimeout(2000);
+      continue;
+    }
+
+    // Check for remaining open dialogs
+    const hasDialog = await page
+      .evaluate(() => document.querySelectorAll("dialog[open] li a").length > 0)
+      .catch(() => false);
+    if (hasDialog) {
+      await clickDialogOption(page);
+      continue;
+    }
+
+    if (i > 15) break;
+  }
+
+  const raw = await bodyText(page);
+  const result = parseWestResult(raw);
+  if (result) {
+    return {
+      result,
+      resolvedAddress: extractResolvedAddr(raw),
+      rawTextSnippet: normalizeText(raw).slice(0, 4000),
+      rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+    };
+  }
+
+  return {
+    result: {
+      status: "UNKNOWN",
+      title: "エリア判定結果を確認できませんでした",
+      details: ["一時的に自動判定できません。公式ページでご確認ください。"],
+      serviceResults: [],
+      sourceUrl: RESULT_SOURCE_URL,
+    },
+    resolvedAddress: extractResolvedAddr(raw),
+    rawTextSnippet: normalizeText(raw).slice(0, 4000),
+    rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+  };
+}
+
 // --------------- public API ---------------
 
 export async function searchWest(
@@ -336,23 +451,89 @@ export async function searchWest(
   const candidates = await waitForAddressModal(page);
   console.info("[ntt-west] candidates:", candidates.length);
 
-  const raw = await bodyText(page);
-  const rawTextSnippet = normalizeText(raw).slice(0, 4000);
-  const rawHtmlSnippet = (await page.content().catch(() => "")).slice(0, 12000);
-
   if (candidates.length === 0) {
-    // Check if we got a direct result without candidates
+    const raw = await bodyText(page);
     const immediateResult = parseWestResult(raw) ?? undefined;
     if (immediateResult) {
       return {
         candidates: [],
-        rawTextSnippet,
-        rawHtmlSnippet,
+        rawTextSnippet: normalizeText(raw).slice(0, 4000),
+        rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
         immediateResult,
         resolvedAddress: extractResolvedAddr(raw),
       };
     }
     throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found");
+  }
+
+  // Auto-resolve: click first candidate and try to get result in same session
+  // This avoids the rate-limiting issue when making a separate resolve request
+  console.info("[ntt-west] auto-resolving first candidate in same session");
+  const clicked = await clickDialogOption(page);
+  if (clicked) {
+    console.info("[ntt-west] auto-clicked:", clicked);
+    await autoClickThroughModals(page);
+
+    await page.waitForTimeout(1000);
+    const confirmBtn = page.getByText("検索結果を確認");
+    if ((await confirmBtn.count()) > 0) {
+      await confirmBtn.click();
+      console.info("[ntt-west] clicked confirm button");
+    }
+
+    // Wait for result
+    for (let i = 0; i < 20; i++) {
+      await page.waitForTimeout(1500);
+      const body = await bodyText(page);
+      if (isCommError(body)) break;
+
+      const result = parseWestResult(body);
+      if (result) {
+        console.info("[ntt-west] auto-resolve got result at iteration", i);
+        return {
+          candidates,
+          rawTextSnippet: normalizeText(body).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+          immediateResult: result,
+          resolvedAddress: extractResolvedAddr(body),
+        };
+      }
+
+      // Check for remaining dialogs
+      const hasDialog = await page
+        .evaluate(() => document.querySelectorAll("dialog[open] li a").length > 0)
+        .catch(() => false);
+      if (hasDialog) {
+        await clickDialogOption(page);
+        continue;
+      }
+
+      // Check for late confirm button
+      const lateCfm = page.getByText("検索結果を確認");
+      if ((await lateCfm.count().catch(() => 0)) > 0) {
+        await lateCfm.click().catch(() => {});
+        await page.waitForTimeout(2000);
+        continue;
+      }
+
+      if (i > 12) break;
+    }
+  }
+
+  // If auto-resolve didn't produce a result, return candidates for user selection
+  const raw = await bodyText(page);
+  const rawTextSnippet = normalizeText(raw).slice(0, 4000);
+  const rawHtmlSnippet = (await page.content().catch(() => "")).slice(0, 12000);
+
+  const autoResult = parseWestResult(raw);
+  if (autoResult) {
+    return {
+      candidates,
+      rawTextSnippet,
+      rawHtmlSnippet,
+      immediateResult: autoResult,
+      resolvedAddress: extractResolvedAddr(raw),
+    };
   }
 
   return { candidates, rawTextSnippet, rawHtmlSnippet };

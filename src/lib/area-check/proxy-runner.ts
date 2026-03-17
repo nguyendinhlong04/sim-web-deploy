@@ -3,7 +3,7 @@ import { AreaCheckError } from "@/lib/area-check/errors";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { resolveProvider, getUpstreamUrl } from "@/lib/area-check/postal-router";
 import { searchEast, resolveEast } from "@/lib/area-check/ntt-east-runner";
-import { searchWest, resolveWest } from "@/lib/area-check/ntt-west-runner";
+import { searchWest, resolveWest, searchAndResolveWest } from "@/lib/area-check/ntt-west-runner";
 import { searchWestHttp, resolveWestHttp } from "@/lib/area-check/ntt-west-http";
 import type {
   AddressCandidate,
@@ -175,13 +175,14 @@ export async function resolveAddressResult(
       try {
         return await resolveWestHttp(postal, candidatePath, housingType);
       } catch (httpErr) {
-        console.warn("[area-check] HTTP resolve failed, falling back to browser:", (httpErr as any)?.message);
-        const browserPath = candidatePath
+        console.warn("[area-check] HTTP resolve failed, falling back to single-session browser:", (httpErr as any)?.message);
+        const browserLabel = candidatePath
           .split("|")
           .map(extractLabelFromCandidateId)
           .join("|");
+        // Use single-session approach to avoid double-search rate limiting
         return await runWithBrowser((page) =>
-          resolveWest(page, postal, browserPath, housingType),
+          searchAndResolveWest(page, postal, browserLabel.split("|")[0], housingType),
         );
       }
     }
