@@ -8,9 +8,10 @@ import type {
   ServiceResult,
 } from "./types";
 
-const PAGE_TIMEOUT = 15_000;
-const POLL_MS = 500;
-const MAX_POLLS = 20;
+const IS_VERCEL = !!process.env.VERCEL;
+const PAGE_TIMEOUT = IS_VERCEL ? 20_000 : 15_000;
+const POLL_MS = IS_VERCEL ? 800 : 500;
+const MAX_POLLS = IS_VERCEL ? 25 : 20;
 
 async function bodyText(page: any): Promise<string> {
   return page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
@@ -112,18 +113,47 @@ async function waitForCandidates(page: any): Promise<AddressCandidate[]> {
 }
 
 async function clickButton(page: any, label: string): Promise<boolean> {
-  return page
+  const normalizedLabel = label.replace(/\s+/g, " ").trim();
+
+  // Try exact match first
+  const exactMatch = await page
     .evaluate((text: string) => {
-      const t = text.replace(/\s+/g, " ").trim();
       for (const btn of document.querySelectorAll("button")) {
-        if ((btn.textContent || "").replace(/\s+/g, " ").trim() === t) {
+        if ((btn.textContent || "").replace(/\s+/g, " ").trim() === text) {
           btn.click();
           return true;
         }
       }
       return false;
-    }, label)
+    }, normalizedLabel)
     .catch(() => false);
+  if (exactMatch) return true;
+
+  // Try partial/includes match
+  const partialMatch = await page
+    .evaluate((text: string) => {
+      for (const btn of document.querySelectorAll("button")) {
+        const btnText = (btn.textContent || "").replace(/\s+/g, " ").trim();
+        if (btnText.includes(text) || text.includes(btnText)) {
+          btn.click();
+          return true;
+        }
+      }
+      return false;
+    }, normalizedLabel)
+    .catch(() => false);
+  if (partialMatch) return true;
+
+  // Try Playwright's getByText as last resort
+  try {
+    const locator = page.getByRole("button", { name: normalizedLabel });
+    if ((await locator.count()) > 0) {
+      await locator.first().click();
+      return true;
+    }
+  } catch { /* ignore */ }
+
+  return false;
 }
 
 async function clickFirstNumButton(page: any): Promise<boolean> {
@@ -207,24 +237,43 @@ export async function resolveEast(
   console.info("[ntt-east] resolve found candidates:", foundCandidates.length);
 
   const addressLabel = candidatePath.split("|")[0];
+
+  // Wait a bit longer for Vercel's slower rendering
+  await page.waitForTimeout(1000);
+
   if (!(await clickButton(page, addressLabel))) {
     const availableButtons: string[] = await page.evaluate(() => {
       return Array.from(document.querySelectorAll("button"))
         .map(b => (b.textContent || "").replace(/\s+/g, " ").trim())
         .filter(t => t.length >= 3 && t.length <= 120)
-        .slice(0, 10);
+        .slice(0, 15);
     }).catch(() => [] as string[]);
-    console.warn("[ntt-east] clickButton failed for:", addressLabel, "available:", availableButtons);
+    console.warn("[ntt-east] clickButton failed for:", addressLabel, "available:", JSON.stringify(availableButtons));
 
     if (foundCandidates.length > 0) {
       const firstLabel = foundCandidates[0].label;
       console.info("[ntt-east] falling back to first candidate:", firstLabel);
       if (!(await clickButton(page, firstLabel))) {
-        throw new AreaCheckError(
-          "UPSTREAM_CHANGED",
-          `Could not click address: ${addressLabel}`,
-          { retryable: true },
-        );
+        // Last resort: try clicking any non-skip button
+        const clickedAny = await page.evaluate(() => {
+          const skip = new Set(["再検索", "戻る", "次へ", "閉じる", "絞り込み", ""]);
+          for (const b of document.querySelectorAll("button")) {
+            const t = (b.textContent || "").replace(/\s+/g, " ").trim();
+            if (!skip.has(t) && t.length >= 3 && /[都道府県市区町村]/.test(t)) {
+              b.click();
+              return true;
+            }
+          }
+          return false;
+        }).catch(() => false);
+
+        if (!clickedAny) {
+          throw new AreaCheckError(
+            "UPSTREAM_CHANGED",
+            `Could not click address: ${addressLabel}`,
+            { retryable: true },
+          );
+        }
       }
     } else {
       throw new AreaCheckError(
