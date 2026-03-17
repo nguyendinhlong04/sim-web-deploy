@@ -92,10 +92,6 @@ async function getSharedBrowser(): Promise<Browser> {
 }
 
 async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
-  if (IS_VERCEL) {
-    return runWithFreshBrowser(fn);
-  }
-
   let browser;
   try {
     browser = await getSharedBrowser();
@@ -117,34 +113,12 @@ async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
   try {
     return await fn(page);
   } finally {
-    await context.close();
-  }
-}
-
-async function runWithFreshBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
-  const chromiumBinary = (await import("@sparticuz/chromium")).default as any;
-  chromiumBinary.setHeadlessMode = true;
-  chromiumBinary.setGraphicsMode = false;
-  const execPath = await chromiumBinary.executablePath();
-
-  const { chromium } = await import("playwright-core");
-  const browser = await chromium.launch({
-    args: [
-      ...chromiumBinary.args,
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-      "--single-process",
-    ],
-    executablePath: execPath,
-    headless: true,
-  });
-
-  const context = await browser.newContext();
-  const page = await setupPage(context);
-  try {
-    return await fn(page);
-  } finally {
-    await browser.close().catch(() => {});
+    // On Vercel with --single-process, context.close() can kill the browser.
+    // Close just the page; the context will be GC'd when the function ends.
+    await page.close().catch(() => {});
+    if (!IS_VERCEL) {
+      await context.close().catch(() => {});
+    }
   }
 }
 
