@@ -48,6 +48,10 @@ export function getAreaCheckSession(sessionId: string): AreaCheckSession | null 
   return session;
 }
 
+export function aliasAreaCheckSession(alias: string, session: AreaCheckSession): void {
+  sessions.set(alias, session);
+}
+
 export function touchAreaCheckSession(sessionId: string): AreaCheckSession | null {
   const session = getAreaCheckSession(sessionId);
   if (!session) return null;

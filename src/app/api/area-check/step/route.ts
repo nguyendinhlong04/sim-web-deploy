@@ -3,6 +3,7 @@ import { z } from "zod";
 import { expectedStateForAction } from "@/lib/area-check/state-machine";
 import {
   acquireSessionLock,
+  aliasAreaCheckSession,
   createAreaCheckSession,
   getAreaCheckSession,
   patchAreaCheckSession,
@@ -11,12 +12,9 @@ import {
 } from "@/lib/area-check/session-store";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import {
-  disposeLiveRunnerSession,
   resolveAddressResult,
-  resolveAddressResultLive,
   searchAddressCandidates,
-  searchAddressCandidatesLive,
-  SOFTBANK_AREA_CHECK_URL,
+  getUpstreamUrl,
 } from "@/lib/area-check/proxy-runner";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import { ensureFeatureEnabled, errorResponse } from "@/lib/area-check/response";
@@ -31,7 +29,6 @@ import {
 
 export const maxDuration = 60;
 const HANDLER_TIMEOUT_MS = 50_000;
-const USE_STATEFUL_LIVE_RUNNER = process.env.AREA_CHECK_USE_LIVE_RUNNER !== "false";
 
 function remainingMs(startedAt: number) {
   return HANDLER_TIMEOUT_MS - (Date.now() - startedAt);
@@ -51,7 +48,6 @@ async function runWithSafeTimeout<T>(
     const timeoutId = setTimeout(() => {
       if (settled) return;
       settled = true;
-      // Prevent unhandled rejection if task rejects after timeout.
       task.catch(() => undefined);
       reject(new AreaCheckError("UPSTREAM_TIMEOUT", timeoutMessage, { retryable: true }));
     }, timeoutMs);
@@ -113,17 +109,25 @@ function buildFallback(
     postalCode?: string;
   },
 ): AreaCheckFallback {
+  const upstreamUrl = prefill?.postalCode
+    ? getUpstreamUrl(prefill.postalCode)
+    : "https://flets.com/app_new/cao/SelectAddress";
   return {
     type: "OPEN_UPSTREAM",
     message,
-    upstreamUrl: SOFTBANK_AREA_CHECK_URL,
+    upstreamUrl,
     prefill,
   };
 }
 
 function getOrCreateSession(
   sessionId: string,
-  payload: { service?: AreaCheckService; housingType?: AreaCheckHousingType; postalCode?: string; addressCandidates?: { id: string; label: string }[] },
+  payload: {
+    service?: AreaCheckService;
+    housingType?: AreaCheckHousingType;
+    postalCode?: string;
+    addressCandidates?: { id: string; label: string }[];
+  },
   requiredState: AreaCheckSession["state"],
 ): AreaCheckSession {
   const existing = getAreaCheckSession(sessionId);
@@ -142,6 +146,11 @@ function getOrCreateSession(
 
   const patched = getAreaCheckSession(session.id);
   if (!patched) return session;
+
+  // Also register under the external sessionId so subsequent steps can find it
+  if (sessionId !== session.id) {
+    aliasAreaCheckSession(sessionId, patched);
+  }
 
   (patched as any).originalId = sessionId;
   return patched;
@@ -176,8 +185,6 @@ export async function POST(req: NextRequest) {
         "ADDRESS_CANDIDATES_READY",
       );
       sessionIdForUnlock = session.id;
-      await disposeLiveRunnerSession(payload.sessionId);
-      await disposeLiveRunnerSession(session.id);
 
       patchAreaCheckSession(session.id, {
         state: "ADDRESS_CANDIDATES_READY",
@@ -218,51 +225,20 @@ export async function POST(req: NextRequest) {
 
       let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
       const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
-      const cached = getCache<Awaited<ReturnType<typeof searchAddressCandidates>>>(cacheKey);
+      const cached = getCache<typeof result>(cacheKey);
       if (cached) {
         result = cached;
       } else {
-        const timeoutMs = remainingMs(startedAt);
-        try {
-          if (USE_STATEFUL_LIVE_RUNNER) {
-            result = await runWithSafeTimeout(
-              searchAddressCandidatesLive(
-                session.id,
-                session.service,
-                session.housingType,
-                normalizedPostalCode,
-              ),
-              timeoutMs,
-              "Search timed out",
-            );
-          } else {
-            result = await runWithSafeTimeout(
-              searchAddressCandidates(
-                session.service,
-                session.housingType,
-                normalizedPostalCode,
-              ),
-              timeoutMs,
-              "Search timed out",
-            );
-          }
-          setCache(cacheKey, result);
-        } catch (liveError) {
-          if (liveError instanceof AreaCheckError) {
-            console.warn("[area-check.step] live search failed", { sessionId: session.id, errorCode: liveError.code });
-          }
-          const elapsedAfterLive = Date.now() - startedAt;
-          if (elapsedAfterLive > HANDLER_TIMEOUT_MS - 10_000) {
-            throw liveError instanceof AreaCheckError ? liveError
-              : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
-          }
-          result = await searchAddressCandidates(
+        result = await runWithSafeTimeout(
+          searchAddressCandidates(
             session.service,
             session.housingType,
             normalizedPostalCode,
-          );
-          setCache(cacheKey, result);
-        }
+          ),
+          remainingMs(startedAt),
+          "Search timed out",
+        );
+        setCache(cacheKey, result);
       }
 
       patchAreaCheckSession(session.id, {
@@ -285,11 +261,14 @@ export async function POST(req: NextRequest) {
       if (!result.candidates.length) {
         transitionAreaCheckSession(session.id, "FAILED");
         throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found", {
-          fallback: buildFallback("住所候補が見つかりませんでした。公式ページでご確認ください。", {
-            service: session.service,
-            housingType: session.housingType,
-            postalCode: normalizedPostalCode,
-          }),
+          fallback: buildFallback(
+            "住所候補が見つかりませんでした。公式ページでご確認ください。",
+            {
+              service: session.service,
+              housingType: session.housingType,
+              postalCode: normalizedPostalCode,
+            },
+          ),
         });
       }
 
@@ -331,7 +310,7 @@ export async function POST(req: NextRequest) {
       throw new AreaCheckError("VALIDATION_ERROR", "Candidate ID is invalid");
     }
 
-    let selectedPath = session.selectedCandidateId
+    const selectedPath = session.selectedCandidateId
       ? `${session.selectedCandidateId}|${payload.candidateId}`
       : payload.candidatePath
         ? `${payload.candidatePath}|${payload.candidateId}`
@@ -339,68 +318,21 @@ export async function POST(req: NextRequest) {
 
     let output: Awaited<ReturnType<typeof resolveAddressResult>>;
     const resolveCacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
-    const cachedResolve = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(resolveCacheKey);
+    const cachedResolve = getCache<typeof output>(resolveCacheKey);
     if (cachedResolve) {
       output = cachedResolve;
     } else {
-      const timeoutMs = remainingMs(startedAt);
-      try {
-        if (USE_STATEFUL_LIVE_RUNNER) {
-          output = await runWithSafeTimeout(
-            resolveAddressResultLive(session.id, payload.candidateId),
-            timeoutMs,
-            "Resolve timed out",
-          );
-        } else {
-          output = await runWithSafeTimeout(
-            resolveAddressResult(
-              session.service,
-              session.housingType,
-              session.postalCode ?? payload.postalCode ?? "",
-              selectedPath,
-            ),
-            timeoutMs,
-            "Resolve timed out",
-          );
-        }
-        setCache(resolveCacheKey, output);
-      } catch (liveError) {
-        if (liveError instanceof AreaCheckError) {
-          console.warn("[area-check.step] live resolve failed", { sessionId: session.id, errorCode: liveError.code });
-        }
-        const elapsedAfterLive = Date.now() - startedAt;
-        if (elapsedAfterLive > HANDLER_TIMEOUT_MS - 10_000) {
-          throw liveError instanceof AreaCheckError ? liveError
-            : new AreaCheckError("UPSTREAM_TIMEOUT", "No time for fallback", { retryable: true });
-        }
-        const postal = session.postalCode ?? payload.postalCode ?? "";
-        let lastResolveError: unknown = null;
-        try {
-          output = await resolveAddressResult(
-            session.service,
-            session.housingType,
-            postal,
-            selectedPath,
-          );
-        } catch (resolveError) {
-          lastResolveError = resolveError;
-          // Upstream occasionally needs an additional same-node traversal
-          // before returning the next candidate tier.
-          const retryPath = `${selectedPath}|${payload.candidateId}`;
-          try {
-            output = await resolveAddressResult(
-              session.service,
-              session.housingType,
-              postal,
-              retryPath,
-            );
-            selectedPath = retryPath;
-          } catch (retryError) {
-            throw retryError ?? lastResolveError;
-          }
-        }
-        setCache(resolveCacheKey, output);
-      }
+      output = await runWithSafeTimeout(
+        resolveAddressResult(
+          session.service,
+          session.housingType,
+          session.postalCode ?? payload.postalCode ?? "",
+          selectedPath,
+        ),
+        remainingMs(startedAt),
+        "Resolve timed out",
+      );
+      setCache(resolveCacheKey, output);
     }
 
     if (output.result) {
@@ -452,31 +384,38 @@ export async function POST(req: NextRequest) {
             transitionAreaCheckSession(sessionIdForUnlock, "ADDRESS_CANDIDATES_READY");
           } catch {
             try { transitionAreaCheckSession(sessionIdForUnlock, "FAILED"); } catch { /* noop */ }
-            await disposeLiveRunnerSession(sessionIdForUnlock);
           }
-        } else if (current.state === "SEARCHING_POSTAL" || current.state === "RESOLVING_RESULT") {
+        } else if (
+          current.state === "SEARCHING_POSTAL" ||
+          current.state === "RESOLVING_RESULT"
+        ) {
           try {
             transitionAreaCheckSession(sessionIdForUnlock, "FAILED");
           } catch { /* noop */ }
-          await disposeLiveRunnerSession(sessionIdForUnlock);
         }
       }
     }
+
     if (
       error instanceof AreaCheckError &&
       (error.code === "UPSTREAM_CHANGED" || error.code === "UPSTREAM_ERROR")
     ) {
-      const current = sessionIdForUnlock ? getAreaCheckSession(sessionIdForUnlock) : null;
+      const current = sessionIdForUnlock
+        ? getAreaCheckSession(sessionIdForUnlock)
+        : null;
       const fallbackError = new AreaCheckError(
         "NO_ADDRESS_FOUND",
         "自動判定に失敗しました。公式ページでご確認ください。",
         {
           retryable: true,
-          fallback: buildFallback("自動判定に失敗しました。公式ページでご確認ください。", {
-            service: current?.service,
-            housingType: current?.housingType,
-            postalCode: current?.postalCode,
-          }),
+          fallback: buildFallback(
+            "自動判定に失敗しました。公式ページでご確認ください。",
+            {
+              service: current?.service,
+              housingType: current?.housingType,
+              postalCode: current?.postalCode,
+            },
+          ),
         },
       );
       return errorResponse(fallbackError, current?.state);

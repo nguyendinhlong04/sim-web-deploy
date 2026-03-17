@@ -1,0 +1,319 @@
+import { AreaCheckError } from "./errors";
+import { normalizePostalCode, normalizeText } from "./normalizers";
+import { FLETS_EAST_URL } from "./postal-router";
+import type {
+  AddressCandidate,
+  AreaCheckHousingType,
+  AreaCheckResult,
+  ServiceResult,
+} from "./types";
+
+const PAGE_TIMEOUT = 15_000;
+const POLL_MS = 500;
+const MAX_POLLS = 20;
+
+async function bodyText(page: any): Promise<string> {
+  return page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
+}
+
+async function fillPostalAndSearch(page: any, postalCode: string) {
+  const p = normalizePostalCode(postalCode);
+  await page.goto(FLETS_EAST_URL, {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT,
+  });
+  await page.locator("#id_address_search_zip1").fill(p.slice(0, 3));
+  await page.locator("#id_address_search_zip2").fill(p.slice(3, 7));
+  await page.getByRole("button", { name: "再検索" }).click();
+  await page.waitForTimeout(1500);
+}
+
+async function extractCandidates(page: any): Promise<AddressCandidate[]> {
+  const labels: string[] = await page
+    .evaluate(() => {
+      const skip = new Set(["再検索", "戻る", "次へ", "閉じる", "絞り込み", ""]);
+      return Array.from(document.querySelectorAll("button"))
+        .map((b) => (b.textContent || "").trim())
+        .filter(
+          (t) =>
+            !skip.has(t) &&
+            t.length >= 3 &&
+            t.length <= 120 &&
+            /[都道府県市区町村郡]/.test(t),
+        );
+    })
+    .catch(() => [] as string[]);
+
+  const seen = new Set<string>();
+  return labels
+    .map((l) => normalizeText(l))
+    .filter((l) => {
+      if (!l || seen.has(l)) return false;
+      seen.add(l);
+      return true;
+    })
+    .map((l) => ({ id: l, label: l }));
+}
+
+function parseFletsResult(raw: string, sourceUrl: string): AreaCheckResult | null {
+  const norm = normalizeText(raw);
+  const avail = /提供エリアです|ご利用いただけます|お申し込みいただけます/.test(norm);
+  const unavail = /提供エリア外|ご利用いただけません|提供しておりません/.test(norm);
+  const tbc = /詳しい状況確認が必要です/.test(norm);
+  if (!avail && !unavail && !tbc) return null;
+
+  const lines = raw.split("\n").map((l) => normalizeText(l)).filter(Boolean);
+
+  const serviceResults: ServiceResult[] = [];
+  const svcPatterns = [
+    /フレッツ光ネクスト/,
+    /フレッツ光クロス/,
+    /フレッツ光ライト/,
+    /1ギガ\s*サービス/,
+    /10ギガ\s*サービス/,
+  ];
+  for (let i = 0; i < lines.length; i++) {
+    for (const pat of svcPatterns) {
+      if (!pat.test(lines[i])) continue;
+      for (let j = i; j < Math.min(i + 4, lines.length); j++) {
+        if (/提供エリアです|ご利用|お申し込み|○/.test(lines[j])) {
+          serviceResults.push({ serviceName: lines[i], status: "AVAILABLE", statusText: lines[j] });
+          break;
+        }
+        if (/提供エリア外|ご利用いただけません|提供しておりません|×/.test(lines[j])) {
+          serviceResults.push({ serviceName: lines[i], status: "UNAVAILABLE", statusText: lines[j] });
+          break;
+        }
+      }
+      break;
+    }
+  }
+
+  const status = unavail ? "UNAVAILABLE" : "AVAILABLE";
+  const title =
+    lines.find((l) => /提供エリア|状況確認が必要/.test(l)) ||
+    (tbc ? "提供エリア（確認中）" : avail ? "提供エリアです" : "提供エリア外です");
+
+  return { status, title, details: lines.slice(0, 12), serviceResults, sourceUrl };
+}
+
+function extractResolvedAddr(raw: string): string {
+  const m = raw.match(/〒[\d\-－]+\s*(.+?)(?:\n|住居タイプ|番地|住所入力|$)/);
+  return m ? normalizeText(m[1]) : "";
+}
+
+async function waitForCandidates(page: any): Promise<AddressCandidate[]> {
+  for (let i = 0; i < MAX_POLLS; i++) {
+    const c = await extractCandidates(page);
+    if (c.length > 0) return c;
+    await page.waitForTimeout(POLL_MS);
+  }
+  return [];
+}
+
+async function clickButton(page: any, label: string): Promise<boolean> {
+  return page
+    .evaluate((text: string) => {
+      const t = text.replace(/\s+/g, " ").trim();
+      for (const btn of document.querySelectorAll("button")) {
+        if ((btn.textContent || "").replace(/\s+/g, " ").trim() === t) {
+          btn.click();
+          return true;
+        }
+      }
+      return false;
+    }, label)
+    .catch(() => false);
+}
+
+async function clickFirstNumButton(page: any): Promise<boolean> {
+  return page
+    .evaluate(() => {
+      const skip = new Set(["戻る", "絞り込み", "次へ", "閉じる", ""]);
+      for (const b of document.querySelectorAll("button")) {
+        const t = (b.textContent || "").trim();
+        if (!skip.has(t) && t.length <= 10 && /^[0-9０-９]+/.test(t)) {
+          b.click();
+          return true;
+        }
+      }
+      return false;
+    })
+    .catch(() => false);
+}
+
+async function clickKochiraLink(page: any): Promise<boolean> {
+  const link = page.locator("a").filter({ hasText: "こちら" }).last();
+  if ((await link.count()) > 0) {
+    await link.click().catch(() => {});
+    return true;
+  }
+  return false;
+}
+
+// --------------- public API ---------------
+
+export async function searchEast(
+  page: any,
+  postalCode: string,
+): Promise<{
+  candidates: AddressCandidate[];
+  rawTextSnippet: string;
+  rawHtmlSnippet: string;
+  immediateResult?: AreaCheckResult;
+  resolvedAddress?: string;
+}> {
+  console.info("[ntt-east] searchEast:", postalCode);
+  await fillPostalAndSearch(page, postalCode);
+  const candidates = await waitForCandidates(page);
+  console.info("[ntt-east] candidates:", candidates.length);
+
+  const raw = await bodyText(page);
+  const rawTextSnippet = normalizeText(raw).slice(0, 4000);
+  const rawHtmlSnippet = (await page.content().catch(() => "")).slice(0, 12000);
+
+  if (candidates.length === 0) {
+    const immediateResult = parseFletsResult(raw, FLETS_EAST_URL) ?? undefined;
+    if (immediateResult) {
+      return {
+        candidates: [],
+        rawTextSnippet,
+        rawHtmlSnippet,
+        immediateResult,
+        resolvedAddress: extractResolvedAddr(raw),
+      };
+    }
+    throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found");
+  }
+
+  return { candidates, rawTextSnippet, rawHtmlSnippet };
+}
+
+export async function resolveEast(
+  page: any,
+  postalCode: string,
+  candidatePath: string,
+  _housingType: AreaCheckHousingType,
+): Promise<{
+  result?: AreaCheckResult;
+  nextCandidates?: AddressCandidate[];
+  rawTextSnippet: string;
+  rawHtmlSnippet: string;
+  resolvedAddress?: string;
+}> {
+  console.info("[ntt-east] resolveEast:", postalCode, candidatePath);
+  await fillPostalAndSearch(page, postalCode);
+  await waitForCandidates(page);
+
+  const addressLabel = candidatePath.split("|")[0];
+  if (!(await clickButton(page, addressLabel))) {
+    throw new AreaCheckError(
+      "UPSTREAM_CHANGED",
+      `Could not click address: ${addressLabel}`,
+      { retryable: true },
+    );
+  }
+  await page.waitForTimeout(2000);
+
+  for (let step = 0; step < 10; step++) {
+    const url: string = page.url();
+    console.info("[ntt-east] step", step, url.split("/").pop());
+
+    if (url.includes("ProvideResult")) {
+      const raw = await bodyText(page);
+      const result = parseFletsResult(raw, FLETS_EAST_URL);
+      if (result) {
+        return {
+          result,
+          resolvedAddress: extractResolvedAddr(raw),
+          rawTextSnippet: normalizeText(raw).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+        };
+      }
+    }
+
+    if (url.includes("InputAddressNum")) {
+      const numField = page.locator("#id_banchi1to3manualAddressNum1");
+      if ((await numField.count()) > 0) await numField.fill("1");
+      await page.locator("#id_buildType_1").click().catch(() => {});
+      await page.waitForTimeout(300);
+      await page.getByRole("button", { name: "次へ" }).first().click();
+      await page.waitForTimeout(2000);
+
+      const modalVisible = await page
+        .getByText("該当する番地・号が見つかりませんでした")
+        .isVisible()
+        .catch(() => false);
+      if (modalVisible) {
+        await page.getByRole("button", { name: "次へ" }).last().click();
+        await page.waitForTimeout(2000);
+      }
+      continue;
+    }
+
+    if (url.includes("SelectAddressNum") || url.includes("SelectBuild")) {
+      const clickedLink = await clickKochiraLink(page);
+      if (clickedLink) {
+        await page.waitForTimeout(2000);
+        continue;
+      }
+      const clickedNum = await clickFirstNumButton(page);
+      if (clickedNum) {
+        await page.waitForTimeout(2000);
+        continue;
+      }
+      const clickedAny = await page
+        .evaluate(() => {
+          const skip = new Set(["戻る", "絞り込み", ""]);
+          for (const b of document.querySelectorAll("button")) {
+            const t = (b.textContent || "").trim();
+            if (!skip.has(t) && t.length > 1 && !/該当/.test(t)) {
+              b.click();
+              return true;
+            }
+          }
+          return false;
+        })
+        .catch(() => false);
+      if (clickedAny) {
+        await page.waitForTimeout(2000);
+        continue;
+      }
+    }
+
+    const raw = await bodyText(page);
+    const result = parseFletsResult(raw, FLETS_EAST_URL);
+    if (result) {
+      return {
+        result,
+        resolvedAddress: extractResolvedAddr(raw),
+        rawTextSnippet: normalizeText(raw).slice(0, 4000),
+        rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+      };
+    }
+
+    await page.waitForTimeout(1000);
+  }
+
+  const raw = await bodyText(page);
+  const result = parseFletsResult(raw, FLETS_EAST_URL);
+  const snippet = normalizeText(raw).slice(0, 4000);
+  const html = (await page.content().catch(() => "")).slice(0, 12000);
+
+  if (result) {
+    return { result, resolvedAddress: extractResolvedAddr(raw), rawTextSnippet: snippet, rawHtmlSnippet: html };
+  }
+
+  return {
+    result: {
+      status: "UNKNOWN",
+      title: "エリア判定結果を確認できませんでした",
+      details: ["一時的に自動判定できません。公式ページでご確認ください。"],
+      serviceResults: [],
+      sourceUrl: FLETS_EAST_URL,
+    },
+    resolvedAddress: extractResolvedAddr(raw),
+    rawTextSnippet: snippet,
+    rawHtmlSnippet: html,
+  };
+}
