@@ -279,6 +279,8 @@ export default function HomeWifiPage() {
           sessionId,
           action: "SEARCH_BY_POSTAL",
           postalCode: normalizePostalCode(postalCode),
+          service,
+          housingType,
         }),
       });
 
@@ -330,6 +332,11 @@ export default function HomeWifiPage() {
         sessionId,
         action: "SELECT_ADDRESS_CANDIDATE",
         candidateId,
+        service,
+        housingType,
+        postalCode: normalizePostalCode(postalCode),
+        candidatePath: selectedTrail.join("|"),
+        addressCandidates,
       }),
     });
     const data = await res.json();

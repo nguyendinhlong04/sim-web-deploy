@@ -3,6 +3,7 @@ import { z } from "zod";
 import { expectedStateForAction } from "@/lib/area-check/state-machine";
 import {
   acquireSessionLock,
+  createAreaCheckSession,
   getAreaCheckSession,
   patchAreaCheckSession,
   releaseSessionLock,
@@ -25,25 +26,39 @@ import {
   AreaCheckFallback,
   AreaCheckHousingType,
   AreaCheckService,
+  AreaCheckSession,
 } from "@/lib/area-check/types";
+
+export const maxDuration = 60;
+
+const serviceEnum = z.enum(["softbank_hikari", "softbank_air"]);
+const housingEnum = z.enum(["apartment", "house"]);
+const candidateArray = z.array(z.object({ id: z.string(), label: z.string() }));
 
 const searchByPostalSchema = z.object({
   sessionId: z.string().min(1),
   action: z.literal("SEARCH_BY_POSTAL"),
   postalCode: z.string().min(3),
+  service: serviceEnum.optional(),
+  housingType: housingEnum.optional(),
 });
 
 const selectAddressSchema = z.object({
   sessionId: z.string().min(1),
   action: z.literal("SELECT_ADDRESS_CANDIDATE"),
   candidateId: z.string().min(1),
+  service: serviceEnum.optional(),
+  housingType: housingEnum.optional(),
+  postalCode: z.string().optional(),
+  candidatePath: z.string().optional(),
+  addressCandidates: candidateArray.optional(),
 });
 
 const goBackSchema = z.object({
   sessionId: z.string().min(1),
   action: z.literal("GO_BACK"),
   candidatePath: z.string(),
-  addressCandidates: z.array(z.object({ id: z.string(), label: z.string() })),
+  addressCandidates: candidateArray,
 });
 
 const stepSchema = z.union([searchByPostalSchema, selectAddressSchema, goBackSchema]);
@@ -62,6 +77,32 @@ function buildFallback(
     upstreamUrl: SOFTBANK_AREA_CHECK_URL,
     prefill,
   };
+}
+
+function getOrCreateSession(
+  sessionId: string,
+  payload: { service?: AreaCheckService; housingType?: AreaCheckHousingType; postalCode?: string; addressCandidates?: { id: string; label: string }[] },
+  requiredState: AreaCheckSession["state"],
+): AreaCheckSession {
+  const existing = getAreaCheckSession(sessionId);
+  if (existing) return existing;
+
+  const service = payload.service ?? "softbank_hikari";
+  const housingType = payload.housingType ?? "apartment";
+
+  const session = createAreaCheckSession({ locale: "ja", service, housingType });
+
+  patchAreaCheckSession(session.id, {
+    postalCode: payload.postalCode,
+    addressCandidates: payload.addressCandidates,
+    state: requiredState,
+  });
+
+  const patched = getAreaCheckSession(session.id);
+  if (!patched) return session;
+
+  (patched as any).originalId = sessionId;
+  return patched;
 }
 
 export async function POST(req: NextRequest) {
@@ -84,48 +125,45 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = parsed.data;
-    sessionIdForUnlock = payload.sessionId;
     actionLabel = payload.action;
-    const session = getAreaCheckSession(payload.sessionId);
-    if (!session) {
-      throw new AreaCheckError("SESSION_NOT_FOUND", "Session not found");
-    }
-
-    const expectedState = expectedStateForAction(payload.action);
-    const validStates = Array.isArray(expectedState) ? expectedState : [expectedState];
-    if (!validStates.includes(session.state)) {
-      throw new AreaCheckError(
-        "INVALID_STATE_TRANSITION",
-        `Expected state ${validStates.join("|")}, got ${session.state}`,
-      );
-    }
-
-    if (!acquireSessionLock(session.id)) {
-      throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
-        retryable: true,
-      });
-    }
 
     if (payload.action === "GO_BACK") {
+      const session = getOrCreateSession(
+        payload.sessionId,
+        {},
+        "ADDRESS_CANDIDATES_READY",
+      );
+      sessionIdForUnlock = session.id;
+      await disposeLiveRunnerSession(payload.sessionId);
       await disposeLiveRunnerSession(session.id);
-      const newPath = payload.candidatePath || undefined;
-      transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
+
       patchAreaCheckSession(session.id, {
-        selectedCandidateId: newPath,
+        state: "ADDRESS_CANDIDATES_READY",
+        selectedCandidateId: payload.candidatePath || undefined,
         addressCandidates: payload.addressCandidates,
         result: undefined,
       });
 
-      return NextResponse.json({
-        state: "ADDRESS_CANDIDATES_READY",
-        ok: true,
-      });
+      return NextResponse.json({ state: "ADDRESS_CANDIDATES_READY", ok: true });
     }
 
     if (payload.action === "SEARCH_BY_POSTAL") {
       const normalizedPostalCode = normalizePostalCode(payload.postalCode);
       if (normalizedPostalCode.length !== 7) {
         throw new AreaCheckError("VALIDATION_ERROR", "Postal code must be 7 digits");
+      }
+
+      const session = getOrCreateSession(
+        payload.sessionId,
+        { service: payload.service, housingType: payload.housingType },
+        "SERVICE_SELECTED",
+      );
+      sessionIdForUnlock = session.id;
+
+      if (!acquireSessionLock(session.id)) {
+        throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
+          retryable: true,
+        });
       }
 
       transitionAreaCheckSession(session.id, "SEARCHING_POSTAL");
@@ -138,8 +176,6 @@ export async function POST(req: NextRequest) {
 
       let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
       try {
-        // Fast path: keep one live upstream page per session so next address
-        // selections do not need full replay from the beginning.
         result = await searchAddressCandidatesLive(
           session.id,
           session.service,
@@ -202,38 +238,65 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // SELECT_ADDRESS_CANDIDATE
+    const session = getOrCreateSession(
+      payload.sessionId,
+      {
+        service: payload.service,
+        housingType: payload.housingType,
+        postalCode: payload.postalCode,
+        addressCandidates: payload.addressCandidates,
+      },
+      "ADDRESS_CANDIDATES_READY",
+    );
+    sessionIdForUnlock = session.id;
+
+    if (!acquireSessionLock(session.id)) {
+      throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
+        retryable: true,
+      });
+    }
+
     transitionAreaCheckSession(session.id, "RESOLVING_RESULT");
-    const selected = session.addressCandidates?.find((candidate) => candidate.id === payload.candidateId);
-    if (!selected) {
+
+    const candidates = session.addressCandidates ?? payload.addressCandidates ?? [];
+    const selected = candidates.find((c) => c.id === payload.candidateId);
+    if (!selected && candidates.length > 0) {
       throw new AreaCheckError("VALIDATION_ERROR", "Candidate ID is invalid");
     }
 
     const selectedPath = session.selectedCandidateId
       ? `${session.selectedCandidateId}|${payload.candidateId}`
-      : payload.candidateId;
+      : payload.candidatePath
+        ? `${payload.candidatePath}|${payload.candidateId}`
+        : payload.candidateId;
 
     let output: Awaited<ReturnType<typeof resolveAddressResult>>;
     try {
       output = await resolveAddressResultLive(session.id, payload.candidateId);
     } catch (liveError) {
-      const cacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
-      const cached = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(cacheKey);
-      output =
-        cached ??
-        (await resolveAddressResult(
-          session.service,
-          session.housingType,
-          session.postalCode ?? "",
-          selectedPath,
-        ));
-      if (!cached) {
-        setCache(cacheKey, output);
-      }
-      if (liveError instanceof AreaCheckError) {
-        console.warn("[area-check.step] live resolve fallback", {
-          sessionId: session.id,
-          errorCode: liveError.code,
-        });
+      try {
+        output = await resolveAddressResultLive(payload.sessionId, payload.candidateId);
+      } catch {
+        const cacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
+        const cached = getCache<Awaited<ReturnType<typeof resolveAddressResult>>>(cacheKey);
+        output =
+          cached ??
+          (await resolveAddressResult(
+            session.service,
+            session.housingType,
+            session.postalCode ?? payload.postalCode ?? "",
+            selectedPath,
+          ));
+        if (!cached) {
+          setCache(cacheKey, output);
+        }
+        if (liveError instanceof AreaCheckError) {
+          console.warn("[area-check.step] live resolve fallback", {
+            sessionId: session.id,
+            errorCode: liveError.code,
+          });
+        }
       }
     }
 
@@ -274,9 +337,7 @@ export async function POST(req: NextRequest) {
     throw new AreaCheckError("UPSTREAM_CHANGED", "No result and no next candidates");
   } catch (error) {
     if (error instanceof AreaCheckError && sessionIdForUnlock) {
-      patchAreaCheckSession(sessionIdForUnlock, {
-        lastErrorCode: error.code,
-      });
+      patchAreaCheckSession(sessionIdForUnlock, { lastErrorCode: error.code });
     }
 
     if (sessionIdForUnlock) {

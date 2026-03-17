@@ -92,6 +92,11 @@ export default function AddressLookupModal({
         sessionId: sid,
         action: "SELECT_ADDRESS_CANDIDATE",
         candidateId,
+        service: "softbank_hikari",
+        housingType: "apartment",
+        postalCode,
+        candidatePath: selectedTrail.join("|"),
+        addressCandidates,
       }),
     });
     const data = await res.json();
@@ -154,6 +159,8 @@ export default function AddressLookupModal({
           sessionId: sid,
           action: "SEARCH_BY_POSTAL",
           postalCode: postal,
+          service: "softbank_hikari",
+          housingType: "apartment",
         }),
       });
 

@@ -1,4 +1,4 @@
-import { Browser, chromium } from "playwright";
+import type { Browser } from "playwright-core";
 import { normalizePostalCode, normalizeText, mapResultStatus } from "@/lib/area-check/normalizers";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import {
@@ -10,6 +10,7 @@ import {
   ServiceResult,
 } from "@/lib/area-check/types";
 
+const IS_VERCEL = !!process.env.VERCEL;
 const SOFTBANK_AREA_CHECK_URL = "https://www.softbank.jp/internet/special/area-check/?intref=sbhikaritop";
 let sharedBrowserPromise: Promise<Browser> | null = null;
 const LIVE_SESSION_TTL_MS = 10 * 60 * 1000;
@@ -520,11 +521,25 @@ async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
 
 async function getSharedBrowser(): Promise<Browser> {
   if (!sharedBrowserPromise) {
-    sharedBrowserPromise = chromium.launch({ headless: true }).catch((err) => {
+    sharedBrowserPromise = (async () => {
+      if (IS_VERCEL) {
+        const chromiumBinary = (await import("@sparticuz/chromium")).default;
+        const { chromium } = await import("playwright-core");
+        chromiumBinary.setHeadlessMode = true;
+        chromiumBinary.setGraphicsMode = false;
+        return chromium.launch({
+          args: chromiumBinary.args,
+          executablePath: await chromiumBinary.executablePath(),
+          headless: true,
+        });
+      }
+      const { chromium } = await import("playwright-core");
+      return chromium.launch({ headless: true });
+    })().catch((err) => {
       sharedBrowserPromise = null;
       throw new AreaCheckError(
         "INTERNAL_ERROR",
-        `Playwright browser launch failed: ${err?.message ?? err}`,
+        `Browser launch failed: ${err?.message ?? err}`,
       );
     });
   }
