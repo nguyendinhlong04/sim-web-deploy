@@ -56,6 +56,27 @@ async function extractCandidates(page: any): Promise<AddressCandidate[]> {
     .map((l) => ({ id: l, label: l }));
 }
 
+async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
+  const labels: string[] = await page
+    .evaluate(() => {
+      const skip = new Set(["再検索", "戻る", "次へ", "閉じる", "絞り込み", ""]);
+      return Array.from(document.querySelectorAll("button"))
+        .map((b) => (b.textContent || "").trim())
+        .filter((t) => !skip.has(t) && t.length >= 1 && t.length <= 120 && !t.includes("該当"));
+    })
+    .catch(() => [] as string[]);
+
+  const seen = new Set<string>();
+  return labels
+    .map((l) => normalizeText(l))
+    .filter((l) => {
+      if (!l || seen.has(l)) return false;
+      seen.add(l);
+      return true;
+    })
+    .map((l) => ({ id: l, label: l }));
+}
+
 function parseFletsResult(raw: string, sourceUrl: string): AreaCheckResult | null {
   const norm = normalizeText(raw);
   const avail = /提供エリアです|ご利用いただけます|お申し込みいただけます/.test(norm);
@@ -236,7 +257,12 @@ export async function resolveEast(
   const foundCandidates = await waitForCandidates(page);
   console.info("[ntt-east] resolve found candidates:", foundCandidates.length);
 
-  const addressLabel = candidatePath.split("|")[0];
+  const pathParts = candidatePath
+    .split("|")
+    .map((p) => normalizeText(p))
+    .filter(Boolean);
+  const addressLabel = pathParts[0];
+  let consumedPath = 1;
 
   // Wait a bit longer for Vercel's slower rendering
   await page.waitForTimeout(1000);
@@ -285,7 +311,7 @@ export async function resolveEast(
   }
   await page.waitForTimeout(2000);
 
-  for (let step = 0; step < 10; step++) {
+  for (let step = 0; step < 12; step++) {
     const url: string = page.url();
     console.info("[ntt-east] step", step, url.split("/").pop());
 
@@ -303,8 +329,17 @@ export async function resolveEast(
     }
 
     if (url.includes("InputAddressNum")) {
+      if (consumedPath < pathParts.length) {
+        const manualValue = pathParts[consumedPath].replace(/[^\d０-９\-－]/g, "");
+        const numField = page.locator("#id_banchi1to3manualAddressNum1");
+        if (manualValue && (await numField.count()) > 0) {
+          await numField.fill(manualValue);
+        }
+      }
       const numField = page.locator("#id_banchi1to3manualAddressNum1");
-      if ((await numField.count()) > 0) await numField.fill("1");
+      if ((await numField.count()) > 0 && !(await numField.inputValue()).trim()) {
+        await numField.fill("1");
+      }
       await page.locator("#id_buildType_1").click().catch(() => {});
       await page.waitForTimeout(300);
       await page.getByRole("button", { name: "次へ" }).first().click();
@@ -321,7 +356,36 @@ export async function resolveEast(
       continue;
     }
 
-    if (url.includes("SelectAddressNum") || url.includes("SelectBuild")) {
+    if (
+      url.includes("SelectAddressNum") ||
+      url.includes("SelectBuild") ||
+      url.includes("SelectBuildFloor")
+    ) {
+      const stepCandidates = await extractStepCandidates(page);
+      if (stepCandidates.length > 0) {
+        if (consumedPath < pathParts.length) {
+          const target = pathParts[consumedPath];
+          if (await clickButton(page, target)) {
+            consumedPath += 1;
+            await page.waitForTimeout(1200);
+            continue;
+          }
+        }
+        if (stepCandidates.length === 1) {
+          const single = stepCandidates[0].label;
+          if (await clickButton(page, single)) {
+            await page.waitForTimeout(1200);
+            continue;
+          }
+        }
+        return {
+          nextCandidates: stepCandidates,
+          resolvedAddress: extractResolvedAddr(await bodyText(page)),
+          rawTextSnippet: normalizeText(await bodyText(page)).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+        };
+      }
+
       const clickedLink = await clickKochiraLink(page);
       if (clickedLink) {
         await page.waitForTimeout(2000);

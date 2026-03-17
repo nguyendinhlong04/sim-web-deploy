@@ -3,8 +3,7 @@ import { AreaCheckError } from "@/lib/area-check/errors";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { resolveProvider, getUpstreamUrl } from "@/lib/area-check/postal-router";
 import { searchEast, resolveEast } from "@/lib/area-check/ntt-east-runner";
-import { searchWest, resolveWest, searchAndResolveWest } from "@/lib/area-check/ntt-west-runner";
-import { searchWestHttp, resolveWestHttp } from "@/lib/area-check/ntt-west-http";
+import { searchWest, resolveWest } from "@/lib/area-check/ntt-west-runner";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
@@ -135,12 +134,7 @@ export async function searchAddressCandidates(
 
   try {
     if (provider === "ntt_west") {
-      try {
-        return await searchWestHttp(postal);
-      } catch (httpErr) {
-        console.warn("[area-check] HTTP search failed, falling back to browser:", (httpErr as any)?.message);
-        return await runWithBrowser((page) => searchWest(page, postal));
-      }
+      return await runWithBrowser((page) => searchWest(page, postal));
     }
     return await runWithBrowser((page) => searchEast(page, postal));
   } catch (error) {
@@ -151,14 +145,6 @@ export async function searchAddressCandidates(
       retryable: true,
     });
   }
-}
-
-function extractLabelFromCandidateId(candidateId: string): string {
-  try {
-    const parsed = JSON.parse(candidateId);
-    if (parsed.addressName) return parsed.addressName;
-  } catch { /* not JSON, use as-is */ }
-  return candidateId;
 }
 
 export async function resolveAddressResult(
@@ -172,19 +158,9 @@ export async function resolveAddressResult(
 
   try {
     if (provider === "ntt_west") {
-      try {
-        return await resolveWestHttp(postal, candidatePath, housingType);
-      } catch (httpErr) {
-        console.warn("[area-check] HTTP resolve failed, falling back to single-session browser:", (httpErr as any)?.message);
-        const browserLabel = candidatePath
-          .split("|")
-          .map(extractLabelFromCandidateId)
-          .join("|");
-        // Use single-session approach to avoid double-search rate limiting
-        return await runWithBrowser((page) =>
-          searchAndResolveWest(page, postal, browserLabel.split("|")[0], housingType),
-        );
-      }
+      return await runWithBrowser((page) =>
+        resolveWest(page, postal, candidatePath, housingType),
+      );
     }
     return await runWithBrowser((page) =>
       resolveEast(page, postal, candidatePath, housingType),

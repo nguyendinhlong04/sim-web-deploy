@@ -87,6 +87,8 @@ export default function AddressLookupModal({
   async function selectCandidateStep(
     sid: string,
     candidateId: string,
+    trail: string[],
+    candidates: AddressCandidate[],
   ): Promise<{ ok: boolean; data?: Record<string, unknown> }> {
     const res = await fetch("/api/area-check/step", {
       method: "POST",
@@ -98,8 +100,8 @@ export default function AddressLookupModal({
         service: "softbank_hikari",
         housingType: "apartment",
         postalCode,
-        candidatePath: selectedTrail.join("|"),
-        addressCandidates,
+        candidatePath: trail.join("|"),
+        addressCandidates: candidates,
       }),
     });
     const data = await res.json();
@@ -108,8 +110,15 @@ export default function AddressLookupModal({
 
   async function autoAdvance(sid: string, firstCandidateId: string) {
     let chosen = firstCandidateId;
+    let workingTrail = [...selectedTrail];
+    let workingCandidates = [...addressCandidates];
     for (let guard = 0; guard < 10; guard++) {
-      const { ok, data } = await selectCandidateStep(sid, chosen);
+      const { ok, data } = await selectCandidateStep(
+        sid,
+        chosen,
+        workingTrail,
+        workingCandidates,
+      );
       if (!ok) {
         const apiError = (data ?? {}) as StepErrorPayload;
         setError(apiError.message || L.errorResolve);
@@ -118,7 +127,8 @@ export default function AddressLookupModal({
       if (data?.resolvedAddress) {
         setResolvedAddress(data.resolvedAddress as string);
       }
-      setSelectedTrail((prev) => [...prev, chosen]);
+      workingTrail = [...workingTrail, chosen];
+      setSelectedTrail(workingTrail);
 
       if (data?.state === "RESULT_READY") {
         const addr = (data.resolvedAddress as string) || "";
@@ -132,6 +142,7 @@ export default function AddressLookupModal({
 
       if (data?.state === "ADDRESS_CANDIDATES_READY") {
         const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
+        workingCandidates = candidates;
         if (candidates.length === 1) {
           chosen = candidates[0].id;
           continue;
@@ -216,7 +227,12 @@ export default function AddressLookupModal({
     ]);
 
     try {
-      const { ok, data } = await selectCandidateStep(sessionId, candidateId);
+      const { ok, data } = await selectCandidateStep(
+        sessionId,
+        candidateId,
+        selectedTrail,
+        addressCandidates,
+      );
       if (!ok) {
         const apiError = (data ?? {}) as StepErrorPayload;
         setError(apiError.message || L.errorResolve);
@@ -309,6 +325,15 @@ export default function AddressLookupModal({
     });
   }, [addressCandidates, candidateKeyword]);
 
+  const currentStepTitle = useMemo(() => {
+    const level = selectedTrail.length + 1;
+    if (level <= 1) return "住所を選択";
+    if (level === 2) return "番地・丁目を選択";
+    if (level === 3) return "建物名を選択";
+    if (level === 4) return "部屋番号を選択";
+    return `詳細候補を選択（${level}段階目）`;
+  }, [selectedTrail.length]);
+
   if (!isOpen) return null;
 
   return (
@@ -374,7 +399,10 @@ export default function AddressLookupModal({
           {!error && !done && addressCandidates.length > 0 && (
             <>
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-bold text-gray-900">{L.selectNext}</p>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">{L.selectNext}</p>
+                  <p className="text-xs text-gray-500">{currentStepTitle}</p>
+                </div>
                 {candidateHistory.length > 0 && (
                   <button
                     type="button"

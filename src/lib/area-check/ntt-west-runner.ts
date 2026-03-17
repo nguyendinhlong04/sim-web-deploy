@@ -80,8 +80,14 @@ async function gotoAndSearch(
     await searchBtn.click();
     console.info("[ntt-west] search clicked for", p);
 
-    // Wait for the search to process (button goes disabled then result appears)
-    await page.waitForTimeout(3000);
+    // Prefer short polling over a fixed long wait for faster average latency.
+    for (let i = 0; i < 15; i++) {
+      await page.waitForTimeout(300);
+      const dialogCount = await page
+        .evaluate(() => document.querySelectorAll("dialog[open] li a").length)
+        .catch(() => 0);
+      if (dialogCount > 0) break;
+    }
 
     const afterUrl: string = page.url();
     console.info("[ntt-west] URL after search:", afterUrl);
@@ -150,6 +156,31 @@ async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
     await page.waitForTimeout(POLL_MS);
   }
   return [];
+}
+
+async function currentDialogCandidates(page: any): Promise<AddressCandidate[]> {
+  const labels: string[] = await page
+    .evaluate(() => {
+      const openDialogs = document.querySelectorAll("dialog[open]");
+      for (const d of openDialogs) {
+        const links = Array.from(d.querySelectorAll("li a"))
+          .map((a) => (a.textContent || "").trim())
+          .filter((t) => t.length >= 1 && t.length <= 120 && !t.includes("該当"));
+        if (links.length > 0) return links;
+      }
+      return [];
+    })
+    .catch(() => [] as string[]);
+
+  const seen = new Set<string>();
+  return labels
+    .map((l) => normalizeText(l))
+    .filter((l) => {
+      if (!l || seen.has(l)) return false;
+      seen.add(l);
+      return true;
+    })
+    .map((l) => ({ id: l, label: l }));
 }
 
 async function clickDialogOption(
@@ -465,78 +496,12 @@ export async function searchWest(
     }
     throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found");
   }
-
-  // Auto-resolve: click first candidate and try to get result in same session
-  // This avoids the rate-limiting issue when making a separate resolve request
-  console.info("[ntt-west] auto-resolving first candidate in same session");
-  const clicked = await clickDialogOption(page);
-  if (clicked) {
-    console.info("[ntt-west] auto-clicked:", clicked);
-    await autoClickThroughModals(page);
-
-    await page.waitForTimeout(1000);
-    const confirmBtn = page.getByText("検索結果を確認");
-    if ((await confirmBtn.count()) > 0) {
-      await confirmBtn.click();
-      console.info("[ntt-west] clicked confirm button");
-    }
-
-    // Wait for result
-    for (let i = 0; i < 20; i++) {
-      await page.waitForTimeout(1500);
-      const body = await bodyText(page);
-      if (isCommError(body)) break;
-
-      const result = parseWestResult(body);
-      if (result) {
-        console.info("[ntt-west] auto-resolve got result at iteration", i);
-        return {
-          candidates,
-          rawTextSnippet: normalizeText(body).slice(0, 4000),
-          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-          immediateResult: result,
-          resolvedAddress: extractResolvedAddr(body),
-        };
-      }
-
-      // Check for remaining dialogs
-      const hasDialog = await page
-        .evaluate(() => document.querySelectorAll("dialog[open] li a").length > 0)
-        .catch(() => false);
-      if (hasDialog) {
-        await clickDialogOption(page);
-        continue;
-      }
-
-      // Check for late confirm button
-      const lateCfm = page.getByText("検索結果を確認");
-      if ((await lateCfm.count().catch(() => 0)) > 0) {
-        await lateCfm.click().catch(() => {});
-        await page.waitForTimeout(2000);
-        continue;
-      }
-
-      if (i > 12) break;
-    }
-  }
-
-  // If auto-resolve didn't produce a result, return candidates for user selection
   const raw = await bodyText(page);
-  const rawTextSnippet = normalizeText(raw).slice(0, 4000);
-  const rawHtmlSnippet = (await page.content().catch(() => "")).slice(0, 12000);
-
-  const autoResult = parseWestResult(raw);
-  if (autoResult) {
-    return {
-      candidates,
-      rawTextSnippet,
-      rawHtmlSnippet,
-      immediateResult: autoResult,
-      resolvedAddress: extractResolvedAddr(raw),
-    };
-  }
-
-  return { candidates, rawTextSnippet, rawHtmlSnippet };
+  return {
+    candidates,
+    rawTextSnippet: normalizeText(raw).slice(0, 4000),
+    rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+  };
 }
 
 export async function resolveWest(
@@ -555,101 +520,70 @@ export async function resolveWest(
   await gotoAndSearch(page, postalCode);
   await waitForAddressModal(page);
 
-  const addressLabel = candidatePath.split("|")[0];
-  const clicked = await clickDialogOption(page, addressLabel);
-  if (!clicked) {
-    throw new AreaCheckError(
-      "UPSTREAM_CHANGED",
-      `Could not click address: ${addressLabel}`,
-      { retryable: true },
-    );
-  }
-  console.info("[ntt-west] clicked address:", clicked);
-
-  await autoClickThroughModals(page);
-
-  // Check for "検索結果を確認" button
-  await page.waitForTimeout(1000);
-  const confirmBtn = page.getByText("検索結果を確認");
-  if ((await confirmBtn.count()) > 0) {
-    await confirmBtn.click();
-    console.info("[ntt-west] clicked 検索結果を確認");
+  const pathParts = candidatePath
+    .split("|")
+    .map((p) => normalizeText(p))
+    .filter(Boolean);
+  for (const label of pathParts) {
+    const clicked = await clickDialogOption(page, label);
+    if (!clicked) {
+      throw new AreaCheckError(
+        "UPSTREAM_CHANGED",
+        `Could not click address step: ${label}`,
+        { retryable: true },
+      );
+    }
+    await page.waitForTimeout(500);
   }
 
-  // Wait for result - check body text at EVERY iteration, not just URL
-  for (let i = 0; i < 25; i++) {
-    await page.waitForTimeout(1500);
-
+  for (let i = 0; i < MAX_POLLS; i++) {
     const body = await bodyText(page);
-
-    // Check for communication error
-    if (isCommError(body)) {
-      console.warn("[ntt-west] comm error during result wait");
-      break;
+    if (!isCommError(body)) {
+      const result = parseWestResult(body);
+      if (result) {
+        return {
+          result,
+          resolvedAddress: extractResolvedAddr(body),
+          rawTextSnippet: normalizeText(body).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+        };
+      }
     }
 
-    // Check for result in body text (regardless of URL)
-    const result = parseWestResult(body);
-    if (result) {
-      console.info("[ntt-west] result found at iteration", i);
+    const nextCandidates = await currentDialogCandidates(page);
+    if (nextCandidates.length > 0) {
+      if (nextCandidates.length === 1) {
+        const one = nextCandidates[0].label;
+        const clicked = await clickDialogOption(page, one);
+        if (clicked) {
+          await page.waitForTimeout(400);
+          continue;
+        }
+      }
       return {
-        result,
+        nextCandidates,
         resolvedAddress: extractResolvedAddr(body),
         rawTextSnippet: normalizeText(body).slice(0, 4000),
         rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
       };
     }
 
-    // Also check for confirm button that might appear after modals
-    const confirmBtnLate = page.getByText("検索結果を確認");
-    if ((await confirmBtnLate.count().catch(() => 0)) > 0) {
-      await confirmBtnLate.click().catch(() => {});
-      console.info("[ntt-west] clicked late 検索結果を確認");
-      await page.waitForTimeout(2000);
-      continue;
+    const confirmBtn = page.getByText("検索結果を確認");
+    if ((await confirmBtn.count().catch(() => 0)) > 0) {
+      await confirmBtn.first().click().catch(() => {});
     }
 
-    // Check if there are still open dialogs to click through
-    const hasOpenDialog = await page
-      .evaluate(() => {
-        const ds = document.querySelectorAll("dialog[open]");
-        for (const d of ds) {
-          const links = d.querySelectorAll("li a");
-          if (links.length > 0) return true;
-        }
-        return false;
-      })
-      .catch(() => false);
-
-    if (hasOpenDialog) {
-      const autoClicked = await clickDialogOption(page);
-      if (autoClicked) {
-        console.info("[ntt-west] late modal auto-click:", autoClicked);
-        continue;
-      }
-    }
-
-    // If we've been waiting too long without any activity, break
-    if (i > 15) {
-      const url: string = page.url();
-      console.info("[ntt-west] still waiting, URL:", url, "body length:", body.length);
-      if (i > 20) break;
-    }
+    await page.waitForTimeout(POLL_MS);
   }
 
   const raw = await bodyText(page);
   const result = parseWestResult(raw);
-  const snippet = normalizeText(raw).slice(0, 4000);
-  const html = (await page.content().catch(() => "")).slice(0, 12000);
-
-  console.info("[ntt-west] final body snippet:", snippet.slice(0, 200));
-
   if (result) {
     return {
       result,
       resolvedAddress: extractResolvedAddr(raw),
-      rawTextSnippet: snippet,
-      rawHtmlSnippet: html,
+      rawTextSnippet: normalizeText(raw).slice(0, 4000),
+      rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
     };
   }
 
@@ -662,7 +596,7 @@ export async function resolveWest(
       sourceUrl: RESULT_SOURCE_URL,
     },
     resolvedAddress: extractResolvedAddr(raw),
-    rawTextSnippet: snippet,
-    rawHtmlSnippet: html,
+    rawTextSnippet: normalizeText(raw).slice(0, 4000),
+    rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
   };
 }
