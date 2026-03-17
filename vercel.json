@@ -1,0 +1,16 @@
+{
+  "functions": {
+    "src/app/api/area-check/step/route.ts": {
+      "memory": 3008,
+      "maxDuration": 60
+    },
+    "src/app/api/area-check/session/route.ts": {
+      "memory": 1024,
+      "maxDuration": 10
+    },
+    "src/app/api/area-check/session/[id]/route.ts": {
+      "memory": 1024,
+      "maxDuration": 10
+    }
+  }
+}

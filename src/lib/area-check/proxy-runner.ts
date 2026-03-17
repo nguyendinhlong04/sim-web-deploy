@@ -523,13 +523,32 @@ async function getSharedBrowser(): Promise<Browser> {
   if (!sharedBrowserPromise) {
     sharedBrowserPromise = (async () => {
       if (IS_VERCEL) {
-        const chromiumBinary = (await import("@sparticuz/chromium")).default;
-        const { chromium } = await import("playwright-core");
-        return chromium.launch({
-          args: chromiumBinary.args,
-          executablePath: await chromiumBinary.executablePath(),
-          headless: true,
-        });
+        let execPath: string;
+        try {
+          const chromiumBinary = (await import("@sparticuz/chromium")).default;
+          chromiumBinary.setHeadlessMode = true;
+          chromiumBinary.setGraphicsMode = false;
+          execPath = await chromiumBinary.executablePath();
+          console.info("[area-check] chromium binary resolved:", execPath);
+
+          const { chromium } = await import("playwright-core");
+          return await chromium.launch({
+            args: [
+              ...chromiumBinary.args,
+              "--disable-dev-shm-usage",
+              "--disable-gpu",
+              "--single-process",
+            ],
+            executablePath: execPath,
+            headless: true,
+          });
+        } catch (launchErr: any) {
+          console.error("[area-check] Vercel browser launch failed:", {
+            message: launchErr?.message,
+            stack: launchErr?.stack?.slice(0, 500),
+          });
+          throw launchErr;
+        }
       }
       const { chromium } = await import("playwright-core");
       return chromium.launch({ headless: true });
