@@ -205,11 +205,11 @@ function extractCandidatesFromBodyText(bodyText: string): AddressCandidate[] {
           if (!token || banned.has(token)) return false;
           if (token.includes("住所の続きを選択してください")) return false;
           if (/[A-Za-z]/.test(token)) return false;
-          return token.length <= 30;
+          return token.length <= 80;
         }),
     );
     const cleanedTokens = tokens.filter((token) => {
-      if (token.length > 24) return false;
+      if (token.length > 60) return false;
       if (token.includes("リセット")) return false;
       if (token.includes("公式")) return false;
       if (token.includes("確認")) return false;
@@ -256,7 +256,7 @@ function extractCandidatesFromBodyText(bodyText: string): AddressCandidate[] {
       mid
         .split(" ")
         .map((token) => token.trim())
-        .filter((token) => token && !banned.has(token) && token.length <= 30),
+        .filter((token) => token && !banned.has(token) && token.length <= 80),
     );
     return tokens.map((token) => ({ id: token, label: token }));
   }
@@ -272,7 +272,7 @@ async function extractCandidatesFromDOM(page: any): Promise<AddressCandidate[]> 
     const els = container.querySelectorAll("button");
     return Array.from(els)
       .map((el) => (el.textContent || "").trim())
-      .filter((t) => t && !skip.has(t) && t.length <= 30);
+      .filter((t) => t && !skip.has(t) && t.length <= 120);
   }).catch(() => []);
 
   if (labels.length > 0) {
@@ -286,6 +286,38 @@ async function extractCandidatesFromDOM(page: any): Promise<AddressCandidate[]> 
       const n = normalizeText(l);
       return { id: n, label: n };
     });
+  }
+
+  // Fallback when upstream container/classname changes:
+  // infer candidates from visible button labels across the page.
+  const globalButtonLabels: string[] = await page.evaluate(() => {
+    const skip = new Set([
+      "前へ戻る",
+      "該当する住所がない",
+      "提供エリア検索をやり直す",
+      "住所検索する",
+      "リセット",
+      "閉じる",
+      "Close",
+    ]);
+    const isAddressLike = (text: string) =>
+      /[一-龠ぁ-んァ-ン0-9０-９]/.test(text) && !/[A-Za-z]{3,}/.test(text);
+
+    return Array.from(document.querySelectorAll("button"))
+      .map((el) => (el.textContent || "").trim().replace(/\s+/g, " "))
+      .filter((t) => t && !skip.has(t) && t.length <= 120 && isAddressLike(t));
+  }).catch(() => []);
+
+  if (globalButtonLabels.length > 0) {
+    const seen = new Set<string>();
+    return globalButtonLabels
+      .map((l) => normalizeText(l))
+      .filter((n) => {
+        if (!n || seen.has(n)) return false;
+        seen.add(n);
+        return true;
+      })
+      .map((n) => ({ id: n, label: n }));
   }
   return [];
 }
@@ -724,12 +756,22 @@ async function resolveResultOnce(
     for (const token of pathTokens) {
       const fpBefore = await getPageFingerprint(page);
       const candsBefore = await extractAddressCandidates(page);
+      const candsBeforeFp = candidateFingerprint(candsBefore);
       const clicked = await selectAddressAndContinue(page, token);
       if (!clicked) {
         console.warn("[area-check] click failed for token:", token);
         await page.waitForTimeout(800);
       }
-      await waitForRealContent(page, fpBefore, candsBefore, 12);
+      let stepOutput = await waitForRealContent(page, fpBefore, candsBefore, 12);
+      const sameCandidates =
+        !stepOutput.result &&
+        stepOutput.candidates.length > 0 &&
+        candidateFingerprint(stepOutput.candidates) === candsBeforeFp;
+      if (sameCandidates) {
+        console.warn("[area-check] no-op selection detected, retrying token:", token);
+        await selectAddressAndContinue(page, token);
+        stepOutput = await waitForRealContent(page, fpBefore, candsBefore, 20);
+      }
     }
 
     const rawBodyText = await getBodyText(page);
@@ -794,6 +836,10 @@ async function getFastFingerprint(page: any): Promise<string> {
 
 async function getPageFingerprint(page: any): Promise<string> {
   return getFastFingerprint(page);
+}
+
+function candidateFingerprint(candidates: AddressCandidate[]): string {
+  return candidates.map((c) => normalizeText(c.id)).join("|");
 }
 
 function isTransitionalCandidate(
@@ -949,6 +995,20 @@ export async function resolveAddressResultLive(
       candidatesBefore,
       12,
     ));
+    const sameCandidates =
+      !result &&
+      nextCandidates.length > 0 &&
+      candidateFingerprint(nextCandidates) === candidateFingerprint(candidatesBefore);
+    if (sameCandidates) {
+      console.warn("[area-check] live no-op selection detected, retrying candidate:", candidateId);
+      await selectAddressAndContinue(live.page, candidateId);
+      ({ result, candidates: nextCandidates, resolvedAddress } = await waitForRealContent(
+        live.page,
+        bodyBefore,
+        candidatesBefore,
+        20,
+      ));
+    }
 
     if (!result && nextCandidates.length === 0) {
       await selectAddressAndContinue(live.page, candidateId);
