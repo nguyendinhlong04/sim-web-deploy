@@ -17,10 +17,12 @@ const UA =
 interface WestSession {
   cookies: Record<string, string>;
   createdAt: number;
+  lastSearchData?: AddressSearchResponse;
+  lastPostal?: string;
 }
 
 let cachedSession: WestSession | null = null;
-const SESSION_TTL_MS = 5 * 60 * 1000;
+const SESSION_TTL_MS = 3 * 60 * 1000;
 
 function parseCookies(headers: Headers): Record<string, string> {
   const cookies: Record<string, string> = {};
@@ -310,7 +312,6 @@ export async function searchWestHttp(
   try {
     data = await apiSearch(session, postal);
   } catch (err) {
-    // On session error, retry with fresh session
     if ((err as any)?.code === "UPSTREAM_TIMEOUT") {
       console.info("[ntt-west-http] retrying with fresh session");
       cachedSession = null;
@@ -320,6 +321,10 @@ export async function searchWestHttp(
       throw err;
     }
   }
+
+  // Cache the search data so resolve can reuse without re-searching
+  session.lastSearchData = data;
+  session.lastPostal = postal;
 
   const rawJson = JSON.stringify(data);
   const rawTextSnippet = rawJson.slice(0, 4000);
@@ -357,17 +362,22 @@ export async function resolveWestHttp(
     throw err;
   }
 
-  // First, search again to get fresh state
+  // Reuse cached search data if available for same postal code
   let searchData: AddressSearchResponse;
-  try {
-    searchData = await apiSearch(session, postal);
-  } catch (err) {
-    if ((err as any)?.code === "UPSTREAM_TIMEOUT") {
-      cachedSession = null;
-      session = await establishSession();
+  if (session.lastSearchData && session.lastPostal === postal) {
+    console.info("[ntt-west-http] reusing cached search data");
+    searchData = session.lastSearchData;
+  } else {
+    try {
       searchData = await apiSearch(session, postal);
-    } else {
-      throw err;
+    } catch (err) {
+      if ((err as any)?.code === "UPSTREAM_TIMEOUT") {
+        cachedSession = null;
+        session = await establishSession();
+        searchData = await apiSearch(session, postal);
+      } else {
+        throw err;
+      }
     }
   }
 

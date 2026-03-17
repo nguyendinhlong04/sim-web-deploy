@@ -135,7 +135,6 @@ export async function searchAddressCandidates(
 
   try {
     if (provider === "ntt_west") {
-      // Try HTTP-only approach first (faster, no browser needed)
       try {
         return await searchWestHttp(postal);
       } catch (httpErr) {
@@ -154,6 +153,14 @@ export async function searchAddressCandidates(
   }
 }
 
+function extractLabelFromCandidateId(candidateId: string): string {
+  try {
+    const parsed = JSON.parse(candidateId);
+    if (parsed.addressName) return parsed.addressName;
+  } catch { /* not JSON, use as-is */ }
+  return candidateId;
+}
+
 export async function resolveAddressResult(
   _service: AreaCheckService,
   housingType: AreaCheckHousingType,
@@ -169,8 +176,12 @@ export async function resolveAddressResult(
         return await resolveWestHttp(postal, candidatePath, housingType);
       } catch (httpErr) {
         console.warn("[area-check] HTTP resolve failed, falling back to browser:", (httpErr as any)?.message);
+        const browserPath = candidatePath
+          .split("|")
+          .map(extractLabelFromCandidateId)
+          .join("|");
         return await runWithBrowser((page) =>
-          resolveWest(page, postal, candidatePath, housingType),
+          resolveWest(page, postal, browserPath, housingType),
         );
       }
     }
