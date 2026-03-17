@@ -203,15 +203,36 @@ export async function resolveEast(
 }> {
   console.info("[ntt-east] resolveEast:", postalCode, candidatePath);
   await fillPostalAndSearch(page, postalCode);
-  await waitForCandidates(page);
+  const foundCandidates = await waitForCandidates(page);
+  console.info("[ntt-east] resolve found candidates:", foundCandidates.length);
 
   const addressLabel = candidatePath.split("|")[0];
   if (!(await clickButton(page, addressLabel))) {
-    throw new AreaCheckError(
-      "UPSTREAM_CHANGED",
-      `Could not click address: ${addressLabel}`,
-      { retryable: true },
-    );
+    const availableButtons: string[] = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll("button"))
+        .map(b => (b.textContent || "").replace(/\s+/g, " ").trim())
+        .filter(t => t.length >= 3 && t.length <= 120)
+        .slice(0, 10);
+    }).catch(() => [] as string[]);
+    console.warn("[ntt-east] clickButton failed for:", addressLabel, "available:", availableButtons);
+
+    if (foundCandidates.length > 0) {
+      const firstLabel = foundCandidates[0].label;
+      console.info("[ntt-east] falling back to first candidate:", firstLabel);
+      if (!(await clickButton(page, firstLabel))) {
+        throw new AreaCheckError(
+          "UPSTREAM_CHANGED",
+          `Could not click address: ${addressLabel}`,
+          { retryable: true },
+        );
+      }
+    } else {
+      throw new AreaCheckError(
+        "UPSTREAM_CHANGED",
+        `Could not click address: ${addressLabel}`,
+        { retryable: true },
+      );
+    }
   }
   await page.waitForTimeout(2000);
 

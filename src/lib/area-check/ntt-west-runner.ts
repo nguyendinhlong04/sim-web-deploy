@@ -9,8 +9,8 @@ import type {
 } from "./types";
 
 const PAGE_TIMEOUT = 20_000;
-const POLL_MS = 600;
-const MAX_POLLS = 25;
+const POLL_MS = 800;
+const MAX_POLLS = 30;
 
 const RESULT_SOURCE_URL = "https://flets-w.com/cart/";
 
