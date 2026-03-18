@@ -11,6 +11,7 @@ import {
   transitionAreaCheckSession,
 } from "@/lib/area-check/session-store";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
+import { resolveProvider } from "@/lib/area-check/postal-router";
 import {
   resolveAddressResult,
   searchAddressCandidates,
@@ -224,9 +225,11 @@ export async function POST(req: NextRequest) {
       });
 
       let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
+      const provider = resolveProvider(normalizedPostalCode);
+      const shouldCacheSearch = provider !== "ntt_west";
       const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
-      const cached = getCache<typeof result>(cacheKey);
-      if (cached) {
+      const cached = shouldCacheSearch ? getCache<typeof result>(cacheKey) : null;
+      if (cached !== null) {
         result = cached;
       } else {
         result = await runWithSafeTimeout(
@@ -238,7 +241,9 @@ export async function POST(req: NextRequest) {
           remainingMs(startedAt),
           "Search timed out",
         );
-        setCache(cacheKey, result);
+        if (shouldCacheSearch) {
+          setCache(cacheKey, result);
+        }
       }
 
       patchAreaCheckSession(session.id, {
@@ -317,9 +322,11 @@ export async function POST(req: NextRequest) {
         : payload.candidateId;
 
     let output: Awaited<ReturnType<typeof resolveAddressResult>>;
+    const provider = resolveProvider(session.postalCode ?? payload.postalCode ?? "");
+    const shouldCacheResolve = provider !== "ntt_west";
     const resolveCacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
-    const cachedResolve = getCache<typeof output>(resolveCacheKey);
-    if (cachedResolve) {
+    const cachedResolve = shouldCacheResolve ? getCache<typeof output>(resolveCacheKey) : null;
+    if (cachedResolve !== null) {
       output = cachedResolve;
     } else {
       output = await runWithSafeTimeout(
@@ -332,7 +339,9 @@ export async function POST(req: NextRequest) {
         remainingMs(startedAt),
         "Resolve timed out",
       );
-      setCache(resolveCacheKey, output);
+      if (shouldCacheResolve) {
+        setCache(resolveCacheKey, output);
+      }
     }
 
     if (output.result) {

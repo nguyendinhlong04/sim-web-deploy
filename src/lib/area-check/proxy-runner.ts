@@ -13,6 +13,9 @@ import type {
 
 const IS_VERCEL = !!process.env.VERCEL;
 let sharedBrowserPromise: Promise<Browser> | null = null;
+let westQueue: Promise<unknown> = Promise.resolve();
+let lastWestRunAt = 0;
+const WEST_MIN_GAP_MS = IS_VERCEL ? 8000 : 6000;
 
 export { getUpstreamUrl };
 
@@ -122,6 +125,27 @@ async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
   }
 }
 
+async function runWestThrottled<T>(task: () => Promise<T>): Promise<T> {
+  const next = westQueue
+    .catch(() => undefined)
+    .then(async () => {
+      const wait = Math.max(0, WEST_MIN_GAP_MS - (Date.now() - lastWestRunAt));
+      if (wait > 0) {
+        await new Promise((r) => setTimeout(r, wait));
+      }
+      try {
+        return await task();
+      } finally {
+        lastWestRunAt = Date.now();
+      }
+    });
+  westQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
 // --------------- public API (same signatures as before) ---------------
 
 export async function searchAddressCandidates(
@@ -134,7 +158,9 @@ export async function searchAddressCandidates(
 
   try {
     if (provider === "ntt_west") {
-      return await runWithBrowser((page) => searchWest(page, postal));
+      return await runWestThrottled(() =>
+        runWithBrowser((page) => searchWest(page, postal)),
+      );
     }
     return await runWithBrowser((page) => searchEast(page, postal));
   } catch (error) {
@@ -158,9 +184,23 @@ export async function resolveAddressResult(
 
   try {
     if (provider === "ntt_west") {
-      return await runWithBrowser((page) =>
-        resolveWest(page, postal, candidatePath, housingType),
-      );
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await runWestThrottled(() =>
+            runWithBrowser((page) =>
+              resolveWest(page, postal, candidatePath, housingType),
+            ),
+          );
+        } catch (error) {
+          lastErr = error;
+          const retryable = error instanceof AreaCheckError && error.retryable;
+          if (!retryable || attempt === 1) throw error;
+          // Give upstream anti-abuse state time to recover.
+          await new Promise((r) => setTimeout(r, 5000 + attempt * 5000));
+        }
+      }
+      throw lastErr;
     }
     return await runWithBrowser((page) =>
       resolveEast(page, postal, candidatePath, housingType),

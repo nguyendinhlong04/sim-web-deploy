@@ -29,18 +29,20 @@ function isBusyUrl(url: string): boolean {
 async function gotoAndSearch(
   page: any,
   postalCode: string,
-  retries = 3,
+  retries = 5,
 ) {
   const p = normalizePostalCode(postalCode);
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0) {
       console.info("[ntt-west] retry attempt", attempt);
-      await page.waitForTimeout(3000 + attempt * 3000);
+      // NTT West tends to return /cmn/busy when requests are close together.
+      // Use longer progressive backoff to recover from temporary anti-abuse state.
+      await page.waitForTimeout(5000 + attempt * 5000);
     }
 
     await page.goto(FLETS_WEST_URL, {
-      waitUntil: "commit",
+      waitUntil: "domcontentloaded",
       timeout: PAGE_TIMEOUT,
     });
 
@@ -73,20 +75,29 @@ async function gotoAndSearch(
 
     const input = page.locator("#id_tak_tx_ybk_yb");
     await input.waitFor({ state: "visible", timeout: 10000 });
+    // Give upstream scripts a brief settle window; submitting too early
+    // often lands on /cmn/busy for valid inputs.
+    await page.waitForTimeout(1500);
     await input.fill(p);
+    await page.waitForTimeout(600);
 
     const searchBtn = page.locator("#id_tak_bt_ybk_jks");
     await searchBtn.waitFor({ state: "visible", timeout: 5000 });
     await searchBtn.click();
     console.info("[ntt-west] search clicked for", p);
 
-    // Prefer short polling over a fixed long wait for faster average latency.
-    for (let i = 0; i < 15; i++) {
+    // Poll for dialog/result readiness; this page can be slow to hydrate.
+    for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(300);
+      const u: string = page.url();
+      if (isBusyUrl(u) && i < 10) {
+        // Busy can flash briefly before scripts recover.
+        continue;
+      }
       const dialogCount = await page
         .evaluate(() => document.querySelectorAll("dialog[open] li a").length)
         .catch(() => 0);
-      if (dialogCount > 0) break;
+      if (dialogCount > 0) return;
     }
 
     const afterUrl: string = page.url();
@@ -161,8 +172,26 @@ async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
 async function currentDialogCandidates(page: any): Promise<AddressCandidate[]> {
   const labels: string[] = await page
     .evaluate(() => {
+      const rankDialog = (id: string): number => {
+        if (id === "addressSelectModal") return 10;
+        if (id === "buildingNumber1SelectModal" || id === "DIALOG_ID01") return 20;
+        if (id === "buildingNumber2SelectModal" || id === "DIALOG_ID02") return 30;
+        if (id === "buildingNameSelectModal") return 40;
+        // Room/floor selections should come after explicit building selection.
+        if (id === "DIALOG_ID03" || id === "DIALOG_ID04") return 60;
+        if (/^DIALOG_ID\d+$/.test(id)) return 70;
+        return 90;
+      };
+
       const openDialogs = document.querySelectorAll("dialog[open]");
-      for (const d of openDialogs) {
+      const dialogPoolRaw =
+        openDialogs.length > 0
+          ? Array.from(openDialogs)
+          : Array.from(document.querySelectorAll("dialog"));
+      const dialogPool = dialogPoolRaw.sort(
+        (a, b) => rankDialog(a.id || "") - rankDialog(b.id || ""),
+      );
+      for (const d of dialogPool) {
         const links = Array.from(d.querySelectorAll("li a"))
           .map((a) => (a.textContent || "").trim())
           .filter((t) => t.length >= 1 && t.length <= 120 && !t.includes("該当"));
@@ -189,7 +218,23 @@ async function clickDialogOption(
 ): Promise<string | null> {
   return page
     .evaluate((matchLabel: string | undefined) => {
-      const ds = document.querySelectorAll("dialog[open]");
+      const rankDialog = (id: string): number => {
+        if (id === "addressSelectModal") return 10;
+        if (id === "buildingNumber1SelectModal" || id === "DIALOG_ID01") return 20;
+        if (id === "buildingNumber2SelectModal" || id === "DIALOG_ID02") return 30;
+        if (id === "buildingNameSelectModal") return 40;
+        if (id === "DIALOG_ID03" || id === "DIALOG_ID04") return 60;
+        if (/^DIALOG_ID\d+$/.test(id)) return 70;
+        return 90;
+      };
+
+      const openDialogs = document.querySelectorAll("dialog[open]");
+      const dsRaw = openDialogs.length > 0
+        ? Array.from(openDialogs)
+        : Array.from(document.querySelectorAll("dialog"));
+      const ds = dsRaw.sort(
+        (a, b) => rankDialog(a.id || "") - rankDialog(b.id || ""),
+      );
       for (const d of ds) {
         const links = d.querySelectorAll("li a");
         if (matchLabel) {
@@ -226,6 +271,20 @@ async function clickDialogOption(
       return null;
     }, label)
     .catch(() => null);
+}
+
+async function clickDialogOptionWithWait(
+  page: any,
+  label: string,
+  timeoutMs = 8000,
+): Promise<string | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const clicked = await clickDialogOption(page, label);
+    if (clicked) return clicked;
+    await page.waitForTimeout(300);
+  }
+  return null;
 }
 
 async function autoClickThroughModals(page: any, maxSteps = 10) {
@@ -326,8 +385,21 @@ function parseWestResult(raw: string): AreaCheckResult | null {
 }
 
 function extractResolvedAddr(raw: string): string {
-  const m = raw.match(/〒[\d\-－]+\s*(.+?)(?:\n|住所を訂正|審査|$)/);
-  return m ? normalizeText(m[1]) : "";
+  const lines = raw
+    .split("\n")
+    .map((l) => normalizeText(l))
+    .filter(Boolean);
+  const start = lines.findIndex((l) => /〒[\d\-－]+/.test(l));
+  if (start < 0) return "";
+
+  const parts: string[] = [];
+  for (let i = start; i < Math.min(start + 8, lines.length); i++) {
+    const line = lines[i].replace(/〒[\d\-－]+/, "").trim();
+    if (!line) continue;
+    if (/住所を訂正|審査|判定結果|提供エリア検索|サービス選択/.test(line)) break;
+    parts.push(line);
+  }
+  return normalizeText(parts.join(" "));
 }
 
 async function checkForResult(page: any): Promise<AreaCheckResult | null> {
@@ -525,7 +597,7 @@ export async function resolveWest(
     .map((p) => normalizeText(p))
     .filter(Boolean);
   for (const label of pathParts) {
-    const clicked = await clickDialogOption(page, label);
+    const clicked = await clickDialogOptionWithWait(page, label);
     if (!clicked) {
       throw new AreaCheckError(
         "UPSTREAM_CHANGED",
@@ -533,7 +605,7 @@ export async function resolveWest(
         { retryable: true },
       );
     }
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(700);
   }
 
   for (let i = 0; i < MAX_POLLS; i++) {
@@ -550,27 +622,21 @@ export async function resolveWest(
       }
     }
 
+    const confirmBtn = page.getByText("検索結果を確認");
+    if ((await confirmBtn.count().catch(() => 0)) > 0) {
+      await confirmBtn.first().click().catch(() => {});
+      await page.waitForTimeout(600);
+      continue;
+    }
+
     const nextCandidates = await currentDialogCandidates(page);
     if (nextCandidates.length > 0) {
-      if (nextCandidates.length === 1) {
-        const one = nextCandidates[0].label;
-        const clicked = await clickDialogOption(page, one);
-        if (clicked) {
-          await page.waitForTimeout(400);
-          continue;
-        }
-      }
       return {
         nextCandidates,
         resolvedAddress: extractResolvedAddr(body),
         rawTextSnippet: normalizeText(body).slice(0, 4000),
         rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
       };
-    }
-
-    const confirmBtn = page.getByText("検索結果を確認");
-    if ((await confirmBtn.count().catch(() => 0)) > 0) {
-      await confirmBtn.first().click().catch(() => {});
     }
 
     await page.waitForTimeout(POLL_MS);

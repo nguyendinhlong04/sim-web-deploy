@@ -371,13 +371,6 @@ export async function resolveEast(
             continue;
           }
         }
-        if (stepCandidates.length === 1) {
-          const single = stepCandidates[0].label;
-          if (await clickButton(page, single)) {
-            await page.waitForTimeout(1200);
-            continue;
-          }
-        }
         return {
           nextCandidates: stepCandidates,
           resolvedAddress: extractResolvedAddr(await bodyText(page)),

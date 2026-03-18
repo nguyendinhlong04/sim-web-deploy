@@ -108,53 +108,6 @@ export default function AddressLookupModal({
     return { ok: res.ok && !isApiError(data), data };
   }
 
-  async function autoAdvance(sid: string, firstCandidateId: string) {
-    let chosen = firstCandidateId;
-    let workingTrail = [...selectedTrail];
-    let workingCandidates = [...addressCandidates];
-    for (let guard = 0; guard < 10; guard++) {
-      const { ok, data } = await selectCandidateStep(
-        sid,
-        chosen,
-        workingTrail,
-        workingCandidates,
-      );
-      if (!ok) {
-        const apiError = (data ?? {}) as StepErrorPayload;
-        setError(apiError.message || L.errorResolve);
-        return;
-      }
-      if (data?.resolvedAddress) {
-        setResolvedAddress(data.resolvedAddress as string);
-      }
-      workingTrail = [...workingTrail, chosen];
-      setSelectedTrail(workingTrail);
-
-      if (data?.state === "RESULT_READY") {
-        const addr = (data.resolvedAddress as string) || "";
-        setDone(true);
-        if (addr) {
-          onAddressSelected(addr);
-          onClose();
-        }
-        return;
-      }
-
-      if (data?.state === "ADDRESS_CANDIDATES_READY") {
-        const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
-        workingCandidates = candidates;
-        if (candidates.length === 1) {
-          chosen = candidates[0].id;
-          continue;
-        }
-        setAddressCandidates(candidates);
-        setCandidateKeyword("");
-        return;
-      }
-      break;
-    }
-  }
-
   async function startFlow(postal: string) {
     setBusy(true);
     setError(null);
@@ -191,10 +144,6 @@ export default function AddressLookupModal({
 
       if (data.state === "ADDRESS_CANDIDATES_READY") {
         const candidates: AddressCandidate[] = data.addressCandidates ?? [];
-        if (candidates.length === 1) {
-          await autoAdvance(sid, candidates[0].id);
-          return;
-        }
         setAddressCandidates(candidates);
         setCandidateKeyword("");
         return;
@@ -247,10 +196,6 @@ export default function AddressLookupModal({
       if (data?.state === "ADDRESS_CANDIDATES_READY") {
         setSelectedTrail((prev) => [...prev, candidateId]);
         const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
-        if (candidates.length === 1) {
-          await autoAdvance(sessionId, candidates[0].id);
-          return;
-        }
         setAddressCandidates(candidates);
         setCandidateKeyword("");
         return;

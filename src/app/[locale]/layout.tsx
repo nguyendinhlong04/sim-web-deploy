@@ -70,7 +70,7 @@ export default async function LocaleLayout({
       <CartProvider>
         <Header locale={params.locale} siteConfig={siteConfig} />
         <VisitorTracker />
-        <main className="mx-auto w-full max-w-6xl px-6 py-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6">{children}</main>
         <Footer siteConfig={siteConfig} />
         <CartDrawer />
       </CartProvider>

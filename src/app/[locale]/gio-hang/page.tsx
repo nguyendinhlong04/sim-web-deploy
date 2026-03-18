@@ -209,7 +209,7 @@ export default function CartPage() {
 
   // ── Cart + Checkout Form ──
   return (
-    <section className="space-y-6 overflow-x-hidden">
+    <section className="max-w-full space-y-6 overflow-hidden">
       <h1 className="text-2xl font-bold text-gray-900">{cl.shoppingCart}</h1>
 
       <form onSubmit={handleSubmit} className="grid min-w-0 gap-8 lg:grid-cols-5">
@@ -425,8 +425,8 @@ export default function CartPage() {
                 required
                 error={errors.postalCode}
               >
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
+                <div className="flex min-w-0 gap-2">
+                  <div className="relative min-w-0 flex-1">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -601,7 +601,7 @@ function FormField({
 
 function inputClass(error?: string, extra?: string): string {
   return [
-    "w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition",
+    "w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm outline-none transition",
     error
       ? "border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-100"
       : "border-gray-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100",

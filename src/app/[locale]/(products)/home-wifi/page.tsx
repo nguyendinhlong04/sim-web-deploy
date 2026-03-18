@@ -164,6 +164,25 @@ function buildResultRows(
   ];
 }
 
+function formatSelectedTrailAddress(trail: string[]): string {
+  const parts = trail.map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return "";
+
+  let out = parts[0];
+  const isNumberOnly = (s: string) => /^[0-9０-９]+$/.test(s);
+
+  for (let i = 1; i < parts.length; i++) {
+    const cur = parts[i];
+    const prev = parts[i - 1];
+    if (isNumberOnly(prev) && isNumberOnly(cur)) {
+      out += `ー${cur}`;
+    } else {
+      out += ` ${cur}`;
+    }
+  }
+  return out;
+}
+
 export default function HomeWifiPage() {
   const [service, setService] = useState<Service>("softbank_hikari");
   const [housingType, setHousingType] = useState<HousingType | "">("");
@@ -298,11 +317,6 @@ export default function HomeWifiPage() {
 
       if (data.state === "ADDRESS_CANDIDATES_READY") {
         const candidates: AddressCandidate[] = data.addressCandidates ?? [];
-        if (candidates.length === 1) {
-          setSelectedTrail([]);
-          await autoAdvance(candidates[0].id);
-          return;
-        }
         setAddressCandidates(candidates);
         setSelectedTrail([]);
         setCandidateKeyword("");
@@ -323,7 +337,11 @@ export default function HomeWifiPage() {
     }
   }
 
-  async function selectCandidateStep(candidateId: string): Promise<{
+  async function selectCandidateStep(
+    candidateId: string,
+    trail: string[],
+    candidates: AddressCandidate[],
+  ): Promise<{
     ok: boolean;
     data?: Record<string, unknown>;
   }> {
@@ -337,45 +355,12 @@ export default function HomeWifiPage() {
         service,
         housingType,
         postalCode: normalizePostalCode(postalCode),
-        candidatePath: selectedTrail.join("|"),
-        addressCandidates,
+        candidatePath: trail.join("|"),
+        addressCandidates: candidates,
       }),
     });
     const data = await res.json();
     return { ok: res.ok && !isApiError(data), data };
-  }
-
-  async function autoAdvance(firstCandidateId: string) {
-    let chosen = firstCandidateId;
-    for (let guard = 0; guard < 10; guard++) {
-      const { ok, data } = await selectCandidateStep(chosen);
-      if (!ok) {
-        setError(data as unknown as ApiErrorPayload);
-        return;
-      }
-      if (data?.resolvedAddress) {
-        setResolvedAddress(data.resolvedAddress as string);
-      }
-      setSelectedTrail((prev) => [...prev, chosen]);
-
-      if (data?.state === "RESULT_READY") {
-        setResult(data.result as ResultPayload);
-        return;
-      }
-
-      if (data?.state === "ADDRESS_CANDIDATES_READY") {
-        const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
-        if (candidates.length === 1) {
-          chosen = candidates[0].id;
-          continue;
-        }
-        setAddressCandidates(candidates);
-        setSelectedCandidateId("");
-        setCandidateKeyword("");
-        return;
-      }
-      break;
-    }
   }
 
   function pushHistory() {
@@ -401,7 +386,11 @@ export default function HomeWifiPage() {
     pushHistory();
 
     try {
-      const { ok, data } = await selectCandidateStep(chosen);
+      const { ok, data } = await selectCandidateStep(
+        chosen,
+        selectedTrail,
+        addressCandidates,
+      );
       if (!ok) {
         setError(data as unknown as ApiErrorPayload);
         setCandidateHistory((prev) => prev.slice(0, -1));
@@ -413,12 +402,9 @@ export default function HomeWifiPage() {
       }
 
       if (data?.state === "ADDRESS_CANDIDATES_READY") {
-        setSelectedTrail((prev) => [...prev, chosen]);
+        const nextTrail = [...selectedTrail, chosen];
+        setSelectedTrail(nextTrail);
         const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
-        if (candidates.length === 1) {
-          await autoAdvance(candidates[0].id);
-          return;
-        }
         setAddressCandidates(candidates);
         setSelectedCandidateId("");
         setCandidateKeyword("");
@@ -426,7 +412,7 @@ export default function HomeWifiPage() {
       }
 
       if (data?.state === "RESULT_READY") {
-        setSelectedTrail((prev) => [...prev, chosen]);
+        setSelectedTrail([...selectedTrail, chosen]);
         setResult(data.result as ResultPayload);
       }
     } catch {
@@ -801,7 +787,7 @@ export default function HomeWifiPage() {
               <div className="mb-3 flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2">
                 <IconMapPin className="h-4 w-4 shrink-0 text-blue-500" />
                 <p className="text-sm font-medium text-blue-800">
-                  {resolvedAddress || selectedTrail.join("")}
+                  {resolvedAddress || formatSelectedTrailAddress(selectedTrail)}
                 </p>
               </div>
             )}
@@ -869,7 +855,7 @@ export default function HomeWifiPage() {
                 <div className="mt-4 flex items-center gap-2 rounded-md bg-gray-50 px-3 py-2">
                   <IconMapPin className="h-4 w-4 shrink-0 text-gray-500" />
                   <p className="text-sm text-gray-700">
-                    {resolvedAddress || selectedTrail.join("")}
+                    {resolvedAddress || formatSelectedTrailAddress(selectedTrail)}
                   </p>
                 </div>
               )}
