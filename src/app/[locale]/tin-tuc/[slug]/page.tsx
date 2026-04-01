@@ -1,76 +1,28 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 
-type PostTranslation = {
-  title: string;
-  metaTitle?: string | null;
-  metaDesc?: string | null;
-  content: string;
-  excerpt?: string | null;
-  featuredImg?: string | null;
-};
+export const revalidate = 60;
 
-type Post = {
-  id: string;
-  slug: string;
-  category: string | null;
-  publishedAt: string | null;
-  author: { name: string };
-  translations: PostTranslation[];
-};
+export default async function NewsDetailPage({
+  params,
+}: {
+  params: { locale: string; slug: string };
+}) {
+  const { locale, slug } = params;
+  const t = await getTranslations({ locale, namespace: "Pages" });
 
-type NewsDetailPageProps = {
-  params: { slug: string };
-};
-
-export default function NewsDetailPage({ params }: NewsDetailPageProps) {
-  const t = useTranslations("Pages");
-  const locale = useLocale();
-  const router = useRouter();
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch(`/api/posts/${encodeURIComponent(params.slug)}?locale=${locale}`)
-      .then((r) => {
-        if (!r.ok) return { item: null };
-        return r.json();
-      })
-      .then((data) => setPost(data.item ?? null))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [locale, params.slug]);
-
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
-  if (loading) {
-    return <p className="py-12 text-center text-sm text-gray-500">Loading...</p>;
-  }
+  const post = await prisma.post.findFirst({
+    where: { slug, status: "PUBLISHED" },
+    include: {
+      translations: { where: { locale } },
+      author: { select: { name: true } },
+    },
+  });
 
   if (!post) {
-    return (
-      <div className="py-12 text-center">
-        <p className="text-gray-500">{t("newsDetail")} — not found.</p>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="mt-4 text-sm text-blue-600 hover:underline"
-        >
-          Go back
-        </button>
-      </div>
-    );
+    notFound();
   }
 
   const translation = post.translations[0];
@@ -78,9 +30,17 @@ export default function NewsDetailPage({ params }: NewsDetailPageProps) {
   const content = translation?.content ?? "";
   const featuredImg = translation?.featuredImg;
 
+  const formatDate = (date: Date | null) => {
+    if (!date) return "";
+    return date.toLocaleDateString(locale, {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
   return (
     <article className="mx-auto max-w-3xl space-y-6">
-      {/* Back link */}
       <Link
         href={`/${locale}/tin-tuc`}
         className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
@@ -88,7 +48,6 @@ export default function NewsDetailPage({ params }: NewsDetailPageProps) {
         &larr; {t("news")}
       </Link>
 
-      {/* Header */}
       <header className="space-y-3">
         <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
@@ -102,7 +61,6 @@ export default function NewsDetailPage({ params }: NewsDetailPageProps) {
         </div>
       </header>
 
-      {/* Featured Image */}
       {featuredImg && (
         <div className="overflow-hidden rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -114,7 +72,6 @@ export default function NewsDetailPage({ params }: NewsDetailPageProps) {
         </div>
       )}
 
-      {/* Content */}
       {content ? (
         <div
           className="prose prose-lg max-w-none text-gray-700 prose-headings:text-gray-900 prose-a:text-blue-600 prose-a:underline prose-img:rounded-lg"

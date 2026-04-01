@@ -1,45 +1,36 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
-type PostTranslation = {
-  title: string;
-  excerpt?: string | null;
-  featuredImg?: string | null;
-};
+export const revalidate = 60;
 
-type Post = {
-  id: string;
-  slug: string;
-  category: string | null;
-  publishedAt: string | null;
-  author: { name: string };
-  translations: PostTranslation[];
-};
+export default async function NewsPage({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const locale = params.locale;
+  const t = await getTranslations({ locale, namespace: "Pages" });
 
-export default function NewsPage() {
-  const t = useTranslations("Pages");
-  const locale = useLocale();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
+  const posts = await prisma.post.findMany({
+    where: { status: "PUBLISHED" },
+    include: {
+      translations: { where: { locale } },
+      author: { select: { name: true } },
+    },
+    orderBy: { publishedAt: "desc" },
+  });
 
-  useEffect(() => {
-    fetch(`/api/posts?locale=${locale}`)
-      .then((r) => r.json())
-      .then((data) => setPosts(data.items ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [locale]);
+  const getTitle = (p: (typeof posts)[number]) =>
+    p.translations[0]?.title ?? p.slug;
+  const getExcerpt = (p: (typeof posts)[number]) =>
+    p.translations[0]?.excerpt ?? "";
+  const getFeaturedImg = (p: (typeof posts)[number]) =>
+    p.translations[0]?.featuredImg;
 
-  const getTitle = (p: Post) => p.translations[0]?.title ?? p.slug;
-  const getExcerpt = (p: Post) => p.translations[0]?.excerpt ?? "";
-  const getFeaturedImg = (p: Post) => p.translations[0]?.featuredImg;
-
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString(locale, {
+  const formatDate = (date: Date | null) => {
+    if (!date) return "";
+    return date.toLocaleDateString(locale, {
       day: "2-digit",
       month: "long",
       year: "numeric",
@@ -52,9 +43,7 @@ export default function NewsPage() {
         <h1 className="text-3xl font-semibold text-gray-900">{t("news")}</h1>
       </div>
 
-      {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
-      ) : posts.length === 0 ? (
+      {posts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-500">
           No posts available at the moment.
         </div>
@@ -66,7 +55,6 @@ export default function NewsPage() {
               href={`/${locale}/tin-tuc/${post.slug}`}
               className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
             >
-              {/* Featured Image */}
               <div className="aspect-[16/9] overflow-hidden bg-gray-100">
                 {getFeaturedImg(post) ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -82,9 +70,7 @@ export default function NewsPage() {
                 )}
               </div>
 
-              {/* Content */}
               <div className="p-4">
-                {/* Category + Date */}
                 <div className="mb-2 flex items-center gap-2 text-xs text-gray-500">
                   {post.category && (
                     <span className="rounded bg-blue-50 px-2 py-0.5 font-medium text-blue-700">
@@ -96,19 +82,16 @@ export default function NewsPage() {
                   )}
                 </div>
 
-                {/* Title */}
                 <h3 className="line-clamp-2 font-semibold text-gray-900 transition-colors group-hover:text-blue-600">
                   {getTitle(post)}
                 </h3>
 
-                {/* Excerpt */}
                 {getExcerpt(post) && (
                   <p className="mt-2 line-clamp-3 text-sm text-gray-600">
                     {getExcerpt(post)}
                   </p>
                 )}
 
-                {/* Author */}
                 {post.author?.name && (
                   <p className="mt-3 text-xs text-gray-400">
                     {post.author.name}

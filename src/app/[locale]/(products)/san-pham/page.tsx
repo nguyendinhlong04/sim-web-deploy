@@ -1,92 +1,130 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ChevronRight, Sparkles, LayoutGrid } from "lucide-react";
 import CatalogProductCard from "@/components/products/CatalogProductCard";
 
-type Category = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  imageUrl: string | null;
-  productCount: number;
-};
+export const revalidate = 60;
 
-type Product = {
-  id: string;
-  slug: string;
-  name: string;
-  brand: string | null;
-  condition: string | null;
-  originalPrice: number;
-  salePrice: number | null;
-  discount: number | null;
-  rating: number;
-  ratingCount: number;
-  imageUrl: string | null;
-  category: { slug: string; name: string };
-};
+function mapProduct(
+  p: {
+    id: string;
+    slug: string;
+    name: string;
+    brand: string | null;
+    condition: string | null;
+    originalPrice: number;
+    salePrice: number | null;
+    rating: number;
+    ratingCount: number;
+    translations: { name: string }[];
+    media: { url: string }[];
+    category: {
+      slug: string;
+      name: string;
+      translations: { name: string }[];
+    };
+    _count: { variants: number };
+  },
+  locale: string
+) {
+  const t = p.translations.find((tr) => "locale" in tr) ?? p.translations[0];
+  const catT = p.category.translations[0];
+  const discount =
+    p.salePrice && p.salePrice < p.originalPrice
+      ? Math.round(
+          ((p.originalPrice - p.salePrice) / p.originalPrice) * 100
+        )
+      : null;
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: t?.name || p.name,
+    brand: p.brand,
+    condition: p.condition,
+    originalPrice: p.originalPrice,
+    salePrice: p.salePrice,
+    discount,
+    rating: p.rating,
+    ratingCount: p.ratingCount,
+    imageUrl: p.media[0]?.url || null,
+    category: {
+      slug: p.category.slug,
+      name: catT?.name || p.category.name,
+    },
+    variantCount: p._count.variants,
+  };
+}
 
-export default function ProductCatalogPage() {
-  const locale = useLocale();
-  const t = useTranslations("Products");
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [featured, setFeatured] = useState<Product[]>([]);
-  const [categoryProducts, setCategoryProducts] = useState<
-    Record<string, Product[]>
-  >({});
-  const [loading, setLoading] = useState(true);
+export default async function ProductCatalogPage({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const locale = params.locale;
+  const t = await getTranslations({ locale, namespace: "Products" });
 
-  useEffect(() => {
-    async function load() {
-      const [catRes, prodRes] = await Promise.all([
-        fetch(`/api/categories?locale=${locale}`),
-        fetch(`/api/products?locale=${locale}&limit=8&sort=popular&brands=false`),
-      ]);
-      const catData = await catRes.json();
-      const prodData = await prodRes.json();
-      const cats: Category[] = catData.items || [];
-      setCategories(cats);
-      setFeatured(prodData.items || []);
+  const productInclude = {
+    category: { include: { translations: { where: { locale } } } },
+    translations: { where: { locale } },
+    media: { orderBy: { sortOrder: "asc" as const }, take: 1 },
+    _count: { select: { variants: true } },
+  };
 
-      if (cats.length > 0) {
-        const slugs = cats.map((c) => c.slug).join(",");
-        const groupRes = await fetch(
-          `/api/products/by-category?locale=${locale}&slugs=${encodeURIComponent(slugs)}&limit=4`
-        );
-        const groupData = await groupRes.json();
-        setCategoryProducts(groupData.groups || {});
-      }
+  const [categories, featuredRaw, allProductsRaw] = await Promise.all([
+    prisma.productCategory.findMany({
+      where: { status: "PUBLISHED" },
+      include: {
+        translations: { where: { locale } },
+        _count: { select: { products: { where: { status: "PUBLISHED" } } } },
+        children: {
+          where: { status: "PUBLISHED" },
+          include: { translations: { where: { locale } } },
+          orderBy: { sortOrder: "asc" },
+        },
+      },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
 
-      setLoading(false);
+    prisma.product.findMany({
+      where: { status: "PUBLISHED" },
+      include: productInclude,
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      take: 8,
+    }),
+
+    prisma.product.findMany({
+      where: { status: "PUBLISHED" },
+      include: productInclude,
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
+  ]);
+
+  const cats = categories.map((cat) => {
+    const ct = cat.translations.find((tr) => tr.locale === locale);
+    return {
+      id: cat.id,
+      slug: cat.slug,
+      name: ct?.name || cat.name,
+      description: ct?.description || null,
+      imageUrl: cat.imageUrl,
+      productCount: cat._count.products,
+    };
+  });
+
+  const featured = featuredRaw.map((p) => mapProduct(p as Parameters<typeof mapProduct>[0], locale));
+
+  const groupedProducts: Record<string, ReturnType<typeof mapProduct>[]> = {};
+  for (const p of allProductsRaw) {
+    const catSlug = p.category.slug;
+    if (!groupedProducts[catSlug]) groupedProducts[catSlug] = [];
+    if (groupedProducts[catSlug].length < 4) {
+      groupedProducts[catSlug].push(mapProduct(p as Parameters<typeof mapProduct>[0], locale));
     }
-    load();
-  }, [locale]);
-
-  if (loading) {
-    return (
-      <div className="space-y-8">
-        <div className="h-32 animate-pulse rounded-2xl bg-gray-100" />
-        <div className="flex gap-2.5">
-          {[...Array(7)].map((_, i) => (
-            <div key={i} className="h-[100px] w-[100px] flex-shrink-0 animate-pulse rounded-2xl bg-gray-100 sm:h-[128px] sm:w-[128px]" />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {[...Array(8)].map((_, i) => (
-            <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-gray-100" />
-          ))}
-        </div>
-      </div>
-    );
   }
 
   return (
     <div className="space-y-10">
-      {/* Hero banner */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 px-6 py-10 text-white md:px-10 md:py-14">
         <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
         <div className="absolute -bottom-12 -left-12 h-56 w-56 rounded-full bg-white/5" />
@@ -100,7 +138,6 @@ export default function ProductCatalogPage() {
         </div>
       </section>
 
-      {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-sm text-gray-400">
         <Link href={`/${locale}`} className="transition hover:text-red-500">
           {t("home")}
@@ -109,8 +146,7 @@ export default function ProductCatalogPage() {
         <span className="font-medium text-gray-900">{t("title")}</span>
       </nav>
 
-      {/* Category Grid */}
-      {categories.length > 0 && (
+      {cats.length > 0 && (
         <section>
           <div className="mb-3 flex items-center gap-2">
             <LayoutGrid className="h-4 w-4 text-red-500" />
@@ -119,7 +155,7 @@ export default function ProductCatalogPage() {
             </h2>
           </div>
           <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none md:flex-wrap">
-            {categories.map((cat) => (
+            {cats.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/${locale}/san-pham/${cat.slug}`}
@@ -146,7 +182,6 @@ export default function ProductCatalogPage() {
         </section>
       )}
 
-      {/* Featured Products */}
       {featured.length > 0 && (
         <section>
           <div className="mb-5 flex items-center gap-2">
@@ -168,9 +203,8 @@ export default function ProductCatalogPage() {
         </section>
       )}
 
-      {/* Per-category sections */}
-      {categories.map((cat) => {
-        const items = categoryProducts[cat.slug];
+      {cats.map((cat) => {
+        const items = groupedProducts[cat.slug];
         if (!items || items.length === 0) return null;
         return (
           <section key={cat.id}>
@@ -200,4 +234,3 @@ export default function ProductCatalogPage() {
     </div>
   );
 }
-
