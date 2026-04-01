@@ -35,18 +35,32 @@ export default function ProductCatalogPage() {
   const t = useTranslations("Products");
   const [categories, setCategories] = useState<Category[]>([]);
   const [featured, setFeatured] = useState<Product[]>([]);
+  const [categoryProducts, setCategoryProducts] = useState<
+    Record<string, Product[]>
+  >({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       const [catRes, prodRes] = await Promise.all([
         fetch(`/api/categories?locale=${locale}`),
-        fetch(`/api/products?locale=${locale}&limit=8&sort=popular`),
+        fetch(`/api/products?locale=${locale}&limit=8&sort=popular&brands=false`),
       ]);
       const catData = await catRes.json();
       const prodData = await prodRes.json();
-      setCategories(catData.items || []);
+      const cats: Category[] = catData.items || [];
+      setCategories(cats);
       setFeatured(prodData.items || []);
+
+      if (cats.length > 0) {
+        const slugs = cats.map((c) => c.slug).join(",");
+        const groupRes = await fetch(
+          `/api/products/by-category?locale=${locale}&slugs=${encodeURIComponent(slugs)}&limit=4`
+        );
+        const groupData = await groupRes.json();
+        setCategoryProducts(groupData.groups || {});
+      }
+
       setLoading(false);
     }
     load();
@@ -155,54 +169,35 @@ export default function ProductCatalogPage() {
       )}
 
       {/* Per-category sections */}
-      {categories.map((cat) => (
-        <section key={cat.id}>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-gray-900">{cat.name}</h2>
-            <Link
-              href={`/${locale}/san-pham/${cat.slug}`}
-              className="flex items-center gap-1 text-sm font-medium text-red-600 transition hover:text-red-700"
-            >
-              {t("viewAll")}
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <CategoryProductRow categorySlug={cat.slug} locale={locale} />
-        </section>
-      ))}
+      {categories.map((cat) => {
+        const items = categoryProducts[cat.slug];
+        if (!items || items.length === 0) return null;
+        return (
+          <section key={cat.id}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-gray-900">{cat.name}</h2>
+              <Link
+                href={`/${locale}/san-pham/${cat.slug}`}
+                className="flex items-center gap-1 text-sm font-medium text-red-600 transition hover:text-red-700"
+              >
+                {t("viewAll")}
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {items.map((p) => (
+                <CatalogProductCard
+                  key={p.id}
+                  {...p}
+                  categorySlug={p.category.slug}
+                  locale={locale}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-function CategoryProductRow({
-  categorySlug,
-  locale,
-}: {
-  categorySlug: string;
-  locale: string;
-}) {
-  const [products, setProducts] = useState<Product[]>([]);
-
-  useEffect(() => {
-    fetch(
-      `/api/products?locale=${locale}&categorySlug=${categorySlug}&limit=4&sort=popular`,
-    )
-      .then((r) => r.json())
-      .then((d) => setProducts(d.items || []));
-  }, [locale, categorySlug]);
-
-  if (products.length === 0) return null;
-
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-      {products.map((p) => (
-        <CatalogProductCard
-          key={p.id}
-          {...p}
-          categorySlug={p.category.slug}
-          locale={locale}
-        />
-      ))}
-    </div>
-  );
-}

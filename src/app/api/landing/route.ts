@@ -10,7 +10,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const data = await getLandingData(locale);
-    return NextResponse.json(data);
+    const headers = new Headers();
+    headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    return NextResponse.json(data, { headers });
   } catch {
     return NextResponse.json({ error: "Failed to load landing data" }, { status: 500 });
   }

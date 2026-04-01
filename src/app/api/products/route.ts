@@ -63,14 +63,16 @@ export async function GET(request: NextRequest) {
       orderBy = [{ sortOrder: "asc" }, { createdAt: "desc" }];
   }
 
+  const includeBrands = searchParams.get("brands") !== "false";
+
   const [items, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
-        category: { include: { translations: true } },
-        translations: true,
+        category: { include: { translations: { where: { locale } } } },
+        translations: { where: { locale } },
         media: { orderBy: { sortOrder: "asc" }, take: 1 },
-        variants: { orderBy: { sortOrder: "asc" } },
+        _count: { select: { variants: true } },
       },
       orderBy,
       skip: (page - 1) * limit,
@@ -79,21 +81,22 @@ export async function GET(request: NextRequest) {
     prisma.product.count({ where }),
   ]);
 
-  // Get distinct brands for filtering
-  const brands = await prisma.product.findMany({
-    where: {
-      status: "PUBLISHED",
-      ...(categorySlug ? { category: { slug: categorySlug } } : {}),
-      brand: { not: null },
-    },
-    select: { brand: true },
-    distinct: ["brand"],
-    orderBy: { brand: "asc" },
-  });
+  const brands = includeBrands
+    ? await prisma.product.findMany({
+        where: {
+          status: "PUBLISHED",
+          ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+          brand: { not: null },
+        },
+        select: { brand: true },
+        distinct: ["brand"],
+        orderBy: { brand: "asc" },
+      })
+    : [];
 
   const products = items.map((p) => {
-    const t = p.translations.find((t) => t.locale === locale);
-    const catT = p.category.translations.find((t) => t.locale === locale);
+    const t = p.translations[0];
+    const catT = p.category.translations[0];
     const discount =
       p.salePrice && p.salePrice < p.originalPrice
         ? Math.round(((p.originalPrice - p.salePrice) / p.originalPrice) * 100)
@@ -115,9 +118,12 @@ export async function GET(request: NextRequest) {
         slug: p.category.slug,
         name: catT?.name || p.category.name,
       },
-      variantCount: p.variants.length,
+      variantCount: p._count.variants,
     };
   });
+
+  const headers = new Headers();
+  headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
 
   return NextResponse.json({
     items: products,
@@ -126,5 +132,5 @@ export async function GET(request: NextRequest) {
     limit,
     totalPages: Math.ceil(total / limit),
     brands: brands.map((b) => b.brand).filter(Boolean),
-  });
+  }, { headers });
 }

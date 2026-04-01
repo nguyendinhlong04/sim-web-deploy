@@ -7,6 +7,8 @@ export async function GET(request: NextRequest) {
   const group = searchParams.get("group") || undefined;
   const provider = searchParams.get("provider") || undefined;
   const locale = searchParams.get("locale") || "vi";
+  const limitParam = searchParams.get("limit");
+  const take = limitParam ? Math.min(parseInt(limitParam, 10), 100) : undefined;
 
   const where: Record<string, unknown> = { status: "PUBLISHED" };
   if (group) where.group = group;
@@ -25,9 +27,13 @@ export async function GET(request: NextRequest) {
       },
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    ...(take ? { take } : {}),
   });
 
   const enriched = await enrichWithPricing(products);
 
-  return NextResponse.json({ items: enriched });
+  const headers = new Headers();
+  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+
+  return NextResponse.json({ items: enriched }, { headers });
 }

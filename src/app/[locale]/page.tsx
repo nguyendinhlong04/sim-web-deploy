@@ -193,9 +193,9 @@ export default function HomePage() {
   const [landing, setLanding] = useState<LandingData | null>(null);
 
   useEffect(() => {
-    fetch(`/api/sim-products?locale=${locale}`)
+    fetch(`/api/sim-products?locale=${locale}&limit=10`)
       .then((r) => r.json())
-      .then((data) => setSimProducts((data.items ?? []).slice(0, 10)))
+      .then((data) => setSimProducts(data.items ?? []))
       .catch(() => {})
       .finally(() => setLoadingSim(false));
 
@@ -206,15 +206,15 @@ export default function HomePage() {
       })
       .catch(() => {});
 
-    fetch(`/api/products?locale=${locale}&limit=4&sort=popular`)
+    fetch(`/api/products?locale=${locale}&limit=4&sort=popular&brands=false`)
       .then((r) => r.json())
       .then((data) => setCatalogProducts(data.items ?? []))
       .catch(() => {})
       .finally(() => setLoadingProducts(false));
 
-    fetch(`/api/posts?locale=${locale}`)
+    fetch(`/api/posts?locale=${locale}&limit=3`)
       .then((r) => r.json())
-      .then((data) => setPosts((data.items ?? []).slice(0, 3)))
+      .then((data) => setPosts(data.items ?? []))
       .catch(() => {})
       .finally(() => setLoadingPosts(false));
   }, [locale]);

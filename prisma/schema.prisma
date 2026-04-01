@@ -30,6 +30,9 @@ model Post {
   updatedAt    DateTime          @updatedAt
   translations PostTranslation[]
   category     String?
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([authorId])
 }
 
 model PostTranslation {
@@ -103,6 +106,8 @@ model SimProduct {
   translations SimProductTranslation[]
   media        SimProductMedia[]
   infoSections SimProductInfo[]
+
+  @@index([status, sortOrder, createdAt(sort: Desc)])
 }
 
 model SimProductTranslation {
@@ -126,6 +131,8 @@ model SimProductMedia {
   type      String     // IMAGE, VIDEO
   url       String
   sortOrder Int        @default(0)
+
+  @@index([productId, sortOrder])
 }
 
 model SimProductInfo {
@@ -134,6 +141,8 @@ model SimProductInfo {
   product      SimProduct                @relation(fields: [productId], references: [id], onDelete: Cascade)
   sortOrder    Int                       @default(0)
   translations SimProductInfoTranslation[]
+
+  @@index([productId, sortOrder])
 }
 
 model SimProductInfoTranslation {
@@ -163,6 +172,9 @@ model ProductCategory {
   products     Product[]
   createdAt    DateTime                     @default(now())
   updatedAt    DateTime                     @updatedAt
+
+  @@index([status, sortOrder])
+  @@index([parentId])
 }
 
 model ProductCategoryTranslation {
@@ -199,6 +211,10 @@ model Product {
   variants      ProductVariant[]
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
+
+  @@index([categoryId, status, sortOrder])
+  @@index([status, sortOrder, createdAt(sort: Desc)])
+  @@index([brand])
 }
 
 model ProductTranslation {
@@ -222,6 +238,8 @@ model ProductMedia {
   type      String  @default("IMAGE")
   alt       String?
   sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
 }
 
 model ProductSpec {
@@ -231,6 +249,8 @@ model ProductSpec {
   key       String
   value     String
   sortOrder Int     @default(0)
+
+  @@index([productId])
 }
 
 model ProductVariant {
@@ -244,6 +264,8 @@ model ProductVariant {
   salePrice     Float?
   stock         Int     @default(0)
   sortOrder     Int     @default(0)
+
+  @@index([productId, sortOrder])
 }
 
 // ── Orders ───────────────────────────────────────────────
@@ -266,6 +288,8 @@ model Order {
   items         OrderItem[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
 }
 
 model OrderItem {
@@ -290,6 +314,8 @@ model OrderItem {
   originalPrice   Float?
   condition       String?
   brand           String?
+
+  @@index([orderId])
 }
 
 // ── Landing Page Sections ────────────────────────────────
@@ -305,6 +331,8 @@ model LandingSection {
   translations LandingSectionTranslation[]
   createdAt    DateTime                    @default(now())
   updatedAt    DateTime                    @updatedAt
+
+  @@index([status, sortOrder])
 }
 
 model LandingSectionTranslation {
@@ -345,6 +373,10 @@ model ChatConversation {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   closedAt       DateTime?
+
+  @@index([status, updatedAt(sort: Desc)])
+  @@index([assignedTo])
+  @@index([visitorId])
 }
 
 model ChatMessage {
@@ -359,6 +391,8 @@ model ChatMessage {
   metadata       String?          @db.Text // JSON for product data, file info
   isRead         Boolean          @default(false)
   createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
 }
 
 model ChatGreeting {

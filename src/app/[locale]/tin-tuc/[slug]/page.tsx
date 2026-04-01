@@ -35,13 +35,12 @@ export default function NewsDetailPage({ params }: NewsDetailPageProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/posts?locale=${locale}`)
-      .then((r) => r.json())
-      .then((data) => {
-        const items: Post[] = data.items ?? [];
-        const found = items.find((p) => p.slug === params.slug);
-        setPost(found ?? null);
+    fetch(`/api/posts/${encodeURIComponent(params.slug)}?locale=${locale}`)
+      .then((r) => {
+        if (!r.ok) return { item: null };
+        return r.json();
       })
+      .then((data) => setPost(data.item ?? null))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [locale, params.slug]);

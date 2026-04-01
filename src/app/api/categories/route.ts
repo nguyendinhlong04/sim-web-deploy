@@ -41,5 +41,8 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ items });
+  const headers = new Headers();
+  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+
+  return NextResponse.json({ items }, { headers });
 }
