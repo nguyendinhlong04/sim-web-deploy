@@ -9,7 +9,8 @@ export function resolveProvider(postalCode: string): FletsProvider {
   const d1 = parseInt(p.slice(0, 1), 10);
 
   if ([0, 1, 2, 3].includes(d1)) return "ntt_east";
-  if (d2 === 40 || d2 === 94 || d2 === 99) return "ntt_east";
+  // 400-409: Yamanashi (East), 940-999: Niigata/Fukushima/Miyagi/Yamagata/Akita (East)
+  if (d2 === 40 || d2 >= 94) return "ntt_east";
   return "ntt_west";
 }
 

@@ -155,7 +155,7 @@ async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
 
     if (labels.length > 0) {
       const seen = new Set<string>();
-      return labels
+      const candidates = labels
         .map((l) => normalizeText(l))
         .filter((l) => {
           if (!l || seen.has(l)) return false;
@@ -163,6 +163,7 @@ async function waitForAddressModal(page: any): Promise<AddressCandidate[]> {
           return true;
         })
         .map((l) => ({ id: l, label: l }));
+      return candidates;
     }
     await page.waitForTimeout(POLL_MS);
   }
@@ -216,7 +217,7 @@ async function clickDialogOption(
   page: any,
   label?: string,
 ): Promise<string | null> {
-  return page
+  const clicked = await page
     .evaluate((matchLabel: string | undefined) => {
       const rankDialog = (id: string): number => {
         if (id === "addressSelectModal") return 10;
@@ -271,6 +272,7 @@ async function clickDialogOption(
       return null;
     }, label)
     .catch(() => null);
+  return clicked;
 }
 
 async function clickDialogOptionWithWait(

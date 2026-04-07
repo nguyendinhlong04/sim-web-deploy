@@ -102,6 +102,13 @@ const goBackSchema = z.object({
 
 const stepSchema = z.union([searchByPostalSchema, selectAddressSchema, goBackSchema]);
 
+function matchesExpectedState(
+  current: AreaCheckSession["state"],
+  expected: AreaCheckSession["state"] | AreaCheckSession["state"][],
+): boolean {
+  return Array.isArray(expected) ? expected.includes(current) : current === expected;
+}
+
 function buildFallback(
   message: string,
   prefill?: {
@@ -301,6 +308,24 @@ export async function POST(req: NextRequest) {
     );
     sessionIdForUnlock = session.id;
 
+    const expectedState = expectedStateForAction(payload.action);
+    if (!matchesExpectedState(session.state, expectedState)) {
+      // Idempotent behavior: if result is already ready, return it instead of 500.
+      if (session.state === "RESULT_READY" && session.result) {
+        return NextResponse.json({
+          state: "RESULT_READY",
+          result: session.result,
+          resolvedAddress: undefined,
+          capturedAt: new Date().toISOString(),
+        });
+      }
+      throw new AreaCheckError(
+        "CONCURRENT_STEP_RUNNING",
+        `Invalid state for ${payload.action}: ${session.state}`,
+        { retryable: true },
+      );
+    }
+
     if (!acquireSessionLock(session.id)) {
       throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
         retryable: true,
@@ -345,6 +370,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (output.result) {
+      console.info("[area-check.step] resolve returned RESULT_READY", {
+        sessionId: session.id,
+        selectedPath,
+        resolvedAddress: output.resolvedAddress || null,
+        detailsCount: output.result.details?.length ?? 0,
+      });
       transitionAreaCheckSession(session.id, "RESULT_READY");
       patchAreaCheckSession(session.id, {
         selectedCandidateId: selectedPath,
@@ -362,6 +393,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (output.nextCandidates && output.nextCandidates.length > 0) {
+      console.info("[area-check.step] resolve returned ADDRESS_CANDIDATES_READY", {
+        sessionId: session.id,
+        selectedPath,
+        nextCandidates: output.nextCandidates.length,
+        resolvedAddress: output.resolvedAddress || null,
+      });
       transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
       patchAreaCheckSession(session.id, {
         selectedCandidateId: selectedPath,
@@ -380,6 +417,15 @@ export async function POST(req: NextRequest) {
 
     throw new AreaCheckError("UPSTREAM_CHANGED", "No result and no next candidates");
   } catch (error) {
+    if (
+      !(error instanceof AreaCheckError) &&
+      error instanceof Error &&
+      error.message.includes("INVALID_STATE_TRANSITION")
+    ) {
+      error = new AreaCheckError("CONCURRENT_STEP_RUNNING", error.message, {
+        retryable: true,
+      });
+    }
     if (error instanceof AreaCheckError && sessionIdForUnlock) {
       patchAreaCheckSession(sessionIdForUnlock, { lastErrorCode: error.code });
     }

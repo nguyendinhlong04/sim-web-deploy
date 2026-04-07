@@ -46,7 +46,7 @@ async function extractCandidates(page: any): Promise<AddressCandidate[]> {
     .catch(() => [] as string[]);
 
   const seen = new Set<string>();
-  return labels
+  const candidates = labels
     .map((l) => normalizeText(l))
     .filter((l) => {
       if (!l || seen.has(l)) return false;
@@ -54,12 +54,17 @@ async function extractCandidates(page: any): Promise<AddressCandidate[]> {
       return true;
     })
     .map((l) => ({ id: l, label: l }));
+  return candidates;
 }
 
 async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
   const labels: string[] = await page
     .evaluate(() => {
-      const skip = new Set(["再検索", "戻る", "次へ", "閉じる", "絞り込み", ""]);
+      const skip = new Set([
+        "再検索", "戻る", "次へ", "閉じる", "絞り込み", "",
+        "プライバシーポリシー", "サイトマップ", "お問い合わせ",
+        "ログイン", "新規登録", "トップ", "ヘルプ",
+      ]);
       return Array.from(document.querySelectorAll("button"))
         .map((b) => (b.textContent || "").trim())
         .filter((t) => !skip.has(t) && t.length >= 1 && t.length <= 120 && !t.includes("該当"));
@@ -67,7 +72,7 @@ async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
     .catch(() => [] as string[]);
 
   const seen = new Set<string>();
-  return labels
+  const candidates = labels
     .map((l) => normalizeText(l))
     .filter((l) => {
       if (!l || seen.has(l)) return false;
@@ -75,6 +80,7 @@ async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
       return true;
     })
     .map((l) => ({ id: l, label: l }));
+  return candidates;
 }
 
 function parseFletsResult(raw: string, sourceUrl: string): AreaCheckResult | null {
@@ -136,7 +142,6 @@ async function waitForCandidates(page: any): Promise<AddressCandidate[]> {
 async function clickButton(page: any, label: string): Promise<boolean> {
   const normalizedLabel = label.replace(/\s+/g, " ").trim();
 
-  // Try exact match first
   const exactMatch = await page
     .evaluate((text: string) => {
       for (const btn of document.querySelectorAll("button")) {
@@ -150,7 +155,6 @@ async function clickButton(page: any, label: string): Promise<boolean> {
     .catch(() => false);
   if (exactMatch) return true;
 
-  // Try partial/includes match
   const partialMatch = await page
     .evaluate((text: string) => {
       for (const btn of document.querySelectorAll("button")) {
@@ -165,7 +169,6 @@ async function clickButton(page: any, label: string): Promise<boolean> {
     .catch(() => false);
   if (partialMatch) return true;
 
-  // Try Playwright's getByText as last resort
   try {
     const locator = page.getByRole("button", { name: normalizedLabel });
     if ((await locator.count()) > 0) {
@@ -175,6 +178,13 @@ async function clickButton(page: any, label: string): Promise<boolean> {
   } catch { /* ignore */ }
 
   return false;
+}
+
+function isLikelyEastResultScreen(url: string, raw: string): boolean {
+  if (url.includes("ProvideResult")) return true;
+  const norm = normalizeText(raw);
+  // Prevent false positives on intermediate selection screens.
+  return /提供エリア判定結果|サービス提供判定/.test(norm) && /フレッツ光|1ギガ|10ギガ/.test(norm);
 }
 
 async function clickFirstNumButton(page: any): Promise<boolean> {
@@ -311,10 +321,9 @@ export async function resolveEast(
   }
   await page.waitForTimeout(2000);
 
-  for (let step = 0; step < 12; step++) {
+  for (let step = 0; step < 20; step++) {
     const url: string = page.url();
     console.info("[ntt-east] step", step, url.split("/").pop());
-
     if (url.includes("ProvideResult")) {
       const raw = await bodyText(page);
       const result = parseFletsResult(raw, FLETS_EAST_URL);
@@ -329,18 +338,16 @@ export async function resolveEast(
     }
 
     if (url.includes("InputAddressNum")) {
-      if (consumedPath < pathParts.length) {
-        const manualValue = pathParts[consumedPath].replace(/[^\d０-９\-－]/g, "");
-        const numField = page.locator("#id_banchi1to3manualAddressNum1");
-        if (manualValue && (await numField.count()) > 0) {
-          await numField.fill(manualValue);
-        }
-      }
+      // Always enter a dummy value ("1") to trigger the SelectAddressNum flow
+      // where the user can pick the correct number from the full list.
+      // Entering the actual number directly can skip the sub-number selection
+      // (e.g. entering "8" skips the choice between 8-1, 8-2, 8-6, etc.).
       const numField = page.locator("#id_banchi1to3manualAddressNum1");
-      if ((await numField.count()) > 0 && !(await numField.inputValue()).trim()) {
+      if ((await numField.count()) > 0) {
         await numField.fill("1");
       }
-      await page.locator("#id_buildType_1").click().catch(() => {});
+      // buildType_2 = 集合住宅 (apartment), buildType_1 = 戸建て (detached house)
+      await page.locator("#id_buildType_2").click().catch(() => {});
       await page.waitForTimeout(300);
       await page.getByRole("button", { name: "次へ" }).first().click();
       await page.waitForTimeout(2000);
@@ -362,6 +369,8 @@ export async function resolveEast(
       url.includes("SelectBuildFloor")
     ) {
       const stepCandidates = await extractStepCandidates(page);
+      console.info("[ntt-east] step candidates at", url.split("/").pop(), ":", stepCandidates.length,
+        stepCandidates.slice(0, 8).map((c) => c.label));
       if (stepCandidates.length > 0) {
         if (consumedPath < pathParts.length) {
           const target = pathParts[consumedPath];
@@ -371,12 +380,13 @@ export async function resolveEast(
             continue;
           }
         }
-        return {
-          nextCandidates: stepCandidates,
-          resolvedAddress: extractResolvedAddr(await bodyText(page)),
-          rawTextSnippet: normalizeText(await bodyText(page)).slice(0, 4000),
-          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-        };
+        // Auto-click the first candidate to keep progressing toward the result.
+        const first = stepCandidates[0];
+        console.info("[ntt-east] auto-click first candidate:", first.label);
+        if (await clickButton(page, first.label)) {
+          await page.waitForTimeout(1200);
+          continue;
+        }
       }
 
       const clickedLink = await clickKochiraLink(page);
@@ -389,27 +399,12 @@ export async function resolveEast(
         await page.waitForTimeout(2000);
         continue;
       }
-      const clickedAny = await page
-        .evaluate(() => {
-          const skip = new Set(["戻る", "絞り込み", ""]);
-          for (const b of document.querySelectorAll("button")) {
-            const t = (b.textContent || "").trim();
-            if (!skip.has(t) && t.length > 1 && !/該当/.test(t)) {
-              b.click();
-              return true;
-            }
-          }
-          return false;
-        })
-        .catch(() => false);
-      if (clickedAny) {
-        await page.waitForTimeout(2000);
-        continue;
-      }
     }
 
     const raw = await bodyText(page);
-    const result = parseFletsResult(raw, FLETS_EAST_URL);
+    const result = isLikelyEastResultScreen(url, raw)
+      ? parseFletsResult(raw, FLETS_EAST_URL)
+      : null;
     if (result) {
       return {
         result,
@@ -423,7 +418,9 @@ export async function resolveEast(
   }
 
   const raw = await bodyText(page);
-  const result = parseFletsResult(raw, FLETS_EAST_URL);
+  const result = isLikelyEastResultScreen(page.url(), raw)
+    ? parseFletsResult(raw, FLETS_EAST_URL)
+    : null;
   const snippet = normalizeText(raw).slice(0, 4000);
   const html = (await page.content().catch(() => "")).slice(0, 12000);
 
