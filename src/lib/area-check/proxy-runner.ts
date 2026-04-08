@@ -1,9 +1,9 @@
 import type { Browser } from "playwright-core";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
-import { resolveProvider, getUpstreamUrl } from "@/lib/area-check/postal-router";
-import { searchEast, resolveEast } from "@/lib/area-check/ntt-east-runner";
-import { searchWest, resolveWest } from "@/lib/area-check/ntt-west-runner";
+import { resolveProvider, getUpstreamUrl, type FletsProvider } from "@/lib/area-check/postal-router";
+import { searchEast, stepEast } from "@/lib/area-check/ntt-east-runner";
+import { searchWest, stepWest } from "@/lib/area-check/ntt-west-runner";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
@@ -94,36 +94,77 @@ async function getSharedBrowser(): Promise<Browser> {
   return sharedBrowserPromise;
 }
 
-async function runWithBrowser<T>(fn: (page: any) => Promise<T>): Promise<T> {
-  let browser;
-  try {
-    browser = await getSharedBrowser();
-  } catch (err) {
-    console.error("[area-check] browser launch error:", (err as any)?.message ?? err);
-    throw err;
+// --------------- Live page pool ---------------
+
+type LivePage = {
+  page: any;
+  context: any;
+  provider: FletsProvider;
+  lastUsed: number;
+};
+
+const livePages = new Map<string, LivePage>();
+const PAGE_TTL_MS = 5 * 60 * 1000;
+
+function cleanExpiredPages() {
+  const now = Date.now();
+  for (const [id, lp] of livePages) {
+    if (now - lp.lastUsed > PAGE_TTL_MS) {
+      lp.page.close().catch(() => {});
+      if (!IS_VERCEL) lp.context.close().catch(() => {});
+      livePages.delete(id);
+    }
+  }
+}
+
+async function createLivePage(sessionId: string, provider: FletsProvider): Promise<LivePage> {
+  cleanExpiredPages();
+
+  // Close existing page for this session if any
+  const old = livePages.get(sessionId);
+  if (old) {
+    old.page.close().catch(() => {});
+    if (!IS_VERCEL) old.context.close().catch(() => {});
+    livePages.delete(sessionId);
   }
 
+  const browser = await getSharedBrowser();
   let context;
   try {
     context = await browser.newContext();
   } catch (err) {
-    console.error("[area-check] newContext failed, resetting browser:", (err as any)?.message);
     sharedBrowserPromise = null;
     throw new AreaCheckError("INTERNAL_ERROR", `Browser context failed: ${(err as any)?.message}`);
   }
-
   const page = await setupPage(context);
-  try {
-    return await fn(page);
-  } finally {
-    // On Vercel with --single-process, context.close() can kill the browser.
-    // Close just the page; the context will be GC'd when the function ends.
-    await page.close().catch(() => {});
-    if (!IS_VERCEL) {
-      await context.close().catch(() => {});
-    }
+  const lp: LivePage = { page, context, provider, lastUsed: Date.now() };
+  livePages.set(sessionId, lp);
+  return lp;
+}
+
+function getLivePage(sessionId: string): LivePage | null {
+  const lp = livePages.get(sessionId);
+  if (!lp) return null;
+  if (Date.now() - lp.lastUsed > PAGE_TTL_MS) {
+    lp.page.close().catch(() => {});
+    if (!IS_VERCEL) lp.context.close().catch(() => {});
+    livePages.delete(sessionId);
+    return null;
+  }
+  lp.lastUsed = Date.now();
+  return lp;
+}
+
+export function disposeLiveRunnerSession(sessionId: string) {
+  const lp = livePages.get(sessionId);
+  if (lp) {
+    livePages.delete(sessionId);
+    lp.page.close().catch(() => {});
+    if (!IS_VERCEL) lp.context.close().catch(() => {});
   }
 }
+
+// --------------- Throttle for West ---------------
 
 async function runWestThrottled<T>(task: () => Promise<T>): Promise<T> {
   const next = westQueue
@@ -146,95 +187,56 @@ async function runWestThrottled<T>(task: () => Promise<T>): Promise<T> {
   return next;
 }
 
-// --------------- public API (same signatures as before) ---------------
+// --------------- Public API ---------------
 
 export async function searchAddressCandidates(
+  sessionId: string,
   _service: AreaCheckService,
-  housingType: AreaCheckHousingType,
+  _housingType: AreaCheckHousingType,
   postalCode: string,
 ): Promise<SearchByPostalOutput> {
   const postal = normalizePostalCode(postalCode);
   const provider = resolveProvider(postal);
 
+  const lp = await createLivePage(sessionId, provider);
   try {
     if (provider === "ntt_west") {
-      return await runWestThrottled(() =>
-        runWithBrowser((page) => searchWest(page, postal)),
-      );
+      return await runWestThrottled(() => searchWest(lp.page, postal));
     }
-    return await runWithBrowser((page) => searchEast(page, postal));
+    return await searchEast(lp.page, postal);
   } catch (error) {
+    disposeLiveRunnerSession(sessionId);
     if (error instanceof AreaCheckError) throw error;
     const msg = (error as any)?.message ?? String(error);
     console.error("[area-check] search failed:", provider, msg);
-    throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, {
-      retryable: true,
-    });
+    throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
   }
 }
 
 export async function resolveAddressResult(
+  sessionId: string,
   _service: AreaCheckService,
-  housingType: AreaCheckHousingType,
-  postalCode: string,
-  candidatePath: string,
+  _housingType: AreaCheckHousingType,
+  _postalCode: string,
+  candidateId: string,
 ): Promise<ResolveByCandidateOutput> {
-  const postal = normalizePostalCode(postalCode);
-  const provider = resolveProvider(postal);
-
-  try {
-    if (provider === "ntt_west") {
-      let lastErr: unknown;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          return await runWestThrottled(() =>
-            runWithBrowser((page) =>
-              resolveWest(page, postal, candidatePath, housingType),
-            ),
-          );
-        } catch (error) {
-          lastErr = error;
-          const retryable = error instanceof AreaCheckError && error.retryable;
-          if (!retryable || attempt === 1) throw error;
-          // Give upstream anti-abuse state time to recover.
-          await new Promise((r) => setTimeout(r, 5000 + attempt * 5000));
-        }
-      }
-      throw lastErr;
-    }
-    return await runWithBrowser((page) =>
-      resolveEast(page, postal, candidatePath, housingType),
-    );
-  } catch (error) {
-    if (error instanceof AreaCheckError) throw error;
-    const msg = (error as any)?.message ?? String(error);
-    console.error("[area-check] resolve failed:", provider, msg);
-    throw new AreaCheckError("UPSTREAM_ERROR", `Resolve failed: ${msg}`, {
+  const lp = getLivePage(sessionId);
+  if (!lp) {
+    throw new AreaCheckError("SESSION_EXPIRED", "Browser page expired, please search again", {
       retryable: true,
     });
   }
-}
 
-export async function searchAddressCandidatesLive(
-  _sessionId: string,
-  service: AreaCheckService,
-  housingType: AreaCheckHousingType,
-  postalCode: string,
-): Promise<SearchByPostalOutput> {
-  return searchAddressCandidates(service, housingType, postalCode);
+  try {
+    if (lp.provider === "ntt_east") {
+      return await stepEast(lp.page, candidateId);
+    }
+    return await runWestThrottled(() => stepWest(lp.page, candidateId));
+  } catch (error) {
+    disposeLiveRunnerSession(sessionId);
+    if (error instanceof AreaCheckError) throw error;
+    const msg = (error as any)?.message ?? String(error);
+    console.error("[area-check] step failed:", lp.provider, msg);
+    throw new AreaCheckError("UPSTREAM_ERROR", `Step failed: ${msg}`, { retryable: true });
+  }
 }
-
-export async function resolveAddressResultLive(
-  _sessionId: string,
-  candidateId: string,
-): Promise<ResolveByCandidateOutput> {
-  void candidateId;
-  throw new AreaCheckError("UPSTREAM_CHANGED", "Live runner not supported", {
-    retryable: true,
-  });
-}
-
-export async function disposeLiveRunnerSession(_sessionId: string) {
-  /* no-op – FLETS runners are stateless */
-}
-

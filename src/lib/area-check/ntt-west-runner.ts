@@ -578,11 +578,9 @@ export async function searchWest(
   };
 }
 
-export async function resolveWest(
+export async function stepWest(
   page: any,
-  postalCode: string,
-  candidatePath: string,
-  _housingType: AreaCheckHousingType,
+  candidateId: string,
 ): Promise<{
   result?: AreaCheckResult;
   nextCandidates?: AddressCandidate[];
@@ -590,27 +588,29 @@ export async function resolveWest(
   rawHtmlSnippet: string;
   resolvedAddress?: string;
 }> {
-  console.info("[ntt-west] resolveWest:", postalCode, candidatePath);
-  await gotoAndSearch(page, postalCode);
-  await waitForAddressModal(page);
+  console.info("[ntt-west] stepWest:", candidateId);
 
-  const pathParts = candidatePath
-    .split("|")
-    .map((p) => normalizeText(p))
-    .filter(Boolean);
-  for (const label of pathParts) {
-    const clicked = await clickDialogOptionWithWait(page, label);
-    if (!clicked) {
-      throw new AreaCheckError(
-        "UPSTREAM_CHANGED",
-        `Could not click address step: ${label}`,
-        { retryable: true },
-      );
-    }
-    await page.waitForTimeout(700);
+  const clicked = await clickDialogOptionWithWait(page, candidateId);
+  if (!clicked) {
+    throw new AreaCheckError("UPSTREAM_CHANGED", `Could not click: ${candidateId}`, { retryable: true });
   }
+  await page.waitForTimeout(700);
 
   for (let i = 0; i < MAX_POLLS; i++) {
+    const url: string = page.url();
+    if (url.includes("/area/result")) {
+      const body = await bodyText(page);
+      const result = parseWestResult(body);
+      if (result) {
+        return {
+          result,
+          resolvedAddress: extractResolvedAddr(body),
+          rawTextSnippet: normalizeText(body).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+        };
+      }
+    }
+
     const body = await bodyText(page);
     if (!isCommError(body)) {
       const result = parseWestResult(body);
@@ -633,6 +633,12 @@ export async function resolveWest(
 
     const nextCandidates = await currentDialogCandidates(page);
     if (nextCandidates.length > 0) {
+      if (nextCandidates.length === 1) {
+        console.info("[ntt-west] single option, auto-click:", nextCandidates[0].label);
+        await clickDialogOption(page, nextCandidates[0].label);
+        await page.waitForTimeout(700);
+        continue;
+      }
       return {
         nextCandidates,
         resolvedAddress: extractResolvedAddr(body),

@@ -3,7 +3,6 @@ import { normalizePostalCode, normalizeText } from "./normalizers";
 import { FLETS_EAST_URL } from "./postal-router";
 import type {
   AddressCandidate,
-  AreaCheckHousingType,
   AreaCheckResult,
   ServiceResult,
 } from "./types";
@@ -15,18 +14,6 @@ const MAX_POLLS = IS_VERCEL ? 25 : 20;
 
 async function bodyText(page: any): Promise<string> {
   return page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
-}
-
-async function fillPostalAndSearch(page: any, postalCode: string) {
-  const p = normalizePostalCode(postalCode);
-  await page.goto(FLETS_EAST_URL, {
-    waitUntil: "domcontentloaded",
-    timeout: PAGE_TIMEOUT,
-  });
-  await page.locator("#id_address_search_zip1").fill(p.slice(0, 3));
-  await page.locator("#id_address_search_zip2").fill(p.slice(3, 7));
-  await page.getByRole("button", { name: "再検索" }).click();
-  await page.waitForTimeout(1500);
 }
 
 async function extractCandidates(page: any): Promise<AddressCandidate[]> {
@@ -46,7 +33,7 @@ async function extractCandidates(page: any): Promise<AddressCandidate[]> {
     .catch(() => [] as string[]);
 
   const seen = new Set<string>();
-  const candidates = labels
+  return labels
     .map((l) => normalizeText(l))
     .filter((l) => {
       if (!l || seen.has(l)) return false;
@@ -54,7 +41,6 @@ async function extractCandidates(page: any): Promise<AddressCandidate[]> {
       return true;
     })
     .map((l) => ({ id: l, label: l }));
-  return candidates;
 }
 
 async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
@@ -72,7 +58,7 @@ async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
     .catch(() => [] as string[]);
 
   const seen = new Set<string>();
-  const candidates = labels
+  return labels
     .map((l) => normalizeText(l))
     .filter((l) => {
       if (!l || seen.has(l)) return false;
@@ -80,7 +66,6 @@ async function extractStepCandidates(page: any): Promise<AddressCandidate[]> {
       return true;
     })
     .map((l) => ({ id: l, label: l }));
-  return candidates;
 }
 
 function parseFletsResult(raw: string, sourceUrl: string): AreaCheckResult | null {
@@ -180,39 +165,98 @@ async function clickButton(page: any, label: string): Promise<boolean> {
   return false;
 }
 
-function isLikelyEastResultScreen(url: string, raw: string): boolean {
-  if (url.includes("ProvideResult")) return true;
-  const norm = normalizeText(raw);
-  // Prevent false positives on intermediate selection screens.
-  return /提供エリア判定結果|サービス提供判定/.test(norm) && /フレッツ光|1ギガ|10ギガ/.test(norm);
+type StepOutput = {
+  result?: AreaCheckResult;
+  nextCandidates?: AddressCandidate[];
+  rawTextSnippet: string;
+  rawHtmlSnippet: string;
+  resolvedAddress?: string;
+};
+
+async function makeSnapshot(page: any): Promise<{ rawTextSnippet: string; rawHtmlSnippet: string; resolvedAddress: string }> {
+  const raw = await bodyText(page);
+  return {
+    rawTextSnippet: normalizeText(raw).slice(0, 4000),
+    rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+    resolvedAddress: extractResolvedAddr(raw),
+  };
 }
 
-async function clickFirstNumButton(page: any): Promise<boolean> {
-  return page
-    .evaluate(() => {
-      const skip = new Set(["戻る", "絞り込み", "次へ", "閉じる", ""]);
-      for (const b of document.querySelectorAll("button")) {
-        const t = (b.textContent || "").trim();
-        if (!skip.has(t) && t.length <= 10 && /^[0-9０-９]+/.test(t)) {
-          b.click();
-          return true;
-        }
-      }
-      return false;
-    })
-    .catch(() => false);
-}
-
-async function clickKochiraLink(page: any): Promise<boolean> {
-  const link = page.locator("a").filter({ hasText: "こちら" }).last();
-  if ((await link.count()) > 0) {
-    await link.click().catch(() => {});
-    return true;
+async function handleInputAddressNum(page: any) {
+  const numField = page.locator("#id_banchi1to3manualAddressNum1");
+  if ((await numField.count()) > 0) {
+    await numField.fill("1");
   }
-  return false;
+  // buildType_2 = 集合住宅 (apartment)
+  await page.locator("#id_buildType_2").click().catch(() => {});
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "次へ" }).first().click();
+  await page.waitForTimeout(2000);
+
+  const modalVisible = await page
+    .getByText("該当する番地・号が見つかりませんでした")
+    .isVisible()
+    .catch(() => false);
+  if (modalVisible) {
+    await page.getByRole("button", { name: "次へ" }).last().click();
+    await page.waitForTimeout(2000);
+  }
 }
 
-// --------------- public API ---------------
+async function processUntilUserChoice(page: any): Promise<StepOutput> {
+  for (let i = 0; i < 10; i++) {
+    const url: string = page.url();
+    console.info("[ntt-east] sub-step", i, url.split("/").pop());
+
+    if (url.includes("ProvideResult")) {
+      const raw = await bodyText(page);
+      const result = parseFletsResult(raw, FLETS_EAST_URL);
+      if (result) {
+        return { result, ...(await makeSnapshot(page)) };
+      }
+    }
+
+    if (url.includes("InputAddressNum")) {
+      await handleInputAddressNum(page);
+      continue;
+    }
+
+    if (
+      url.includes("SelectAddressNum") ||
+      url.includes("SelectBuild") ||
+      url.includes("SelectBuildFloor")
+    ) {
+      const candidates = await extractStepCandidates(page);
+      console.info("[ntt-east] candidates at", url.split("/").pop(), ":", candidates.length,
+        candidates.slice(0, 6).map((c) => c.label));
+
+      if (candidates.length === 1) {
+        console.info("[ntt-east] single option, auto-click:", candidates[0].label);
+        await clickButton(page, candidates[0].label);
+        await page.waitForTimeout(1200);
+        continue;
+      }
+      if (candidates.length > 0) {
+        return { nextCandidates: candidates, ...(await makeSnapshot(page)) };
+      }
+    }
+
+    await page.waitForTimeout(1000);
+  }
+
+  return {
+    result: {
+      status: "UNKNOWN",
+      title: "エリア判定結果を確認できませんでした",
+      details: ["一時的に自動判定できません。公式ページでご確認ください。"],
+      serviceResults: [],
+      sourceUrl: FLETS_EAST_URL,
+    },
+    ...(await makeSnapshot(page)),
+  };
+}
+
+// --------------- Public API ---------------
 
 export async function searchEast(
   page: any,
@@ -224,8 +268,14 @@ export async function searchEast(
   immediateResult?: AreaCheckResult;
   resolvedAddress?: string;
 }> {
-  console.info("[ntt-east] searchEast:", postalCode);
-  await fillPostalAndSearch(page, postalCode);
+  const p = normalizePostalCode(postalCode);
+  console.info("[ntt-east] searchEast:", p);
+  await page.goto(FLETS_EAST_URL, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT });
+  await page.locator("#id_address_search_zip1").fill(p.slice(0, 3));
+  await page.locator("#id_address_search_zip2").fill(p.slice(3, 7));
+  await page.getByRole("button", { name: "再検索" }).click();
+  await page.waitForTimeout(1500);
+
   const candidates = await waitForCandidates(page);
   console.info("[ntt-east] candidates:", candidates.length);
 
@@ -236,13 +286,7 @@ export async function searchEast(
   if (candidates.length === 0) {
     const immediateResult = parseFletsResult(raw, FLETS_EAST_URL) ?? undefined;
     if (immediateResult) {
-      return {
-        candidates: [],
-        rawTextSnippet,
-        rawHtmlSnippet,
-        immediateResult,
-        resolvedAddress: extractResolvedAddr(raw),
-      };
+      return { candidates: [], rawTextSnippet, rawHtmlSnippet, immediateResult, resolvedAddress: extractResolvedAddr(raw) };
     }
     throw new AreaCheckError("NO_ADDRESS_FOUND", "No address candidates found");
   }
@@ -250,203 +294,16 @@ export async function searchEast(
   return { candidates, rawTextSnippet, rawHtmlSnippet };
 }
 
-export async function resolveEast(
+export async function stepEast(
   page: any,
-  postalCode: string,
-  candidatePath: string,
-  _housingType: AreaCheckHousingType,
-): Promise<{
-  result?: AreaCheckResult;
-  nextCandidates?: AddressCandidate[];
-  rawTextSnippet: string;
-  rawHtmlSnippet: string;
-  resolvedAddress?: string;
-}> {
-  console.info("[ntt-east] resolveEast:", postalCode, candidatePath);
-  await fillPostalAndSearch(page, postalCode);
-  const foundCandidates = await waitForCandidates(page);
-  console.info("[ntt-east] resolve found candidates:", foundCandidates.length);
+  candidateId: string,
+): Promise<StepOutput> {
+  console.info("[ntt-east] stepEast:", candidateId);
 
-  const pathParts = candidatePath
-    .split("|")
-    .map((p) => normalizeText(p))
-    .filter(Boolean);
-  const addressLabel = pathParts[0];
-  let consumedPath = 1;
-
-  // Wait a bit longer for Vercel's slower rendering
-  await page.waitForTimeout(1000);
-
-  if (!(await clickButton(page, addressLabel))) {
-    const availableButtons: string[] = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll("button"))
-        .map(b => (b.textContent || "").replace(/\s+/g, " ").trim())
-        .filter(t => t.length >= 3 && t.length <= 120)
-        .slice(0, 15);
-    }).catch(() => [] as string[]);
-    console.warn("[ntt-east] clickButton failed for:", addressLabel, "available:", JSON.stringify(availableButtons));
-
-    if (foundCandidates.length > 0) {
-      const firstLabel = foundCandidates[0].label;
-      console.info("[ntt-east] falling back to first candidate:", firstLabel);
-      if (!(await clickButton(page, firstLabel))) {
-        // Last resort: try clicking any non-skip button
-        const clickedAny = await page.evaluate(() => {
-          const skip = new Set(["再検索", "戻る", "次へ", "閉じる", "絞り込み", ""]);
-          for (const b of document.querySelectorAll("button")) {
-            const t = (b.textContent || "").replace(/\s+/g, " ").trim();
-            if (!skip.has(t) && t.length >= 3 && /[都道府県市区町村]/.test(t)) {
-              b.click();
-              return true;
-            }
-          }
-          return false;
-        }).catch(() => false);
-
-        if (!clickedAny) {
-          throw new AreaCheckError(
-            "UPSTREAM_CHANGED",
-            `Could not click address: ${addressLabel}`,
-            { retryable: true },
-          );
-        }
-      }
-    } else {
-      throw new AreaCheckError(
-        "UPSTREAM_CHANGED",
-        `Could not click address: ${addressLabel}`,
-        { retryable: true },
-      );
-    }
+  if (!(await clickButton(page, candidateId))) {
+    throw new AreaCheckError("UPSTREAM_CHANGED", `Could not click: ${candidateId}`, { retryable: true });
   }
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1500);
 
-  for (let step = 0; step < 20; step++) {
-    const url: string = page.url();
-    console.info("[ntt-east] step", step, url.split("/").pop());
-    if (url.includes("ProvideResult")) {
-      const raw = await bodyText(page);
-      const result = parseFletsResult(raw, FLETS_EAST_URL);
-      if (result) {
-        return {
-          result,
-          resolvedAddress: extractResolvedAddr(raw),
-          rawTextSnippet: normalizeText(raw).slice(0, 4000),
-          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-        };
-      }
-    }
-
-    if (url.includes("InputAddressNum")) {
-      // Always enter a dummy value ("1") to trigger the SelectAddressNum flow
-      // where the user can pick the correct number from the full list.
-      // Entering the actual number directly can skip the sub-number selection
-      // (e.g. entering "8" skips the choice between 8-1, 8-2, 8-6, etc.).
-      const numField = page.locator("#id_banchi1to3manualAddressNum1");
-      if ((await numField.count()) > 0) {
-        await numField.fill("1");
-      }
-      // buildType_2 = 集合住宅 (apartment), buildType_1 = 戸建て (detached house)
-      await page.locator("#id_buildType_2").click().catch(() => {});
-      await page.waitForTimeout(300);
-      await page.getByRole("button", { name: "次へ" }).first().click();
-      await page.waitForTimeout(2000);
-
-      const modalVisible = await page
-        .getByText("該当する番地・号が見つかりませんでした")
-        .isVisible()
-        .catch(() => false);
-      if (modalVisible) {
-        await page.getByRole("button", { name: "次へ" }).last().click();
-        await page.waitForTimeout(2000);
-      }
-      continue;
-    }
-
-    if (
-      url.includes("SelectAddressNum") ||
-      url.includes("SelectBuild") ||
-      url.includes("SelectBuildFloor")
-    ) {
-      const stepCandidates = await extractStepCandidates(page);
-      console.info("[ntt-east] step candidates at", url.split("/").pop(), ":", stepCandidates.length,
-        stepCandidates.slice(0, 8).map((c) => c.label));
-      if (stepCandidates.length > 0) {
-        // Single option: auto-click without consuming a path part.
-        if (stepCandidates.length === 1) {
-          console.info("[ntt-east] single option, auto-click:", stepCandidates[0].label);
-          if (await clickButton(page, stepCandidates[0].label)) {
-            await page.waitForTimeout(1200);
-            continue;
-          }
-        }
-        // Multiple options: try to click the next path part if available.
-        if (consumedPath < pathParts.length) {
-          const target = pathParts[consumedPath];
-          if (await clickButton(page, target)) {
-            consumedPath += 1;
-            await page.waitForTimeout(1200);
-            continue;
-          }
-        }
-        // Multiple options and no path match: return candidates for user to choose.
-        return {
-          nextCandidates: stepCandidates,
-          resolvedAddress: extractResolvedAddr(await bodyText(page)),
-          rawTextSnippet: normalizeText(await bodyText(page)).slice(0, 4000),
-          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-        };
-      }
-
-      const clickedLink = await clickKochiraLink(page);
-      if (clickedLink) {
-        await page.waitForTimeout(2000);
-        continue;
-      }
-      const clickedNum = await clickFirstNumButton(page);
-      if (clickedNum) {
-        await page.waitForTimeout(2000);
-        continue;
-      }
-    }
-
-    const raw = await bodyText(page);
-    const result = isLikelyEastResultScreen(url, raw)
-      ? parseFletsResult(raw, FLETS_EAST_URL)
-      : null;
-    if (result) {
-      return {
-        result,
-        resolvedAddress: extractResolvedAddr(raw),
-        rawTextSnippet: normalizeText(raw).slice(0, 4000),
-        rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
-      };
-    }
-
-    await page.waitForTimeout(1000);
-  }
-
-  const raw = await bodyText(page);
-  const result = isLikelyEastResultScreen(page.url(), raw)
-    ? parseFletsResult(raw, FLETS_EAST_URL)
-    : null;
-  const snippet = normalizeText(raw).slice(0, 4000);
-  const html = (await page.content().catch(() => "")).slice(0, 12000);
-
-  if (result) {
-    return { result, resolvedAddress: extractResolvedAddr(raw), rawTextSnippet: snippet, rawHtmlSnippet: html };
-  }
-
-  return {
-    result: {
-      status: "UNKNOWN",
-      title: "エリア判定結果を確認できませんでした",
-      details: ["一時的に自動判定できません。公式ページでご確認ください。"],
-      serviceResults: [],
-      sourceUrl: FLETS_EAST_URL,
-    },
-    resolvedAddress: extractResolvedAddr(raw),
-    rawTextSnippet: snippet,
-    rawHtmlSnippet: html,
-  };
+  return processUntilUserChoice(page);
 }

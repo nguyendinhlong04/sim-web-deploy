@@ -11,7 +11,7 @@ import {
   transitionAreaCheckSession,
 } from "@/lib/area-check/session-store";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
-import { resolveProvider } from "@/lib/area-check/postal-router";
+import { disposeLiveRunnerSession } from "@/lib/area-check/proxy-runner";
 import {
   resolveAddressResult,
   searchAddressCandidates,
@@ -19,7 +19,6 @@ import {
 } from "@/lib/area-check/proxy-runner";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import { ensureFeatureEnabled, errorResponse } from "@/lib/area-check/response";
-import { getCache, setCache } from "@/lib/area-check/cache";
 import { isRateLimited } from "@/lib/area-check/rate-limit";
 import {
   AreaCheckFallback,
@@ -232,26 +231,16 @@ export async function POST(req: NextRequest) {
       });
 
       let result: Awaited<ReturnType<typeof searchAddressCandidates>>;
-      const provider = resolveProvider(normalizedPostalCode);
-      const shouldCacheSearch = provider !== "ntt_west";
-      const cacheKey = `search:${session.service}:${session.housingType}:${normalizedPostalCode}`;
-      const cached = shouldCacheSearch ? getCache<typeof result>(cacheKey) : null;
-      if (cached !== null) {
-        result = cached;
-      } else {
-        result = await runWithSafeTimeout(
-          searchAddressCandidates(
-            session.service,
-            session.housingType,
-            normalizedPostalCode,
-          ),
-          remainingMs(startedAt),
-          "Search timed out",
-        );
-        if (shouldCacheSearch) {
-          setCache(cacheKey, result);
-        }
-      }
+      result = await runWithSafeTimeout(
+        searchAddressCandidates(
+          session.id,
+          session.service,
+          session.housingType,
+          normalizedPostalCode,
+        ),
+        remainingMs(startedAt),
+        "Search timed out",
+      );
 
       patchAreaCheckSession(session.id, {
         lastRawTextSnippet: result.rawTextSnippet,
@@ -347,27 +336,17 @@ export async function POST(req: NextRequest) {
         : payload.candidateId;
 
     let output: Awaited<ReturnType<typeof resolveAddressResult>>;
-    const provider = resolveProvider(session.postalCode ?? payload.postalCode ?? "");
-    const shouldCacheResolve = provider !== "ntt_west";
-    const resolveCacheKey = `result:${session.service}:${session.housingType}:${session.postalCode ?? ""}:${selectedPath}`;
-    const cachedResolve = shouldCacheResolve ? getCache<typeof output>(resolveCacheKey) : null;
-    if (cachedResolve !== null) {
-      output = cachedResolve;
-    } else {
-      output = await runWithSafeTimeout(
-        resolveAddressResult(
-          session.service,
-          session.housingType,
-          session.postalCode ?? payload.postalCode ?? "",
-          selectedPath,
-        ),
-        remainingMs(startedAt),
-        "Resolve timed out",
-      );
-      if (shouldCacheResolve) {
-        setCache(resolveCacheKey, output);
-      }
-    }
+    output = await runWithSafeTimeout(
+      resolveAddressResult(
+        session.id,
+        session.service,
+        session.housingType,
+        session.postalCode ?? payload.postalCode ?? "",
+        payload.candidateId,
+      ),
+      remainingMs(startedAt),
+      "Resolve timed out",
+    );
 
     if (output.result) {
       console.info("[area-check.step] resolve returned RESULT_READY", {
@@ -453,8 +432,9 @@ export async function POST(req: NextRequest) {
 
     if (
       error instanceof AreaCheckError &&
-      (error.code === "UPSTREAM_CHANGED" || error.code === "UPSTREAM_ERROR")
+      (error.code === "UPSTREAM_CHANGED" || error.code === "UPSTREAM_ERROR" || error.code === "SESSION_EXPIRED")
     ) {
+      if (sessionIdForUnlock) disposeLiveRunnerSession(sessionIdForUnlock);
       const current = sessionIdForUnlock
         ? getAreaCheckSession(sessionIdForUnlock)
         : null;

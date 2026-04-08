@@ -144,6 +144,11 @@ export default function AddressLookupModal({
 
       if (data.state === "ADDRESS_CANDIDATES_READY") {
         const candidates: AddressCandidate[] = data.addressCandidates ?? [];
+        if (candidates.length === 1) {
+          // Auto-select when only one candidate
+          void autoSelectSingle(sid, candidates[0], [], candidates, data.resolvedAddress as string || "");
+          return;
+        }
         setAddressCandidates(candidates);
         setCandidateKeyword("");
         return;
@@ -194,8 +199,15 @@ export default function AddressLookupModal({
       }
 
       if (data?.state === "ADDRESS_CANDIDATES_READY") {
-        setSelectedTrail((prev) => [...prev, candidateId]);
+        const newTrail = [...selectedTrail, candidateId];
         const candidates = (data.addressCandidates ?? []) as AddressCandidate[];
+        if (candidates.length === 1) {
+          setSelectedTrail(newTrail);
+          setResolvedAddress((data.resolvedAddress as string) || resolvedAddress);
+          void autoSelectSingle(sessionId, candidates[0], newTrail, candidates, (data.resolvedAddress as string) || resolvedAddress);
+          return;
+        }
+        setSelectedTrail(newTrail);
         setAddressCandidates(candidates);
         setCandidateKeyword("");
         return;
@@ -217,6 +229,64 @@ export default function AddressLookupModal({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function autoSelectSingle(
+    sid: string,
+    candidate: AddressCandidate,
+    trail: string[],
+    candidates: AddressCandidate[],
+    currentAddress: string,
+  ) {
+    // Keep busy=true (caller already set it), loop until multi-choice or result
+    let currentTrail = trail;
+    let currentCandidates = candidates;
+    let pick = candidate;
+    let addr = currentAddress;
+
+    for (let guard = 0; guard < 15; guard++) {
+      const { ok, data } = await selectCandidateStep(sid, pick.id, currentTrail, currentCandidates);
+      if (!ok) {
+        const apiError = (data ?? {}) as StepErrorPayload;
+        setError(apiError.message || L.errorResolve);
+        setBusy(false);
+        return;
+      }
+      if (data?.resolvedAddress) addr = data.resolvedAddress as string;
+      setResolvedAddress(addr);
+
+      if (data?.state === "RESULT_READY") {
+        const newTrail = [...currentTrail, pick.id];
+        setSelectedTrail(newTrail);
+        setDone(true);
+        setBusy(false);
+        if (addr) { onAddressSelected(addr); onClose(); }
+        return;
+      }
+
+      if (data?.state === "ADDRESS_CANDIDATES_READY") {
+        const newTrail = [...currentTrail, pick.id];
+        const nextCandidates = (data.addressCandidates ?? []) as AddressCandidate[];
+        setCandidateHistory((prev) => [...prev, { candidates: currentCandidates, resolvedAddress: addr, trail: currentTrail }]);
+
+        if (nextCandidates.length === 1) {
+          currentTrail = newTrail;
+          currentCandidates = nextCandidates;
+          pick = nextCandidates[0];
+          setSelectedTrail(newTrail);
+          continue;
+        }
+        setSelectedTrail(newTrail);
+        setAddressCandidates(nextCandidates);
+        setCandidateKeyword("");
+        setBusy(false);
+        return;
+      }
+
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
   }
 
   async function handleGoBack() {
@@ -342,7 +412,18 @@ export default function AddressLookupModal({
 
           {/* Candidates */}
           {!error && !done && addressCandidates.length > 0 && (
-            <>
+            <div className="relative">
+              {/* Inline loading overlay */}
+              {busy && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-lg bg-white/80 backdrop-blur-[1px]">
+                  <svg className="h-7 w-7 animate-spin text-blue-500" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx={12} cy={12} r={10} stroke="currentColor" strokeWidth={4} />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  <p className="mt-2 text-sm font-medium text-blue-600">{L.processing}</p>
+                </div>
+              )}
+
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-bold text-gray-900">{L.selectNext}</p>
@@ -379,7 +460,8 @@ export default function AddressLookupModal({
                 <button
                   type="button"
                   onClick={handleAcceptCurrent}
-                  className="mb-3 w-full rounded-lg border-2 border-green-500 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100"
+                  disabled={busy}
+                  className="mb-3 w-full rounded-lg border-2 border-green-500 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-100 disabled:opacity-50"
                 >
                   {L.useThisAddress}
                 </button>
@@ -391,7 +473,8 @@ export default function AddressLookupModal({
                 value={candidateKeyword}
                 onChange={(e) => setCandidateKeyword(e.target.value)}
                 placeholder={L.filterPlaceholder}
-                className="mb-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                disabled={busy}
+                className="mb-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
               />
 
               {/* Candidate grid */}
@@ -412,7 +495,7 @@ export default function AddressLookupModal({
               {filteredCandidates.length === 0 && (
                 <p className="mt-4 text-center text-sm text-gray-400">{L.noMatch}</p>
               )}
-            </>
+            </div>
           )}
         </div>
 
