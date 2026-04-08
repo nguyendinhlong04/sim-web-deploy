@@ -372,6 +372,15 @@ export async function resolveEast(
       console.info("[ntt-east] step candidates at", url.split("/").pop(), ":", stepCandidates.length,
         stepCandidates.slice(0, 8).map((c) => c.label));
       if (stepCandidates.length > 0) {
+        // Single option: auto-click without consuming a path part.
+        if (stepCandidates.length === 1) {
+          console.info("[ntt-east] single option, auto-click:", stepCandidates[0].label);
+          if (await clickButton(page, stepCandidates[0].label)) {
+            await page.waitForTimeout(1200);
+            continue;
+          }
+        }
+        // Multiple options: try to click the next path part if available.
         if (consumedPath < pathParts.length) {
           const target = pathParts[consumedPath];
           if (await clickButton(page, target)) {
@@ -380,13 +389,13 @@ export async function resolveEast(
             continue;
           }
         }
-        // Auto-click the first candidate to keep progressing toward the result.
-        const first = stepCandidates[0];
-        console.info("[ntt-east] auto-click first candidate:", first.label);
-        if (await clickButton(page, first.label)) {
-          await page.waitForTimeout(1200);
-          continue;
-        }
+        // Multiple options and no path match: return candidates for user to choose.
+        return {
+          nextCandidates: stepCandidates,
+          resolvedAddress: extractResolvedAddr(await bodyText(page)),
+          rawTextSnippet: normalizeText(await bodyText(page)).slice(0, 4000),
+          rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
+        };
       }
 
       const clickedLink = await clickKochiraLink(page);
