@@ -29,6 +29,7 @@ type Product = {
   promoBillingRate: number | null;
   promoBillingEnd: string | null;
   nextBillingDate: string | null;
+  buybackPrice: number | null;
   translations: Translation[];
   media: MediaItem[];
   infoSections: InfoSection[];
@@ -38,6 +39,7 @@ const GROUP_LABELS: Record<string, string> = {
   POCKET: "Pocket WiFi",
   DATA: "Data Only",
   DATA_VOICE: "Data + Voice",
+  HOME_WIFI: "Home Wifi",
 };
 
 function getYouTubeEmbedUrl(url: string): string | null {
@@ -180,7 +182,7 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
           {galleryItems.length > 0 ? (
             <>
               {/* Main display area */}
-              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+              <div className="group/gallery relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
                 {galleryItems[activeImage]?.type === "VIDEO" ? (
                   (() => {
                     const v = galleryItems[activeImage];
@@ -211,6 +213,34 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
                     alt={t.name}
                     className="aspect-[4/3] w-full object-cover"
                   />
+                )}
+
+                {galleryItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setActiveImage((prev) => (prev === 0 ? galleryItems.length - 1 : prev - 1))}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-gray-700 shadow-md backdrop-blur-sm transition-all hover:bg-white hover:scale-110 opacity-0 group-hover/gallery:opacity-100"
+                      aria-label="Previous"
+                    >
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveImage((prev) => (prev === galleryItems.length - 1 ? 0 : prev + 1))}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-gray-700 shadow-md backdrop-blur-sm transition-all hover:bg-white hover:scale-110 opacity-0 group-hover/gallery:opacity-100"
+                      aria-label="Next"
+                    >
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                      {activeImage + 1} / {galleryItems.length}
+                    </div>
+                  </>
                 )}
               </div>
 
@@ -276,22 +306,100 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
               No images
             </div>
           )}
+
+          {/* Additional Info Sections – desktop only (left column, under gallery) */}
+          {product.infoSections.length > 0 && (
+            <div className="hidden space-y-2 lg:block">
+              <h2 className="text-xl font-semibold text-gray-900">Additional Information</h2>
+              <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+                {product.infoSections.map((section, idx) => {
+                  const st = section.translations[0] ?? { title: `Section ${idx + 1}`, description: "" };
+                  const isOpen = openInfo === idx;
+                  return (
+                    <div key={idx}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenInfo(isOpen ? null : idx)}
+                        className="flex w-full items-center justify-between px-5 py-4 text-left"
+                      >
+                        <span className="font-medium text-gray-900">{st.title}</span>
+                        <svg
+                          className={`ml-2 h-5 w-5 text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+                      {isOpen && (
+                        <div className="relative px-5 pb-4">
+                          <div
+                            className={`prose prose-sm max-w-none text-gray-600 prose-a:text-blue-600 prose-a:underline overflow-hidden transition-all duration-300 ${
+                              infoExpanded ? "" : "max-h-48"
+                            }`}
+                            dangerouslySetInnerHTML={{ __html: st.description }}
+                          />
+                          {!infoExpanded && (
+                            <div className="pointer-events-none absolute bottom-4 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent" />
+                          )}
+                          <div className="flex justify-center">
+                            <button
+                              type="button"
+                              onClick={() => setInfoExpanded(!infoExpanded)}
+                              className="mt-2 flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                            >
+                              {infoExpanded ? (
+                                <>
+                                  {expandLabel.less}
+                                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                                  </svg>
+                                </>
+                              ) : (
+                                <>
+                                  {expandLabel.more}
+                                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                  </svg>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Product Info */}
         <div className="space-y-6">
           {/* Badges */}
           <div className="flex flex-wrap gap-2">
-            <span className="rounded-full bg-purple-100 px-3 py-1 text-sm font-medium text-purple-800">
+            <Link
+              href={`/${locale}/sim-the?provider=${product.provider}`}
+              className="rounded-full bg-purple-100 px-3 py-1 text-sm font-medium text-purple-800 transition hover:bg-purple-200 hover:shadow-sm"
+            >
               {product.provider}
-            </span>
-            <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+            </Link>
+            <Link
+              href={`/${locale}/sim-the?group=${product.group}`}
+              className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 transition hover:bg-blue-200 hover:shadow-sm"
+            >
               {GROUP_LABELS[product.group] ?? product.group}
-            </span>
+            </Link>
             {product.dataCapacity && (
-              <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
+              <Link
+                href={`/${locale}/sim-the?dataCapacity=${encodeURIComponent(product.dataCapacity)}`}
+                className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700 transition hover:bg-gray-200 hover:shadow-sm"
+              >
                 {product.dataCapacity}
-              </span>
+              </Link>
             )}
             <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
               {product.validityDays} days
@@ -365,6 +473,11 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
                           <span className="text-sm text-gray-400 line-through">
                             {formatPrice(product.sellingPrice)}
                           </span>
+                          {product.sellingPrice > 0 && (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">
+                              -{Math.round((1 - product.promoSellingPrice! / product.sellingPrice) * 100)}%
+                            </span>
+                          )}
                         </div>
                         {product.promoSellingEnd && (
                           <p className="mt-0.5 text-xs text-green-600">
@@ -401,6 +514,20 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
                     </div>
                   );
                 })()}
+              </div>
+            )}
+
+            {/* Buyback support banner */}
+            {product.buybackPrice != null && product.buybackPrice > 0 && (
+              <div className="border-t border-gray-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-5 py-3">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-bold text-white">
+                    ↩
+                  </span>
+                  <p className="text-sm font-medium leading-snug text-emerald-900">
+                    {pl.buybackPerk.replace("{amount}", formatPrice(product.buybackPrice))}
+                  </p>
+                </div>
               </div>
             )}
 
@@ -479,9 +606,9 @@ export default function SimProductDetailPage({ params }: { params: { slug: strin
         </div>
       </div>
 
-      {/* Additional Info Sections (Accordion) */}
+      {/* Additional Info Sections – mobile only */}
       {product.infoSections.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 lg:hidden">
           <h2 className="text-xl font-semibold text-gray-900">Additional Information</h2>
           <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
             {product.infoSections.map((section, idx) => {

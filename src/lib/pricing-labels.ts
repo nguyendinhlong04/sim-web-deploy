@@ -8,6 +8,7 @@ type PricingLabels = {
   lifetimePromo: string;
   billingForMonth: string;
   freeShippingPerk: string;
+  buybackPerk: string;
 };
 
 export type CartLabels = {
@@ -48,6 +49,7 @@ export type CartLabels = {
   variantLabel: string;
   originalPriceLabel: string;
   brandLabel: string;
+  buyNow: string;
 };
 
 const PRICING_LABELS: Record<string, PricingLabels> = {
@@ -61,6 +63,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "Sở hữu mức giá ưu đãi trọn đời, áp dụng đến hết ngày {date}",
     billingForMonth: "Đóng cước cho tháng {month} sử dụng",
     freeShippingPerk: "Đặc quyền miễn phí vận chuyển và phí khởi tạo khi đăng ký gói 6 tháng hoặc 1 năm",
+    buybackPerk: "Hỗ trợ thu hồi: Hoàn lại tối đa {amount}/Sản phẩm sau khi quý khách ngừng sử dụng và trả lại sản phẩm",
   },
   en: {
     monthlyFee: "Monthly fee",
@@ -72,6 +75,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "Enjoy a lifetime discounted rate, valid until {date}",
     billingForMonth: "Billing for month {month} usage",
     freeShippingPerk: "Free shipping and activation fee when you sign up for a 6-month or 1-year plan",
+    buybackPerk: "Buyback support: Get up to {amount}/product refunded when you stop using and return the product",
   },
   ja: {
     monthlyFee: "月額料金",
@@ -83,6 +87,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "お得な料金をずっとご利用いただけます。{date}まで適用",
     billingForMonth: "{month}月分のご利用料金",
     freeShippingPerk: "6ヶ月または1年プランのご契約で送料・初期費用が無料",
+    buybackPerk: "買取サポート: ご利用停止・返却時に最大{amount}/台を返金いたします",
   },
   th: {
     monthlyFee: "ค่าบริการรายเดือน",
@@ -94,6 +99,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "รับราคาส่วนลดตลอดอายุการใช้งาน ใช้ได้ถึงวันที่ {date}",
     billingForMonth: "ชำระค่าบริการเดือน {month} ที่ใช้งาน",
     freeShippingPerk: "ฟรีค่าจัดส่งและค่าเปิดใช้งานเมื่อสมัครแพ็กเกจ 6 เดือนหรือ 1 ปี",
+    buybackPerk: "รับซื้อคืน: รับเงินคืนสูงสุด {amount}/ผลิตภัณฑ์ เมื่อหยุดใช้งานและส่งคืนผลิตภัณฑ์",
   },
   fil: {
     monthlyFee: "Buwanang bayad",
@@ -105,6 +111,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "Magtamasa ng habambuhay na discounted na presyo, hanggang {date}",
     billingForMonth: "Pagsingil para sa buwan {month} na paggamit",
     freeShippingPerk: "Libreng shipping at activation fee kapag nag-sign up sa 6-month o 1-year plan",
+    buybackPerk: "Suportang buyback: Makakuha ng refund na hanggang {amount}/produkto kapag huminto ka sa paggamit at ibalik ang produkto",
   },
   hi: {
     monthlyFee: "मासिक शुल्क",
@@ -116,6 +123,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "आजीवन रियायती दर का आनंद लें, {date} तक मान्य",
     billingForMonth: "महीना {month} के उपयोग का बिल",
     freeShippingPerk: "6 महीने या 1 साल के प्लान पर मुफ़्त शिपिंग और एक्टिवेशन शुल्क",
+    buybackPerk: "बायबैक सहायता: उपयोग बंद करने और उत्पाद वापस करने पर अधिकतम {amount}/उत्पाद तक रिफंड प्राप्त करें",
   },
   my: {
     monthlyFee: "လစဉ်အခကြေး",
@@ -127,6 +135,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "တစ်သက်တာလျှော့စျေးနှုန်းကိုရယူပါ၊ {date} အထိ",
     billingForMonth: "လ {month} အသုံးပြုမှုအတွက် ငွေတောင်းခံခြင်း",
     freeShippingPerk: "လ 6 သို့မဟုတ် 1 နှစ်အစီအစဉ်အတွက် ပို့ဆောင်ခနှင့် အသက်သွင်းခ အခမဲ့",
+    buybackPerk: "ပြန်ဝယ်ယူမှုပံ့ပိုးမှု: အသုံးပြုမှုရပ်တန့်ပြီး ပစ္စည်းပြန်ပို့သောအခါ အများဆုံး {amount}/ပစ္စည်း ပြန်အမ်းငွေရယူပါ",
   },
   id: {
     monthlyFee: "Biaya bulanan",
@@ -138,6 +147,7 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     lifetimePromo: "Nikmati harga diskon seumur hidup, berlaku hingga {date}",
     billingForMonth: "Tagihan untuk pemakaian bulan {month}",
     freeShippingPerk: "Gratis ongkir dan biaya aktivasi untuk paket 6 bulan atau 1 tahun",
+    buybackPerk: "Dukungan buyback: Dapatkan pengembalian dana hingga {amount}/produk saat Anda berhenti menggunakan dan mengembalikan produk",
   },
 };
 
@@ -184,6 +194,7 @@ const CART_LABELS: Record<string, CartLabels> = {
     variantLabel: "Phiên bản / Màu sắc",
     originalPriceLabel: "Giá gốc (JPY)",
     brandLabel: "Thương hiệu",
+    buyNow: "MUA NGAY",
   },
   en: {
     addToCart: "Add to cart",
@@ -223,6 +234,7 @@ const CART_LABELS: Record<string, CartLabels> = {
     variantLabel: "Version / Color",
     originalPriceLabel: "Original price (JPY)",
     brandLabel: "Brand",
+    buyNow: "BUY NOW",
   },
   ja: {
     addToCart: "カートに追加",
@@ -262,6 +274,7 @@ const CART_LABELS: Record<string, CartLabels> = {
     variantLabel: "バージョン / カラー",
     originalPriceLabel: "定価（税込）",
     brandLabel: "ブランド",
+    buyNow: "BUY NOW",
   },
   th: {
     addToCart: "เพิ่มลงตะกร้า",
@@ -301,6 +314,7 @@ const CART_LABELS: Record<string, CartLabels> = {
     variantLabel: "เวอร์ชัน / สี",
     originalPriceLabel: "ราคาเดิม (JPY)",
     brandLabel: "แบรนด์",
+    buyNow: "BUY NOW",
   },
 };
 

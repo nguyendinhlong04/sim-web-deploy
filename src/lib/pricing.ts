@@ -7,6 +7,7 @@ type PricingRow = {
   end_day: number;
   billing_rate: number;
   selling_price: number;
+  buyback_price: number;
   billing_collection_day: number;
   free_months: number;
 };
@@ -21,6 +22,7 @@ type PromotionRow = {
 export type ProductPricing = {
   billingRate: number | null;
   sellingPrice: number | null;
+  buybackPrice: number | null;
   promoBillingRate: number | null;
   promoSellingPrice: number | null;
   promoSellingEnd: string | null;
@@ -87,7 +89,7 @@ export async function fetchPricingMap(
     const [pricingResult, promoResult] = await Promise.all([
       pool.request().query<PricingRow>(
         `SELECT product_id, start_day, end_day, billing_rate, selling_price,
-                billing_collection_day, free_months
+                buyback_price, billing_collection_day, free_months
          FROM [dbo].[pricing_structures]
          WHERE product_id IN (${inList}) AND branch_id = 1`
       ),
@@ -124,6 +126,7 @@ export async function fetchPricingMap(
       const pricing: ProductPricing = {
         billingRate: null,
         sellingPrice: null,
+        buybackPrice: null,
         promoBillingRate: null,
         promoSellingPrice: null,
         promoSellingEnd: null,
@@ -139,6 +142,7 @@ export async function fetchPricingMap(
       if (matched) {
         pricing.billingRate = matched.billing_rate;
         pricing.sellingPrice = matched.selling_price;
+        pricing.buybackPrice = matched.buyback_price ?? null;
 
         if (matched.billing_collection_day != null && matched.free_months != null) {
           pricing.nextBillingDate = computeNextBillingDate(
@@ -191,6 +195,7 @@ export async function enrichWithPricing<
     const pricing = pricingMap.get(p.sku) ?? {
       billingRate: null,
       sellingPrice: null,
+      buybackPrice: null,
       promoBillingRate: null,
       promoSellingPrice: null,
       promoSellingEnd: null,

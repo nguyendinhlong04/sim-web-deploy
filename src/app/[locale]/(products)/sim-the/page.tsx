@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import StructuredData from "@/components/seo/StructuredData";
 import { getPricingLabels } from "@/lib/pricing-labels";
@@ -12,6 +13,7 @@ const GROUPS = [
   { value: "POCKET", label: "pocket" },
   { value: "DATA", label: "data" },
   { value: "DATA_VOICE", label: "dataVoice" },
+  { value: "HOME_WIFI", label: "homeWifi" },
 ];
 const PROVIDERS = [
   { value: "", label: "all" },
@@ -41,15 +43,44 @@ type Product = {
 export default function SimThePage() {
   const t = useTranslations("Pages");
   const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterGroup, setFilterGroup] = useState("");
-  const [filterProvider, setFilterProvider] = useState("");
+  const [filterGroup, setFilterGroup] = useState(searchParams.get("group") ?? "");
+  const [filterProvider, setFilterProvider] = useState(searchParams.get("provider") ?? "");
+  const [filterDataCapacity, setFilterDataCapacity] = useState(searchParams.get("dataCapacity") ?? "");
+
+  const updateURL = useCallback((group: string, provider: string, dataCapacity: string) => {
+    const params = new URLSearchParams();
+    if (group) params.set("group", group);
+    if (provider) params.set("provider", provider);
+    if (dataCapacity) params.set("dataCapacity", dataCapacity);
+    const qs = params.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  }, [router, pathname]);
+
+  const handleGroupChange = (value: string) => {
+    setFilterGroup(value);
+    updateURL(value, filterProvider, filterDataCapacity);
+  };
+  const handleProviderChange = (value: string) => {
+    setFilterProvider(value);
+    updateURL(filterGroup, value, filterDataCapacity);
+  };
+  const handleDataCapacityChange = (value: string) => {
+    const next = filterDataCapacity === value ? "" : value;
+    setFilterDataCapacity(next);
+    updateURL(filterGroup, filterProvider, next);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams({ locale });
     if (filterGroup) params.set("group", filterGroup);
     if (filterProvider) params.set("provider", filterProvider);
+    if (filterDataCapacity) params.set("dataCapacity", filterDataCapacity);
 
     setLoading(true);
     fetch(`/api/sim-products?${params}`)
@@ -57,7 +88,7 @@ export default function SimThePage() {
       .then((data) => setProducts(data.items ?? []))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [locale, filterGroup, filterProvider]);
+  }, [locale, filterGroup, filterProvider, filterDataCapacity]);
 
   const getName = (p: Product) => p.translations[0]?.name ?? p.slug;
   const getSubtitle = (p: Product) => p.translations[0]?.subtitle ?? "";
@@ -88,13 +119,13 @@ export default function SimThePage() {
       />
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1 rounded-lg border border-gray-200 bg-white p-1">
           {GROUPS.map((g) => (
             <button
               key={g.value}
               type="button"
-              onClick={() => setFilterGroup(g.value)}
+              onClick={() => handleGroupChange(g.value)}
               className={`rounded-md px-3 py-1.5 text-sm transition ${
                 filterGroup === g.value
                   ? "bg-blue-600 text-white"
@@ -107,14 +138,16 @@ export default function SimThePage() {
                   ? "Pocket"
                   : g.label === "data"
                     ? "Data"
-                    : "Data + Voice"}
+                    : g.label === "dataVoice"
+                      ? "Data + Voice"
+                      : "Home Wifi"}
             </button>
           ))}
         </div>
         <select
           className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm"
           value={filterProvider}
-          onChange={(e) => setFilterProvider(e.target.value)}
+          onChange={(e) => handleProviderChange(e.target.value)}
         >
           {PROVIDERS.map((p) => (
             <option key={p.value} value={p.value}>
@@ -122,6 +155,19 @@ export default function SimThePage() {
             </option>
           ))}
         </select>
+
+        {filterDataCapacity && (
+          <button
+            type="button"
+            onClick={() => handleDataCapacityChange(filterDataCapacity)}
+            className="flex items-center gap-1.5 rounded-full bg-gray-800 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-700"
+          >
+            {filterDataCapacity}
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Product Grid */}

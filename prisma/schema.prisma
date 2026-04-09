@@ -91,7 +91,7 @@ model SimProduct {
   id           String                  @id @default(cuid())
   slug         String                  @unique
   sku          String                  @unique @default("")
-  group        String                  // POCKET, DATA, DATA_VOICE
+  group        String                  // POCKET, DATA, DATA_VOICE, HOME_WIFI
   provider     String                  // SOFTBANK, DOCOMO, RAKUTEN, AU, UQ
   price        Float                   @default(0)
   promoPrice   Float?

@@ -51,21 +51,21 @@ export default function AddToCartButton({ product, variant = "full" }: AddToCart
     <button
       type="button"
       onClick={handleAdd}
-      className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-medium transition-all duration-200 ${
+      className={`flex w-full items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition-all duration-200 ${
         added
-          ? "bg-green-500 text-white"
-          : "bg-blue-600 text-white hover:bg-blue-700"
+          ? "bg-green-500 text-white shadow-lg shadow-green-200"
+          : "bg-red-600 text-white shadow-lg shadow-red-200 hover:bg-red-700 hover:shadow-xl hover:shadow-red-300"
       }`}
     >
       {added ? (
         <>
-          <Check className="h-4 w-4" />
+          <Check className="h-5 w-5" />
           {cl.addedToCart}
         </>
       ) : (
         <>
-          <ShoppingCart className="h-4 w-4" />
-          {cl.addToCart}
+          <ShoppingCart className="h-5 w-5" />
+          {cl.buyNow}
         </>
       )}
     </button>

@@ -10,6 +10,7 @@ const GROUPS = [
   { value: "POCKET", label: "Pocket WiFi" },
   { value: "DATA", label: "Data Only" },
   { value: "DATA_VOICE", label: "Data + Voice" },
+  { value: "HOME_WIFI", label: "Home Wifi" },
 ];
 const PROVIDERS = [
   { value: "SOFTBANK", label: "Softbank" },

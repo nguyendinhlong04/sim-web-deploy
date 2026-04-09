@@ -6,6 +6,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const group = searchParams.get("group") || undefined;
   const provider = searchParams.get("provider") || undefined;
+  const dataCapacity = searchParams.get("dataCapacity") || undefined;
   const locale = searchParams.get("locale") || "vi";
   const limitParam = searchParams.get("limit");
   const take = limitParam ? Math.min(parseInt(limitParam, 10), 100) : undefined;
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
   const where: Record<string, unknown> = { status: "PUBLISHED" };
   if (group) where.group = group;
   if (provider) where.provider = provider;
+  if (dataCapacity) where.dataCapacity = dataCapacity;
 
   const translationFilter = locale === "all" ? {} : { where: { locale } };
 

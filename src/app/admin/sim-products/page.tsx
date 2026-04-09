@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const GROUPS = ["", "POCKET", "DATA", "DATA_VOICE"] as const;
+const GROUPS = ["", "POCKET", "DATA", "DATA_VOICE", "HOME_WIFI"] as const;
 const PROVIDERS = ["", "SOFTBANK", "DOCOMO", "RAKUTEN", "AU", "UQ"] as const;
 const GROUP_LABELS: Record<string, string> = {
   "": "All Groups",
   POCKET: "Pocket WiFi",
   DATA: "Data Only",
   DATA_VOICE: "Data + Voice",
+  HOME_WIFI: "Home Wifi",
 };
 const PROVIDER_LABELS: Record<string, string> = {
   "": "All Providers",
