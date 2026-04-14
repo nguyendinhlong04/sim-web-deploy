@@ -205,8 +205,8 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
             <h2 className="mb-4 text-center text-2xl font-bold text-gray-900 md:text-3xl">{landing!.plans[0]?.translation?.buttonText || t("electric")}</h2>
             {landing!.plans.some((p) => p.extraData?.discount) && (
               <div className="mx-auto mb-10 flex max-w-xl flex-wrap items-center justify-center gap-3 text-center">
-                {landing!.plans.map((plan) => plan.extraData?.discount && (
-                  <span key={plan.sectionKey} className="rounded-full bg-red-500 px-5 py-2 text-sm font-bold text-white shadow">{plan.translation?.title}: {String(plan.extraData.discount)}</span>
+                {landing!.plans.filter((p) => p.extraData?.discount).map((plan) => (
+                  <span key={plan.sectionKey} className="rounded-full bg-red-500 px-5 py-2 text-sm font-bold text-white shadow">{plan.translation?.title}: {String(plan.extraData!.discount)}</span>
                 ))}
               </div>
             )}
