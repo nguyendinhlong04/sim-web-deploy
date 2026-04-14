@@ -29,9 +29,14 @@ export async function generateMetadata({
 
   const siteName = config.companyName || "Company Website";
 
+  const icons = config.logoUrl
+    ? { icon: config.logoUrl, apple: config.logoUrl }
+    : undefined;
+
   return {
     title: siteName,
     description: t("heroSubtitle"),
+    ...(icons && { icons }),
     openGraph: {
       title: siteName,
       description: t("heroSubtitle"),
