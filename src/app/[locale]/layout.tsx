@@ -33,13 +33,7 @@ export async function generateMetadata({
     title: siteName,
     description: t("heroSubtitle"),
     icons: config.logoUrl
-      ? {
-          icon: [
-            { url: "/favicon.ico", sizes: "any" },
-            { url: config.logoUrl, type: "image/png" },
-          ],
-          apple: config.logoUrl,
-        }
+      ? { icon: config.logoUrl, apple: config.logoUrl }
       : undefined,
     openGraph: {
       title: siteName,
