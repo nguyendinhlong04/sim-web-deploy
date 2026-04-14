@@ -23,7 +23,7 @@ type LandingSectionData = {
   sectionType: string;
   sortOrder: number;
   imageUrl: string | null;
-  extraData: Record<string, string> | null;
+  extraData: Record<string, unknown> | null;
   translation: LandingTranslation | null;
 };
 
@@ -206,7 +206,7 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
             {landing!.plans.some((p) => p.extraData?.discount) && (
               <div className="mx-auto mb-10 flex max-w-xl flex-wrap items-center justify-center gap-3 text-center">
                 {landing!.plans.map((plan) => plan.extraData?.discount && (
-                  <span key={plan.sectionKey} className="rounded-full bg-red-500 px-5 py-2 text-sm font-bold text-white shadow">{plan.translation?.title}: {plan.extraData.discount}</span>
+                  <span key={plan.sectionKey} className="rounded-full bg-red-500 px-5 py-2 text-sm font-bold text-white shadow">{plan.translation?.title}: {String(plan.extraData.discount)}</span>
                 ))}
               </div>
             )}
@@ -217,8 +217,8 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
                     <div className={`p-8 md:p-10 ${plan.imageUrl ? "md:w-1/2" : ""}`}>
                       <h3 className="text-2xl font-extrabold text-gray-900">{plan.translation?.title || ""}</h3>
                       {plan.translation?.subtitle && <p className="mt-2 text-lg font-bold text-orange-600">{plan.translation.subtitle}</p>}
-                      {plan.extraData?.price && <div className="mt-4 inline-block rounded-lg bg-orange-50 px-4 py-2"><span className="text-3xl font-extrabold text-orange-600">{plan.extraData.price}</span></div>}
-                      {plan.extraData?.discount && <div className="mt-3"><span className="rounded bg-red-100 px-3 py-1 text-sm font-bold text-red-600">{plan.extraData.discount}</span></div>}
+                      {plan.extraData?.price && <div className="mt-4 inline-block rounded-lg bg-orange-50 px-4 py-2"><span className="text-3xl font-extrabold text-orange-600">{String(plan.extraData.price)}</span></div>}
+                      {plan.extraData?.discount && <div className="mt-3"><span className="rounded bg-red-100 px-3 py-1 text-sm font-bold text-red-600">{String(plan.extraData.discount)}</span></div>}
                       <p className="mt-4 text-base leading-relaxed text-gray-600">{plan.translation?.description || ""}</p>
                     </div>
                     {plan.imageUrl && (
