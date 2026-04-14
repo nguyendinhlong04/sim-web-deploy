@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import Link from "next/link";
+import Image from "next/image";
 import { ShoppingCart, X, Plus, Minus, Trash2 } from "lucide-react";
 import { useCartStore, getCartTotal, getCartItemCount } from "@/lib/cart-store";
 import { getCartLabels, getPricingLabels } from "@/lib/pricing-labels";
@@ -123,10 +124,11 @@ export default function CartDrawer() {
                   {/* Thumbnail */}
                   <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
                     {item.imageUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
+                      <Image
                         src={item.imageUrl}
                         alt={item.name}
+                        width={80}
+                        height={80}
                         className="h-full w-full object-cover"
                       />
                     ) : (

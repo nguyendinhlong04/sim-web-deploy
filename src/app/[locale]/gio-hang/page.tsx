@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ShoppingCart,
   Trash2,
@@ -224,8 +225,7 @@ export default function CartPage() {
                 {/* Image */}
                 <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50 sm:h-24 sm:w-24">
                   {item.imageUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
+                    <Image src={item.imageUrl} alt={item.name} width={96} height={96} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
                       No img

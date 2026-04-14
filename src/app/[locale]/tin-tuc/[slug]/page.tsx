@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 
 export const revalidate = 60;
 
@@ -62,12 +63,14 @@ export default async function NewsDetailPage({
       </header>
 
       {featuredImg && (
-        <div className="overflow-hidden rounded-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="relative aspect-[16/9] overflow-hidden rounded-xl">
+          <Image
             src={featuredImg}
             alt={title}
-            className="w-full object-cover"
+            fill
+            sizes="(max-width: 768px) 100vw, 800px"
+            className="object-cover"
+            priority
           />
         </div>
       )}

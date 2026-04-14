@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronRight, Sparkles, LayoutGrid } from "lucide-react";
 import CatalogProductCard from "@/components/products/CatalogProductCard";
 
@@ -162,10 +163,11 @@ export default async function ProductCatalogPage({
                 className="group flex h-[100px] w-[100px] flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-50 pt-1 transition-all duration-200 hover:bg-red-50 hover:shadow-md sm:h-[128px] sm:w-[128px]"
               >
                 {cat.imageUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
+                  <Image
                     src={cat.imageUrl}
                     alt={cat.name}
+                    width={64}
+                    height={64}
                     className="mb-1.5 h-12 w-12 rounded-lg object-cover transition-transform group-hover:scale-110 sm:h-16 sm:w-16"
                   />
                 ) : (

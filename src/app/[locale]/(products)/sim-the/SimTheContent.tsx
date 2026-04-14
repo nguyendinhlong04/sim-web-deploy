@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import StructuredData from "@/components/seo/StructuredData";
 import { getPricingLabels } from "@/lib/pricing-labels";
 import AddToCartButton from "@/components/cart/AddToCartButton";
@@ -179,11 +180,12 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
               {/* Image */}
               <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
                 {getThumb(p) ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={getThumb(p)}
+                  <Image
+                    src={getThumb(p)!}
                     alt={getName(p)}
-                    className="h-full w-full object-cover transition group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 50vw, 20vw"
+                    className="object-cover transition group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-gray-400">

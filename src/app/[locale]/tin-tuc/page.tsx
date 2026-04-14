@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import Image from "next/image";
 
 export const revalidate = 60;
 
@@ -55,13 +56,14 @@ export default async function NewsPage({
               href={`/${locale}/tin-tuc/${post.slug}`}
               className="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
             >
-              <div className="aspect-[16/9] overflow-hidden bg-gray-100">
+              <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
                 {getFeaturedImg(post) ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
+                  <Image
                     src={getFeaturedImg(post)!}
                     alt={getTitle(post)}
-                    className="h-full w-full object-cover transition group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover transition group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-gray-400">

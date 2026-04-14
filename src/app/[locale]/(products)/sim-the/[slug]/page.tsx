@@ -11,23 +11,48 @@ export default async function SimProductDetailPage({
 }) {
   const { locale, slug } = params;
 
-  const rawProducts = await prisma.simProduct
-    .findMany({
-      where: { status: "PUBLISHED" },
-      include: {
-        translations: { where: { locale } },
-        media: { orderBy: { sortOrder: "asc" } },
-        infoSections: {
-          include: { translations: { where: { locale } } },
-          orderBy: { sortOrder: "asc" },
-        },
+  const rawProduct = await prisma.simProduct.findFirst({
+    where: { slug, status: "PUBLISHED" },
+    include: {
+      translations: { where: { locale } },
+      media: { orderBy: { sortOrder: "asc" } },
+      infoSections: {
+        include: { translations: { where: { locale } } },
+        orderBy: { sortOrder: "asc" },
       },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    })
-    .then((products) => enrichWithPricing(products));
+    },
+  });
 
-  const allProducts = JSON.parse(JSON.stringify(rawProducts));
-  const product = allProducts.find((p: { slug: string }) => p.slug === slug) ?? null;
+  if (!rawProduct) {
+    return <SimDetailContent product={null} allProducts={[]} />;
+  }
+
+  const relatedRaw = await prisma.simProduct.findMany({
+    where: {
+      status: "PUBLISHED",
+      id: { not: rawProduct.id },
+      OR: [
+        { group: rawProduct.group },
+        { provider: rawProduct.provider },
+      ],
+    },
+    include: {
+      translations: { where: { locale } },
+      media: { orderBy: { sortOrder: "asc" } },
+      infoSections: {
+        include: { translations: { where: { locale } } },
+        orderBy: { sortOrder: "asc" },
+      },
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    take: 5,
+  });
+
+  const [enrichedProduct] = await enrichWithPricing([rawProduct]);
+  const enrichedRelated = await enrichWithPricing(relatedRaw);
+
+  const product = JSON.parse(JSON.stringify(enrichedProduct));
+  const allProducts = JSON.parse(JSON.stringify(enrichedRelated));
 
   return <SimDetailContent product={product} allProducts={allProducts} />;
 }
