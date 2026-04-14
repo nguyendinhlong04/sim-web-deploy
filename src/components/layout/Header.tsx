@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import LanguageSwitcher from "./LanguageSwitcher";
 import MobileNav from "./MobileNav";
@@ -27,11 +28,13 @@ export default function Header({ locale, siteConfig }: HeaderProps) {
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
         <Link href={`/${locale}`} className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 sm:gap-2 sm:text-sm lg:text-lg">
           {siteConfig.logoUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
+            <Image
               src={siteConfig.logoUrl}
               alt={displayName}
+              width={32}
+              height={32}
               className="h-8 w-auto object-contain"
+              priority
             />
           )}
           {displayName}
@@ -41,15 +44,16 @@ export default function Header({ locale, siteConfig }: HeaderProps) {
           <Link href={`/${locale}/san-pham`} className="font-medium text-red-600">{t("products")}</Link>
           <Link href={`/${locale}/dien`} className="font-medium text-orange-600">{t("electric")}</Link>
           <Link href={`/${locale}/sim-the`} className="font-medium text-blue-600">{t("sim")}</Link>
-          <Link href={`/${locale}/gioi-thieu`}>{t("about")}</Link>
-          <Link href={`/${locale}/tin-tuc`}>{t("news")}</Link>
-          <Link href={`/${locale}/lien-he`}>{t("contact")}</Link>
+          <Link href={`/${locale}/gioi-thieu`} prefetch={false}>{t("about")}</Link>
+          <Link href={`/${locale}/tin-tuc`} prefetch={false}>{t("news")}</Link>
+          <Link href={`/${locale}/lien-he`} prefetch={false}>{t("contact")}</Link>
         </nav>
         <div className="hidden items-center gap-4 lg:flex">
           <LanguageSwitcher />
           <CartIconButton />
           <Link
             href="/admin"
+            prefetch={false}
             className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white"
           >
             {t("admin")}

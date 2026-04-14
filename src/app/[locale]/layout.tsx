@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -5,10 +6,16 @@ import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import VisitorTracker from "@/components/visitor/VisitorTracker";
-import ChatWidget from "@/components/chat/ChatWidget";
-import CartDrawer from "@/components/cart/CartDrawer";
 import CartProvider from "@/components/cart/CartProvider";
 import { getSiteConfig } from "@/lib/site-config";
+
+const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), {
+  ssr: false,
+});
+
+const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer"), {
+  ssr: false,
+});
 
 export async function generateMetadata({
   params,

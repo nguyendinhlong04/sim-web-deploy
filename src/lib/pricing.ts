@@ -56,15 +56,30 @@ function computeNextBillingDate(
   return `${String(day).padStart(2, "0")}/${String(month + 1).padStart(2, "0")}/${year}`;
 }
 
+const pricingCache = new Map<string, { data: Map<string, ProductPricing>; time: number }>();
+const PRICING_CACHE_TTL_MS = 60_000; // 1 minute
+
+export function invalidatePricingCache() {
+  pricingCache.clear();
+}
+
 /**
  * Fetch pricing_structures and promotions from SQL Server for a batch of SKUs,
  * then compute sellingPrice, billingRate, promos, and nextBillingDate per SKU.
+ * Results are cached in-memory for 60s to avoid repeated SQL Server round-trips.
  */
 export async function fetchPricingMap(
   skus: string[]
 ): Promise<Map<string, ProductPricing>> {
   const map = new Map<string, ProductPricing>();
   if (skus.length === 0) return map;
+
+  const cacheKey = [...skus].sort().join(",");
+  const now = Date.now();
+  const cached = pricingCache.get(cacheKey);
+  if (cached && now - cached.time < PRICING_CACHE_TTL_MS) {
+    return cached.data;
+  }
 
   let pool: sql.ConnectionPool | null = null;
   try {
@@ -177,6 +192,7 @@ export async function fetchPricingMap(
     console.error("[pricing] Error fetching pricing data:", err);
   }
 
+  pricingCache.set(cacheKey, { data: map, time: now });
   return map;
 }
 

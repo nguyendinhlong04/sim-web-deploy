@@ -15,11 +15,7 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/admin")) {
     if (pathname.startsWith("/admin/login")) {
-      const res = NextResponse.next();
-      // #region agent log
-      res.headers.set("x-mw-debug", "admin-login-passthrough");
-      // #endregion
-      return res;
+      return NextResponse.next();
     }
 
     const token = await getToken({
@@ -28,25 +24,13 @@ export async function middleware(request: NextRequest) {
     });
 
     if (!token) {
-      const redirectRes = NextResponse.redirect(new URL("/admin/login", request.url));
-      // #region agent log
-      redirectRes.headers.set("x-mw-debug", "no-token-redirect");
-      // #endregion
-      return redirectRes;
+      return NextResponse.redirect(new URL("/admin/login", request.url));
     }
 
-    const res = NextResponse.next();
-    // #region agent log
-    res.headers.set("x-mw-debug", "has-token");
-    // #endregion
-    return res;
+    return NextResponse.next();
   }
 
-  const intlRes = intlMiddleware(request);
-  // #region agent log
-  intlRes.headers.set("x-mw-debug", `intl-${pathname}`);
-  // #endregion
-  return intlRes;
+  return intlMiddleware(request);
 }
 
 export const config = {

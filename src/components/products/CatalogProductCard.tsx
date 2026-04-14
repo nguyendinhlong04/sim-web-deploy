@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Star, ShoppingCart, Check } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -83,11 +84,12 @@ export default function CatalogProductCard({
       {/* Image area */}
       <div className="relative aspect-square overflow-hidden bg-white">
         {imageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <Image
             src={imageUrl}
             alt={name}
-            className="h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+            className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gray-50 text-gray-200">

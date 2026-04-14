@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
 
 export default function VisitorTracker() {
   const pathname = usePathname();
   const locale = useLocale();
+  const lastTracked = useRef("");
 
   useEffect(() => {
+    const key = `${pathname}|${locale}`;
+    if (lastTracked.current === key) return;
+    lastTracked.current = key;
+
     const connection =
       typeof navigator !== "undefined" &&
       "connection" in navigator &&

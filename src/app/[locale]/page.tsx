@@ -19,11 +19,7 @@ export default async function HomePage({
           where: { status: "PUBLISHED" },
           include: {
             translations: { where: { locale } },
-            media: { orderBy: { sortOrder: "asc" } },
-            infoSections: {
-              include: { translations: { where: { locale } } },
-              orderBy: { sortOrder: "asc" },
-            },
+            media: { orderBy: { sortOrder: "asc" }, take: 1 },
           },
           orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
           take: 10,

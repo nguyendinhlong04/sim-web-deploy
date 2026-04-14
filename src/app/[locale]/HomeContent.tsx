@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
-import { motion, useInView } from "framer-motion";
+import FadeIn from "@/components/ui/FadeIn";
 import {
   Zap,
   Smartphone,
@@ -95,19 +94,10 @@ function FadeInSection({
   className?: string;
   delay?: number;
 }) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-60px" });
-
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 32 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }}
-      transition={{ duration: 0.55, delay, ease: "easeOut" }}
-      className={className}
-    >
+    <FadeIn className={className} delay={delay}>
       {children}
-    </motion.div>
+    </FadeIn>
   );
 }
 
@@ -238,27 +228,13 @@ export default function HomeContent({
         </div>
 
         <div className="relative z-10 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="mx-auto max-w-3xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl"
-          >
+          <h1 className="hero-animate mx-auto max-w-3xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
             {heroTitle}
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-            className="mx-auto mt-4 max-w-2xl text-sm text-blue-100/90 md:text-base"
-          >
+          </h1>
+          <p className="hero-animate mx-auto mt-4 max-w-2xl text-sm text-blue-100/90 md:text-base" style={{ animationDelay: "0.15s" }}>
             {heroSubtitle}
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
+          </p>
+          <div className="hero-animate" style={{ animationDelay: "0.3s" }}>
             <Link
               href={heroUrl}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-lg shadow-blue-900/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl md:mt-8 md:px-8 md:py-3.5"
@@ -266,14 +242,9 @@ export default function HomeContent({
               {heroCta}
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            className="mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80 sm:text-xs md:mt-10 md:gap-x-8 md:text-sm"
-          >
+          <div className="hero-animate mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80 sm:text-xs md:mt-10 md:gap-x-8 md:text-sm" style={{ animationDelay: "0.5s" }}>
             <span className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
               500+ {t("trustClients")}
@@ -288,7 +259,7 @@ export default function HomeContent({
               <Headphones className="h-3.5 w-3.5" />
               {t("trustSupport")}
             </span>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -300,17 +271,11 @@ export default function HomeContent({
             description={t("servicesDesc")}
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SERVICES.map((svc, i) => {
+            {SERVICES.map((svc) => {
               const colors = COLOR_MAP[svc.color];
               const Icon = svc.icon;
               return (
-                <motion.div
-                  key={svc.key}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.08 }}
-                >
+                <div key={svc.key}>
                   <Link
                     href={`/${locale}${svc.href}`}
                     className={`group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300 sm:p-5`}
@@ -333,7 +298,7 @@ export default function HomeContent({
                       <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </Link>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -359,14 +324,8 @@ export default function HomeContent({
 
           {simProducts.length > 0 ? (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-              {simProducts.map((p, i) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: i * 0.05 }}
-                >
+              {simProducts.map((p) => (
+                <div key={p.id}>
                   <SimProductCard
                     slug={p.slug}
                     locale={locale}
@@ -386,7 +345,7 @@ export default function HomeContent({
                     promoLabel={t("promo")}
                     ctaLabel={common("learnMore")}
                   />
-                </motion.div>
+                </div>
               ))}
             </div>
           ) : (
@@ -414,14 +373,8 @@ export default function HomeContent({
 
           {catalogProducts.length > 0 ? (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              {catalogProducts.map((p, i) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: i * 0.07 }}
-                >
+              {catalogProducts.map((p) => (
+                <div key={p.id}>
                   <CatalogProductCard
                     id={p.id}
                     slug={p.slug}
@@ -437,7 +390,7 @@ export default function HomeContent({
                     categorySlug={p.category.slug}
                     locale={locale}
                   />
-                </motion.div>
+                </div>
               ))}
             </div>
           ) : null}
@@ -464,14 +417,8 @@ export default function HomeContent({
 
           {posts.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((post, i) => (
-                <motion.div
-                  key={post.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.1 }}
-                >
+              {posts.map((post) => (
+                <div key={post.id}>
                   <Link
                     href={`/${locale}/tin-tuc/${post.slug}`}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300"
@@ -518,7 +465,7 @@ export default function HomeContent({
                       </span>
                     </div>
                   </Link>
-                </motion.div>
+                </div>
               ))}
             </div>
           ) : (
@@ -553,12 +500,8 @@ export default function HomeContent({
                     color: "text-teal-600 bg-teal-50",
                   },
                 ].map((stat, i) => (
-                  <motion.div
+                  <div
                     key={i}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.4, delay: i * 0.1 }}
                     className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-3 text-center shadow-sm sm:p-4"
                   >
                     <div
@@ -572,7 +515,7 @@ export default function HomeContent({
                     <span className="mt-0.5 text-[10px] text-gray-500 sm:text-xs">
                       {stat.label}
                     </span>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>
