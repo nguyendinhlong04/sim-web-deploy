@@ -13,11 +13,14 @@ const updateSchema = z.object({
   status: z.string().optional(),
   publishedAt: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
+  tags: z.array(z.string()).optional(),
+  allowedLocales: z.array(z.string()).optional(),
   translations: z
     .array(
       z.object({
         locale: z.string().min(1),
         title: z.string().min(1),
+        slug: z.string().nullable().optional(),
         metaTitle: z.string().nullable().optional(),
         metaDesc: z.string().nullable().optional(),
         content: z.string().default(""),
@@ -26,6 +29,7 @@ const updateSchema = z.object({
       })
     )
     .optional(),
+  productIds: z.array(z.string()).optional(),
 });
 
 type RouteCtx = { params: { id: string } };
@@ -40,6 +44,17 @@ export async function GET(request: NextRequest, { params }: RouteCtx) {
     include: {
       translations: true,
       author: { select: { id: true, name: true, email: true } },
+      postProducts: {
+        include: {
+          product: {
+            include: {
+              media: { take: 1, orderBy: { sortOrder: "asc" } },
+              translations: true,
+            },
+          },
+        },
+        orderBy: { sortOrder: "asc" },
+      },
     },
   });
 
@@ -65,15 +80,13 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
     );
   }
 
-  const { translations, publishedAt, ...data } = parsed.data;
+  const { translations, publishedAt, productIds, ...data } = parsed.data;
 
-  // Build update payload
   const updateData: Record<string, unknown> = { ...data };
   if (publishedAt !== undefined) {
     updateData.publishedAt = publishedAt ? new Date(publishedAt) : null;
   }
 
-  // Update post base fields
   await prisma.post.update({
     where: { id: params.id },
     data: updateData,
@@ -88,12 +101,35 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
     });
   }
 
-  // Return updated post
+  if (productIds !== undefined) {
+    await prisma.postProduct.deleteMany({ where: { postId: params.id } });
+    if (productIds.length > 0) {
+      await prisma.postProduct.createMany({
+        data: productIds.map((pid, i) => ({
+          postId: params.id,
+          productId: pid,
+          sortOrder: i,
+        })),
+      });
+    }
+  }
+
   const post = await prisma.post.findUnique({
     where: { id: params.id },
     include: {
       translations: true,
       author: { select: { id: true, name: true, email: true } },
+      postProducts: {
+        include: {
+          product: {
+            include: {
+              media: { take: 1, orderBy: { sortOrder: "asc" } },
+              translations: true,
+            },
+          },
+        },
+        orderBy: { sortOrder: "asc" },
+      },
     },
   });
 

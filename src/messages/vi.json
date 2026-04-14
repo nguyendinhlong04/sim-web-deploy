@@ -8,7 +8,8 @@
     "about": "Giới thiệu",
     "news": "Tin tức",
     "contact": "Liên hệ",
-    "admin": "Quản trị"
+    "admin": "Quản trị",
+    "lang": "Ngôn ngữ"
   },
   "Home": {
     "heroTitle": "Giải pháp kết nối và dịch vụ số cho mọi gia đình",
@@ -50,7 +51,11 @@
     "trustSupport": "Hỗ trợ nhanh chóng"
   },
   "Common": {
-    "learnMore": "Xem chi tiết"
+    "learnMore": "Xem chi tiết",
+    "noImage": "Chưa có hình",
+    "sale": "GIẢM GIÁ",
+    "view": "Xem",
+    "menu": "Menu"
   },
   "Pages": {
     "electric": "Sản phẩm Điện",
@@ -69,7 +74,27 @@
     "contactSubmit": "Gửi liên hệ",
     "news": "Tin tức",
     "newsDetail": "Chi tiết bài viết",
-    "newsDetailDesc": "Nội dung bài viết sẽ được cập nhật từ CMS."
+    "newsDetailDesc": "Nội dung bài viết sẽ được cập nhật từ CMS.",
+    "simFilterAll": "Tất cả",
+    "simFilterPocket": "WiFi bỏ túi",
+    "simFilterData": "Data",
+    "simFilterDataVoice": "Data + Thoại",
+    "simFilterHomeWifi": "Home WiFi",
+    "simAllProviders": "Tất cả nhà mạng",
+    "noProductsAvailable": "Chưa có sản phẩm nào.",
+    "noPostsAvailable": "Chưa có bài viết nào.",
+    "moreArticlesSoon": "Sắp có thêm bài viết mới.",
+    "featuredProducts": "Sản phẩm nổi bật",
+    "relatedArticles": "Bài viết liên quan",
+    "minRead": "phút đọc",
+    "commentsCount": "bình luận",
+    "dienFeatures": "Tính năng",
+    "dienHowToApply": "Cách đăng ký",
+    "dienPlans": "Gói dịch vụ",
+    "dienFaq": "Câu hỏi thường gặp",
+    "dienFeatureBadge": "TÍNH NĂNG",
+    "dienNewRegistration": "Đăng ký mới",
+    "dienSwitchProvider": "Chuyển nhà cung cấp"
   },
   "Footer": {
     "company": "Công ty",
@@ -185,5 +210,24 @@
     "ratingTitle": "Đánh giá cuộc trò chuyện",
     "ratingThanks": "Cảm ơn phản hồi của bạn!",
     "connecting": "Đang kết nối..."
+  },
+  "Comments": {
+    "title": "Bình luận",
+    "justNow": "Vừa xong",
+    "hoursAgo": "{hours} giờ trước",
+    "minutesAgo": "{minutes} phút trước",
+    "yourName": "Tên của bạn *",
+    "emailOptional": "Email (không bắt buộc)",
+    "writeReply": "Viết câu trả lời...",
+    "shareThoughts": "Chia sẻ suy nghĩ của bạn...",
+    "posting": "Đang gửi...",
+    "reply": "Trả lời",
+    "postComment": "Gửi bình luận",
+    "cancel": "Hủy",
+    "submitted": "Bình luận đã được gửi và đang chờ duyệt. Cảm ơn bạn!",
+    "noComments": "Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ!",
+    "shareOnFacebook": "Chia sẻ lên Facebook",
+    "shareOnX": "Chia sẻ lên X",
+    "copyLink": "Sao chép liên kết"
   }
 }

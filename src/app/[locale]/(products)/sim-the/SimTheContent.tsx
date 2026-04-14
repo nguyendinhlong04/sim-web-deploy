@@ -43,6 +43,7 @@ export type SimProduct = {
 
 export default function SimTheContent({ products: allProducts }: { products: SimProduct[] }) {
   const t = useTranslations("Pages");
+  const common = useTranslations("Common");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -127,14 +128,14 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
               }`}
             >
               {g.label === "all"
-                ? "All"
+                ? t("simFilterAll")
                 : g.label === "pocket"
-                  ? "Pocket"
+                  ? t("simFilterPocket")
                   : g.label === "data"
-                    ? "Data"
+                    ? t("simFilterData")
                     : g.label === "dataVoice"
-                      ? "Data + Voice"
-                      : "Home Wifi"}
+                      ? t("simFilterDataVoice")
+                      : t("simFilterHomeWifi")}
             </button>
           ))}
         </div>
@@ -145,7 +146,7 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
         >
           {PROVIDERS.map((p) => (
             <option key={p.value} value={p.value}>
-              {p.value === "" ? "All Providers" : p.label}
+              {p.value === "" ? t("simAllProviders") : p.label}
             </option>
           ))}
         </select>
@@ -167,7 +168,7 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
       {/* Product Grid */}
       {products.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-500">
-          No products available at the moment.
+          {t("noProductsAvailable")}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
@@ -189,12 +190,12 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-gray-400">
-                    No image
+                    {common("noImage")}
                   </div>
                 )}
                 {hasBillingPromo(p) && (
                   <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm lg:text-[9px]">
-                    SALE
+                    {common("sale")}
                   </span>
                 )}
                 <div className="absolute bottom-2 right-2 opacity-0 transition-opacity group-hover:opacity-100">

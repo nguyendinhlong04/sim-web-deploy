@@ -75,21 +75,21 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
               <div className="flex w-max min-w-full items-center gap-1 md:justify-center md:gap-2">
                 {hasFeatures && (
                   <a href="#features" className="shrink-0 whitespace-nowrap rounded-full border border-orange-200 bg-orange-50 px-5 py-2 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-100">
-                    {landing!.features[0]?.translation?.buttonText || "Features"}
+                    {landing!.features[0]?.translation?.buttonText || t("dienFeatures")}
                   </a>
                 )}
                 {hasSteps && (
                   <a href="#steps" className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 px-5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100">
-                    {landing!.stepsNew[0]?.translation?.buttonText || "How to Apply"}
+                    {landing!.stepsNew[0]?.translation?.buttonText || t("dienHowToApply")}
                   </a>
                 )}
                 {hasPlans && (
                   <a href="#plans" className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 px-5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100">
-                    {landing!.plans[0]?.translation?.buttonText || "Plans"}
+                    {landing!.plans[0]?.translation?.buttonText || t("dienPlans")}
                   </a>
                 )}
                 {hasFaqs && (
-                  <a href="#faq" className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 px-5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100">FAQ</a>
+                  <a href="#faq" className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 px-5 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100">{t("dienFaq")}</a>
                 )}
                 <Link href={`/${locale}/dien/details`} className="shrink-0 whitespace-nowrap rounded-full border border-orange-300 bg-orange-50 px-5 py-2 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-100">
                   {tElec("detailsLink")}
@@ -130,7 +130,7 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
                       <div className={`flex-1 p-8 md:p-10 ${feature.imageUrl ? `md:w-1/2 ${isEven ? "md:order-1" : "md:order-2"}` : ""}`}>
                         <div className="mb-4 flex items-center gap-3">
                           <span className="text-4xl font-black text-orange-500">{String(idx + 1).padStart(2, "0")}</span>
-                          <span className="rounded bg-orange-500 px-2.5 py-0.5 text-xs font-bold tracking-widest text-white">FEATURE</span>
+                          <span className="rounded bg-orange-500 px-2.5 py-0.5 text-xs font-bold tracking-widest text-white">{t("dienFeatureBadge")}</span>
                         </div>
                         <h3 className="mb-2 text-xl font-extrabold leading-tight text-gray-900 md:text-2xl">{feature.translation?.title || ""}</h3>
                         {feature.translation?.subtitle && <p className="mb-4 text-lg font-bold text-orange-600">{feature.translation.subtitle}</p>}
@@ -149,11 +149,11 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
         <section id="steps" className="scroll-mt-16 px-6 py-16 md:py-24">
           <div className="mx-auto max-w-4xl">
             <h2 className="mb-12 text-center text-2xl font-bold text-gray-900 md:text-3xl">
-              {landing!.stepsNew[0]?.translation?.buttonText || "How to Apply"}
+              {landing!.stepsNew[0]?.translation?.buttonText || t("dienHowToApply")}
             </h2>
             {landing!.stepsNew.length > 0 && (
               <div className="mb-12">
-                <h3 className="mb-8 text-center text-lg font-bold text-gray-800">{landing!.stepsNew[0]?.translation?.buttonText || "New Registration"}</h3>
+                <h3 className="mb-8 text-center text-lg font-bold text-gray-800">{landing!.stepsNew[0]?.translation?.buttonText || t("dienNewRegistration")}</h3>
                 <div className="flex flex-col items-stretch gap-4 md:flex-row md:items-start">
                   {landing!.stepsNew.map((step, idx) => (
                     <div key={step.sectionKey} className="flex flex-1 flex-col items-center md:flex-row">
@@ -175,7 +175,7 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
             )}
             {landing!.stepsSwitch.length > 0 && (
               <div>
-                <h3 className="mb-8 text-center text-lg font-bold text-gray-800">{landing!.stepsSwitch[0]?.translation?.buttonText || "Switch Provider"}</h3>
+                <h3 className="mb-8 text-center text-lg font-bold text-gray-800">{landing!.stepsSwitch[0]?.translation?.buttonText || t("dienSwitchProvider")}</h3>
                 <div className="flex flex-col items-stretch gap-4 md:flex-row md:items-start">
                   {landing!.stepsSwitch.map((step, idx) => (
                     <div key={step.sectionKey} className="flex flex-1 flex-col items-center md:flex-row">
@@ -243,7 +243,7 @@ export default function DienContent({ landing }: { landing: DienLandingData | nu
       {hasFaqs && (
         <section id="faq" className="scroll-mt-16 px-6 py-16 md:py-24">
           <div className="mx-auto max-w-3xl">
-            <h2 className="mb-10 text-center text-2xl font-bold text-gray-900 md:text-3xl">FAQ</h2>
+            <h2 className="mb-10 text-center text-2xl font-bold text-gray-900 md:text-3xl">{t("dienFaq")}</h2>
             <div className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white">
               {landing!.faqs.map((faq) => (
                 <FaqItem key={faq.sectionKey} question={faq.translation?.title || ""} answer={faq.translation?.description || ""} />

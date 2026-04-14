@@ -13,11 +13,14 @@ const createSchema = z.object({
   status: z.string().default("DRAFT"),
   publishedAt: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
+  tags: z.array(z.string()).optional().default([]),
+  allowedLocales: z.array(z.string()).optional().default([]),
   translations: z
     .array(
       z.object({
         locale: z.string().min(1),
         title: z.string().min(1),
+        slug: z.string().nullable().optional(),
         metaTitle: z.string().nullable().optional(),
         metaDesc: z.string().nullable().optional(),
         content: z.string().default(""),
@@ -26,6 +29,7 @@ const createSchema = z.object({
       })
     )
     .min(1),
+  productIds: z.array(z.string()).optional().default([]),
 });
 
 export async function GET(request: NextRequest) {
@@ -47,6 +51,7 @@ export async function GET(request: NextRequest) {
     include: {
       translations: true,
       author: { select: { id: true, name: true, email: true } },
+      _count: { select: { comments: true } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -70,7 +75,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { translations, publishedAt, ...data } = parsed.data;
+  const { translations, publishedAt, productIds, ...data } = parsed.data;
 
   const post = await prisma.post.create({
     data: {
@@ -78,10 +83,21 @@ export async function POST(request: NextRequest) {
       authorId: token.sub as string,
       publishedAt: publishedAt ? new Date(publishedAt) : null,
       translations: { create: translations },
+      ...(productIds.length > 0
+        ? {
+            postProducts: {
+              create: productIds.map((pid, i) => ({
+                productId: pid,
+                sortOrder: i,
+              })),
+            },
+          }
+        : {}),
     },
     include: {
       translations: true,
       author: { select: { id: true, name: true, email: true } },
+      postProducts: { include: { product: { include: { media: { take: 1 } } } }, orderBy: { sortOrder: "asc" } },
     },
   });
 

@@ -8,7 +8,8 @@
     "about": "About",
     "news": "News",
     "contact": "Contact",
-    "admin": "Admin"
+    "admin": "Admin",
+    "lang": "Language"
   },
   "Home": {
     "heroTitle": "Connected services for every household",
@@ -50,7 +51,11 @@
     "trustSupport": "Fast support"
   },
   "Common": {
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "noImage": "No image",
+    "sale": "SALE",
+    "view": "View",
+    "menu": "Menu"
   },
   "Pages": {
     "electric": "Electricity",
@@ -69,7 +74,27 @@
     "contactSubmit": "Send request",
     "news": "News",
     "newsDetail": "Article details",
-    "newsDetailDesc": "Article content will be updated from the CMS."
+    "newsDetailDesc": "Article content will be updated from the CMS.",
+    "simFilterAll": "All",
+    "simFilterPocket": "Pocket WiFi",
+    "simFilterData": "Data",
+    "simFilterDataVoice": "Data + Voice",
+    "simFilterHomeWifi": "Home WiFi",
+    "simAllProviders": "All Providers",
+    "noProductsAvailable": "No products available at the moment.",
+    "noPostsAvailable": "No posts available at the moment.",
+    "moreArticlesSoon": "More articles coming soon.",
+    "featuredProducts": "Featured Products",
+    "relatedArticles": "Related Articles",
+    "minRead": "min read",
+    "commentsCount": "comments",
+    "dienFeatures": "Features",
+    "dienHowToApply": "How to Apply",
+    "dienPlans": "Plans",
+    "dienFaq": "FAQ",
+    "dienFeatureBadge": "FEATURE",
+    "dienNewRegistration": "New Registration",
+    "dienSwitchProvider": "Switch Provider"
   },
   "Footer": {
     "company": "Company",
@@ -185,5 +210,24 @@
     "ratingTitle": "Rate this conversation",
     "ratingThanks": "Thank you for your feedback!",
     "connecting": "Connecting..."
+  },
+  "Comments": {
+    "title": "Comments",
+    "justNow": "Just now",
+    "hoursAgo": "{hours}h ago",
+    "minutesAgo": "{minutes}m ago",
+    "yourName": "Your name *",
+    "emailOptional": "Email (optional)",
+    "writeReply": "Write a reply...",
+    "shareThoughts": "Share your thoughts...",
+    "posting": "Posting...",
+    "reply": "Reply",
+    "postComment": "Post Comment",
+    "cancel": "Cancel",
+    "submitted": "Your comment has been submitted and is pending moderation. Thank you!",
+    "noComments": "No comments yet. Be the first to share your thoughts!",
+    "shareOnFacebook": "Share on Facebook",
+    "shareOnX": "Share on X",
+    "copyLink": "Copy link"
   }
 }

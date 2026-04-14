@@ -20,34 +20,69 @@ model User {
 }
 
 model Post {
-  id           String            @id @default(cuid())
-  slug         String            @unique
-  authorId     String
-  author       User              @relation(fields: [authorId], references: [id])
-  status       String            @default("DRAFT")
-  publishedAt  DateTime?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  translations PostTranslation[]
-  category     String?
+  id             String            @id @default(cuid())
+  slug           String            @unique
+  authorId       String
+  author         User              @relation(fields: [authorId], references: [id])
+  status         String            @default("DRAFT")
+  publishedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  translations   PostTranslation[]
+  category       String?
+  tags           String[]
+  allowedLocales String[]
+  comments       PostComment[]
+  postProducts   PostProduct[]
 
   @@index([status, publishedAt(sort: Desc)])
   @@index([authorId])
 }
 
 model PostTranslation {
-  id          String @id @default(cuid())
+  id          String  @id @default(cuid())
   postId      String
-  post        Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post        Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
   locale      String
   title       String
+  slug        String?
   metaTitle   String?
   metaDesc    String?
-  content     String
+  content     String  @db.Text
   excerpt     String?
   featuredImg String?
 
   @@unique([postId, locale])
+}
+
+model PostComment {
+  id          String        @id @default(cuid())
+  postId      String
+  post        Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      PostComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     PostComment[] @relation("CommentReplies")
+  authorName  String
+  authorEmail String?
+  content     String        @db.Text
+  locale      String        @default("vi")
+  status      String        @default("PENDING")
+  createdAt   DateTime      @default(now())
+
+  @@index([postId, status, createdAt(sort: Desc)])
+  @@index([parentId])
+}
+
+model PostProduct {
+  id        String  @id @default(cuid())
+  postId    String
+  post      Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sortOrder Int     @default(0)
+
+  @@unique([postId, productId])
+  @@index([postId, sortOrder])
 }
 
 model Visitor {
@@ -209,6 +244,7 @@ model Product {
   media         ProductMedia[]
   specs         ProductSpec[]
   variants      ProductVariant[]
+  postProducts  PostProduct[]
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
 
@@ -343,6 +379,38 @@ model LandingSectionTranslation {
   title       String         @default("")
   subtitle    String?
   description String?        @db.Text
+  buttonText  String?
+  buttonUrl   String?
+
+  @@unique([sectionId, locale])
+}
+
+// ── About Page Sections ─────────────────────────────────
+
+model AboutSection {
+  id           String                    @id @default(cuid())
+  sectionType  String                    // HERO, MISSION, VISION, VALUE, STAT, GALLERY, CTA
+  sectionKey   String                    @unique
+  sortOrder    Int                       @default(0)
+  gridSize     String                    @default("MEDIUM") // SMALL, MEDIUM, LARGE
+  imageUrl     String?
+  extraData    String?                   @db.Text // JSON: { icon, statValue, images[], ... }
+  status       String                    @default("PUBLISHED")
+  translations AboutSectionTranslation[]
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+model AboutSectionTranslation {
+  id          String       @id @default(cuid())
+  sectionId   String
+  section     AboutSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  locale      String
+  title       String       @default("")
+  subtitle    String?
+  description String?      @db.Text
   buttonText  String?
   buttonUrl   String?
 

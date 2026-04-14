@@ -19,11 +19,13 @@ export default function AdminLayout({
             </Link>
             <nav className="flex items-center gap-4 text-sm text-gray-600">
               <Link href="/admin/landing">Landing</Link>
+              <Link href="/admin/about">About</Link>
               <Link href="/admin/orders">Orders</Link>
               <Link href="/admin/sim-products">SIM Products</Link>
               <Link href="/admin/categories">Categories</Link>
               <Link href="/admin/products">Products</Link>
               <Link href="/admin/posts">Posts</Link>
+              <Link href="/admin/comments">Comments</Link>
               <AdminChatBadge />
               <Link href="/admin/analytics">Analytics</Link>
               <Link href="/admin/media">Media</Link>

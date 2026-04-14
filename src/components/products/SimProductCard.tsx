@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { getPricingLabels } from "@/lib/pricing-labels";
 
 type SimProductCardProps = {
@@ -36,6 +39,7 @@ export default function SimProductCard({
   promoBillingRate,
   nextBillingDate,
 }: SimProductCardProps) {
+  const common = useTranslations("Common");
   const hasBillingPromo = promoBillingRate != null && billingRate != null;
   const pl = getPricingLabels(locale);
 
@@ -64,12 +68,12 @@ export default function SimProductCard({
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-gray-400">
-            No image
+            {common("noImage")}
           </div>
         )}
         {hasBillingPromo && (
           <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm lg:text-[9px]">
-            SALE
+            {common("sale")}
           </span>
         )}
       </div>

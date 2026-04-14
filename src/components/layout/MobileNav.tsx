@@ -12,6 +12,7 @@ type MobileNavProps = {
 export default function MobileNav({ locale }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("Nav");
+  const common = useTranslations("Common");
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +95,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
       >
         {/* Panel header */}
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
-          <span className="text-sm font-semibold text-gray-800">Menu</span>
+          <span className="text-sm font-semibold text-gray-800">{common("menu")}</span>
           <button
             onClick={close}
             className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"

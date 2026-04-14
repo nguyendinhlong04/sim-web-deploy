@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StructuredData from "@/components/seo/StructuredData";
@@ -86,6 +87,7 @@ export default function SimDetailContent({
 }) {
   const locale = useLocale();
   const router = useRouter();
+  const nav = useTranslations("Nav");
   const [activeImage, setActiveImage] = useState(0);
   const [openInfo, setOpenInfo] = useState<number | null>(0);
   const [infoExpanded, setInfoExpanded] = useState(false);
@@ -141,6 +143,14 @@ export default function SimDetailContent({
 
   return (
     <section className="space-y-8">
+      <nav className="flex items-center gap-1.5 text-sm text-gray-400">
+        <Link href={`/${locale}`} className="transition hover:text-red-500">{nav("home")}</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <Link href={`/${locale}/sim-the`} className="transition hover:text-red-500">{nav("sim")}</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <span className="line-clamp-1 font-medium text-gray-700">{t.name}</span>
+      </nav>
+
       <StructuredData
         data={{
           "@context": "https://schema.org",
