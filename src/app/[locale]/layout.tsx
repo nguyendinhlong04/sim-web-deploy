@@ -29,14 +29,18 @@ export async function generateMetadata({
 
   const siteName = config.companyName || "Company Website";
 
-  const icons = config.logoUrl
-    ? { icon: config.logoUrl, apple: config.logoUrl }
-    : undefined;
-
   return {
     title: siteName,
     description: t("heroSubtitle"),
-    ...(icons && { icons }),
+    icons: config.logoUrl
+      ? {
+          icon: [
+            { url: "/favicon.ico", sizes: "any" },
+            { url: config.logoUrl, type: "image/png" },
+          ],
+          apple: config.logoUrl,
+        }
+      : undefined,
     openGraph: {
       title: siteName,
       description: t("heroSubtitle"),
