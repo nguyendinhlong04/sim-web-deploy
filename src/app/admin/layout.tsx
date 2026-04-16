@@ -1,6 +1,8 @@
 import { getSiteConfig } from "@/lib/site-config";
 import AdminLayoutShell from "@/components/admin/AdminLayoutShell";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata() {
   const config = await getSiteConfig();
   const siteName = config.companyName || "Admin";

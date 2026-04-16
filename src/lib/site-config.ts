@@ -15,15 +15,32 @@ export async function getSiteConfig(): Promise<SiteConfig> {
     return cachedConfig;
   }
 
-  const config = await prisma.siteConfig.upsert({
-    where: { id: "default" },
-    update: {},
-    create: { id: "default" },
-  });
+  try {
+    const config = await prisma.siteConfig.upsert({
+      where: { id: "default" },
+      update: {},
+      create: { id: "default" },
+    });
 
-  cachedConfig = config;
-  cacheTime = now;
-  return config;
+    cachedConfig = config;
+    cacheTime = now;
+    return config;
+  } catch {
+    return {
+      id: "default",
+      companyName: "",
+      companyDesc: "",
+      companyAddress: "",
+      companyPhone: "",
+      companyEmail: "",
+      logoUrl: "",
+      gcsProjectId: "",
+      gcsBucketName: "",
+      gcsClientEmail: "",
+      gcsPrivateKey: "",
+      updatedAt: new Date(),
+    } as SiteConfig;
+  }
 }
 
 /**
