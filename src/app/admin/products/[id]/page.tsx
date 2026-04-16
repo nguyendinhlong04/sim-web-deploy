@@ -13,6 +13,7 @@ import {
 import { locales } from "@/i18n/routing";
 import LanguageTabs from "@/components/admin/LanguageTabs";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Category = {
   id: string;
@@ -40,15 +41,6 @@ type Translation = {
   specs: SpecItem[];
 };
 
-const CONDITIONS = [
-  { value: "", label: "— Không —" },
-  { value: "CU_DEP", label: "Cũ Đẹp" },
-  { value: "TRAY_XUOC", label: "Trầy Xước" },
-  { value: "XUOC_CAN", label: "Xước Cấn" },
-  { value: "DA_KICH_HOAT", label: "Đã Kích Hoạt" },
-  { value: "DOI_BAO_HANH", label: "Đổi Bảo Hành" },
-];
-
 const emptyTranslation = (locale: string): Translation => ({
   locale,
   name: "",
@@ -73,10 +65,20 @@ const inputCls =
 const labelCls = "mb-1 block text-sm font-medium text-gray-700";
 
 export default function ProductFormPage() {
+  const { t } = useAdminLocale();
   const router = useRouter();
   const params = useParams();
   const isNew = params.id === "new";
   const productId = isNew ? null : (params.id as string);
+
+  const conditionOptions = [
+    { value: "", label: t("productEdit.conditionNone") },
+    { value: "CU_DEP", label: t("productEdit.conditionCuDep") },
+    { value: "TRAY_XUOC", label: t("productEdit.conditionTrayXuoc") },
+    { value: "XUOC_CAN", label: t("productEdit.conditionXuocCan") },
+    { value: "DA_KICH_HOAT", label: t("productEdit.conditionDaKichHoat") },
+    { value: "DOI_BAO_HANH", label: t("productEdit.conditionDoiBaoHanh") },
+  ];
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(!isNew);
@@ -102,14 +104,14 @@ export default function ProductFormPage() {
     locales.map((l) => emptyTranslation(l)),
   );
 
-  const currentT = translations.find((t) => t.locale === activeLocale)!;
-  const viName = translations.find((t) => t.locale === "vi")?.name || "";
+  const currentT = translations.find((tr) => tr.locale === activeLocale)!;
+  const viName = translations.find((tr) => tr.locale === "vi")?.name || "";
 
   const updateTranslation = useCallback(
     (field: keyof Translation, value: string | string[] | SpecItem[]) => {
       setTranslations((prev) =>
-        prev.map((t) =>
-          t.locale === activeLocale ? { ...t, [field]: value } : t,
+        prev.map((tr) =>
+          tr.locale === activeLocale ? { ...tr, [field]: value } : tr,
         ),
       );
     },
@@ -172,7 +174,7 @@ export default function ProductFormPage() {
     const loadedTranslations = locales.map((locale) => {
       const existing = (
         p.translations as (Translation & { specs?: SpecItem[] | null })[]
-      )?.find((t) => t.locale === locale);
+      )?.find((tr) => tr.locale === locale);
       if (existing) {
         const tSpecs =
           existing.specs && Array.isArray(existing.specs) && existing.specs.length > 0
@@ -259,22 +261,22 @@ export default function ProductFormPage() {
   async function handleSave() {
     setSaving(true);
     const filledTranslations = translations
-      .filter((t) => t.name.trim() !== "")
-      .map((t) => ({
-        locale: t.locale,
-        name: t.name,
-        description: t.description || null,
-        highlights: t.highlights.filter(Boolean),
-        specs: t.specs.filter((s) => s.key.trim() && s.value.trim()),
+      .filter((tr) => tr.name.trim() !== "")
+      .map((tr) => ({
+        locale: tr.locale,
+        name: tr.name,
+        description: tr.description || null,
+        highlights: tr.highlights.filter(Boolean),
+        specs: tr.specs.filter((s) => s.key.trim() && s.value.trim()),
       }));
 
-    const viT = filledTranslations.find((t) => t.locale === "vi");
+    const viT = filledTranslations.find((tr) => tr.locale === "vi");
     const primaryName = viT?.name || filledTranslations[0]?.name || "";
     const primaryDesc = viT?.description || filledTranslations[0]?.description || null;
     const primaryHighlights = viT?.highlights || filledTranslations[0]?.highlights || [];
 
     const viSpecs =
-      filledTranslations.find((t) => t.locale === "vi")?.specs || [];
+      filledTranslations.find((tr) => tr.locale === "vi")?.specs || [];
 
     const payload = {
       slug,
@@ -316,12 +318,12 @@ export default function ProductFormPage() {
       router.push("/admin/products");
     } else {
       const err = await res.json().catch(() => ({}));
-      alert("Lỗi: " + (err.error || "Không thể lưu"));
+      alert(t("productEdit.errorPrefix") + (err.error || t("productEdit.cannotSave")));
     }
   }
 
   if (loading) {
-    return <p className="text-gray-500">Đang tải...</p>;
+    return <p className="text-gray-500">{t("common.loading")}</p>;
   }
 
   const discountPct =
@@ -341,7 +343,7 @@ export default function ProductFormPage() {
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <h1 className="text-2xl font-bold text-gray-900">
-          {isNew ? "Thêm sản phẩm" : "Sửa sản phẩm"}
+          {isNew ? t("productEdit.addProduct") : t("productEdit.editProduct")}
         </h1>
       </div>
 
@@ -354,7 +356,7 @@ export default function ProductFormPage() {
         {/* Basic Info */}
         <section className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-base font-semibold text-gray-900">
-            Thông tin cơ bản
+            {t("productEdit.basicInfo")}
             <span className="ml-2 text-sm font-normal text-blue-600">
               ({activeLocale.toUpperCase()})
             </span>
@@ -362,7 +364,7 @@ export default function ProductFormPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
               <label className={labelCls}>
-                Tên sản phẩm ({activeLocale.toUpperCase()})
+                {t("productEdit.productName")} ({activeLocale.toUpperCase()})
               </label>
               <input
                 className={inputCls}
@@ -374,7 +376,7 @@ export default function ProductFormPage() {
             {activeLocale === "vi" && (
               <>
                 <div>
-                  <label className={labelCls}>Slug</label>
+                  <label className={labelCls}>{t("common.slug")}</label>
                   <input
                     className={inputCls}
                     value={slug}
@@ -390,7 +392,7 @@ export default function ProductFormPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Thương hiệu</label>
+                  <label className={labelCls}>{t("productEdit.brand")}</label>
                   <input
                     className={inputCls}
                     value={brand}
@@ -399,29 +401,29 @@ export default function ProductFormPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Danh mục</label>
+                  <label className={labelCls}>{t("productEdit.categoryLabel")}</label>
                   <select
                     className={inputCls}
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
                   >
-                    <option value="">— Chọn —</option>
+                    <option value="">{t("productEdit.selectCategory")}</option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.translations.find((t) => t.locale === "vi")?.name ||
+                        {c.translations.find((tr) => tr.locale === "vi")?.name ||
                           c.name}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Tình trạng máy</label>
+                  <label className={labelCls}>{t("productEdit.conditionLabel")}</label>
                   <select
                     className={inputCls}
                     value={condition}
                     onChange={(e) => setCondition(e.target.value)}
                   >
-                    {CONDITIONS.map((c) => (
+                    {conditionOptions.map((c) => (
                       <option key={c.value} value={c.value}>
                         {c.label}
                       </option>
@@ -429,7 +431,7 @@ export default function ProductFormPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Trạng thái</label>
+                  <label className={labelCls}>{t("productEdit.statusLabel")}</label>
                   <select
                     className={inputCls}
                     value={status}
@@ -440,7 +442,7 @@ export default function ProductFormPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Thứ tự</label>
+                  <label className={labelCls}>{t("productEdit.orderLabel")}</label>
                   <input
                     type="number"
                     className={inputCls}
@@ -459,11 +461,11 @@ export default function ProductFormPage() {
         {activeLocale === "vi" && (
           <section className="rounded-lg border border-gray-200 bg-white p-6">
             <h2 className="mb-4 text-base font-semibold text-gray-900">
-              Giá sản phẩm
+              {t("productEdit.pricing")}
             </h2>
             <div className="grid gap-4 md:grid-cols-3">
               <div>
-                <label className={labelCls}>Giá gốc (JPY)</label>
+                <label className={labelCls}>{t("productEdit.originalPrice")}</label>
                 <input
                   type="number"
                   className={inputCls}
@@ -474,7 +476,7 @@ export default function ProductFormPage() {
                 />
               </div>
               <div>
-                <label className={labelCls}>Giá bán (JPY)</label>
+                <label className={labelCls}>{t("productEdit.salePrice")}</label>
                 <input
                   type="number"
                   className={inputCls}
@@ -484,13 +486,13 @@ export default function ProductFormPage() {
                       e.target.value === "" ? "" : parseFloat(e.target.value),
                     )
                   }
-                  placeholder="Để trống nếu không giảm"
+                  placeholder={t("productEdit.salePricePlaceholder")}
                 />
               </div>
               <div className="flex items-end">
                 {discountPct && (
                   <span className="rounded bg-red-100 px-3 py-2 text-sm font-bold text-red-600">
-                    Giảm {discountPct}%
+                    {t("productEdit.discountPct")} {discountPct}%
                   </span>
                 )}
               </div>
@@ -501,12 +503,12 @@ export default function ProductFormPage() {
         {/* Description */}
         <section className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-base font-semibold text-gray-900">
-            Mô tả ({activeLocale.toUpperCase()})
+            {t("productEdit.descriptionSection")} ({activeLocale.toUpperCase()})
           </h2>
           <RichTextEditor
             value={currentT.description}
             onChange={(html) => updateTranslation("description", html)}
-            placeholder="Mô tả chi tiết sản phẩm..."
+            placeholder={t("productEdit.descriptionPlaceholder")}
             minHeight="180px"
           />
         </section>
@@ -514,7 +516,7 @@ export default function ProductFormPage() {
         {/* Highlights */}
         <section className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-base font-semibold text-gray-900">
-            Tính năng nổi bật ({activeLocale.toUpperCase()})
+            {t("productEdit.highlights")} ({activeLocale.toUpperCase()})
           </h2>
           <div className="space-y-2">
             {currentT.highlights.map((h, i) => (
@@ -527,7 +529,7 @@ export default function ProductFormPage() {
                     copy[i] = e.target.value;
                     updateTranslation("highlights", copy);
                   }}
-                  placeholder="Tính năng..."
+                  placeholder={t("productEdit.featurePlaceholder")}
                 />
                 <button
                   onClick={() =>
@@ -551,7 +553,7 @@ export default function ProductFormPage() {
             className="mt-2 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
             type="button"
           >
-            <Plus className="h-4 w-4" /> Thêm tính năng
+            <Plus className="h-4 w-4" /> {t("productEdit.addFeature")}
           </button>
         </section>
 
@@ -559,7 +561,7 @@ export default function ProductFormPage() {
         {activeLocale === "vi" && (
           <section className="rounded-lg border border-gray-200 bg-white p-6">
             <h2 className="mb-4 text-base font-semibold text-gray-900">
-              Hình ảnh &amp; Video
+              {t("productEdit.mediaSection")}
             </h2>
 
             {media.length > 0 && (
@@ -590,7 +592,7 @@ export default function ProductFormPage() {
                     </button>
                     {idx === 0 && (
                       <span className="absolute bottom-1 left-1 rounded bg-blue-600 px-1 py-0.5 text-[9px] font-medium text-white">
-                        Chính
+                        {t("productEdit.primaryBadge")}
                       </span>
                     )}
                   </div>
@@ -602,7 +604,7 @@ export default function ProductFormPage() {
               <label className="cursor-pointer rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600">
                 <span className="flex items-center gap-2">
                   <ImageIcon className="h-4 w-4" />
-                  Tải ảnh lên
+                  {t("productEdit.uploadImages")}
                 </span>
                 <input
                   type="file"
@@ -618,12 +620,12 @@ export default function ProductFormPage() {
                 />
               </label>
               {uploadingMedia && (
-                <span className="text-xs text-gray-500">Đang tải lên...</span>
+                <span className="text-xs text-gray-500">{t("productEdit.uploadingMedia")}</span>
               )}
             </div>
 
             <div className="mt-4">
-              <label className={labelCls}>Thêm video (URL)</label>
+              <label className={labelCls}>{t("productEdit.addVideo")}</label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -644,7 +646,7 @@ export default function ProductFormPage() {
                     }
                   }}
                 >
-                  Thêm
+                  {t("common.add")}
                 </button>
               </div>
             </div>
@@ -654,7 +656,7 @@ export default function ProductFormPage() {
         {/* Specs */}
         <section className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-base font-semibold text-gray-900">
-            Thông số kỹ thuật
+            {t("productEdit.specs")}
             <span className="ml-2 text-sm font-normal text-blue-600">
               ({activeLocale.toUpperCase()})
             </span>
@@ -670,7 +672,7 @@ export default function ProductFormPage() {
                     copy[i] = { ...copy[i], key: e.target.value };
                     updateTranslation("specs", copy);
                   }}
-                  placeholder="Tên (vd: Màn hình)"
+                  placeholder={t("productEdit.specKeyPlaceholder")}
                 />
                 <input
                   className={inputCls}
@@ -680,7 +682,7 @@ export default function ProductFormPage() {
                     copy[i] = { ...copy[i], value: e.target.value };
                     updateTranslation("specs", copy);
                   }}
-                  placeholder="Giá trị (vd: 6.7 inch OLED)"
+                  placeholder={t("productEdit.specValuePlaceholder")}
                 />
                 <button
                   onClick={() =>
@@ -707,7 +709,7 @@ export default function ProductFormPage() {
             className="mt-2 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
             type="button"
           >
-            <Plus className="h-4 w-4" /> Thêm thông số
+            <Plus className="h-4 w-4" /> {t("productEdit.addSpec")}
           </button>
         </section>
 
@@ -715,7 +717,7 @@ export default function ProductFormPage() {
         {activeLocale === "vi" && (
           <section className="rounded-lg border border-gray-200 bg-white p-6">
             <h2 className="mb-4 text-base font-semibold text-gray-900">
-              Phiên bản / Màu sắc
+              {t("productEdit.variants")}
             </h2>
             <div className="space-y-3">
               {variants.map((v, i) => (
@@ -731,7 +733,7 @@ export default function ProductFormPage() {
                       copy[i] = { ...copy[i], name: e.target.value };
                       setVariants(copy);
                     }}
-                    placeholder="Tên (vd: Bạc)"
+                    placeholder={t("productEdit.variantNamePlaceholder")}
                   />
                   <input
                     type="color"
@@ -755,7 +757,7 @@ export default function ProductFormPage() {
                       };
                       setVariants(copy);
                     }}
-                    placeholder="Giá gốc"
+                    placeholder={t("productEdit.variantOriginalPrice")}
                   />
                   <input
                     type="number"
@@ -772,7 +774,7 @@ export default function ProductFormPage() {
                       };
                       setVariants(copy);
                     }}
-                    placeholder="Giá bán"
+                    placeholder={t("productEdit.variantSalePrice")}
                   />
                   <input
                     type="number"
@@ -786,7 +788,7 @@ export default function ProductFormPage() {
                       };
                       setVariants(copy);
                     }}
-                    placeholder="Kho"
+                    placeholder={t("productEdit.variantStock")}
                   />
                   <button
                     onClick={() =>
@@ -818,7 +820,7 @@ export default function ProductFormPage() {
               className="mt-3 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
               type="button"
             >
-              <Plus className="h-4 w-4" /> Thêm phiên bản
+              <Plus className="h-4 w-4" /> {t("productEdit.addVariant")}
             </button>
           </section>
         )}
@@ -829,7 +831,7 @@ export default function ProductFormPage() {
             href="/admin/products"
             className="rounded-lg border border-gray-300 px-6 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
           >
-            Hủy
+            {t("productEdit.cancelButton")}
           </Link>
           <button
             onClick={handleSave}
@@ -837,7 +839,7 @@ export default function ProductFormPage() {
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Đang lưu..." : "Lưu sản phẩm"}
+            {saving ? t("common.saving") : t("productEdit.saveProduct")}
           </button>
         </div>
       </div>

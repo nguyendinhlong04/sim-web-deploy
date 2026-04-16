@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Save, Loader2 } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const LOCALES = [
   { code: "vi", name: "Tiếng Việt", flag: "🇻🇳", defaultGreeting: "Xin chào! Chúng tôi có thể giúp gì cho bạn?" },
@@ -22,6 +23,7 @@ interface Greeting {
 }
 
 export default function GreetingSettings() {
+  const { t } = useAdminLocale();
   const [greetings, setGreetings] = useState<Greeting[]>(
     LOCALES.map((l) => ({
       locale: l.code,
@@ -81,9 +83,9 @@ export default function GreetingSettings() {
   return (
     <div className="rounded-lg border border-gray-200 bg-white">
       <div className="border-b border-gray-200 px-6 py-4">
-        <h2 className="text-base font-semibold text-gray-900">Auto-Greetings</h2>
+        <h2 className="text-base font-semibold text-gray-900">{t("chatSettings.autoGreetings")}</h2>
         <p className="text-xs text-gray-500">
-          Configure the greeting message sent automatically when a visitor starts a chat in each language.
+          {t("chatSettings.greetingsDesc")}
         </p>
       </div>
       <div className="divide-y divide-gray-100">
@@ -100,7 +102,7 @@ export default function GreetingSettings() {
                   </span>
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500">Active</span>
+                  <span className="text-xs text-gray-500">{t("chatSettings.activeLabel")}</span>
                   <input
                     type="checkbox"
                     checked={g.isActive}
@@ -126,7 +128,7 @@ export default function GreetingSettings() {
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-          {saved ? "Saved!" : "Save Greetings"}
+          {saved ? t("chatSettings.savedGreetings") : t("chatSettings.saveGreetings")}
         </button>
       </div>
     </div>

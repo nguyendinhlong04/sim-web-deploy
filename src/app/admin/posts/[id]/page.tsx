@@ -7,6 +7,7 @@ import LanguageTabs from "@/components/admin/LanguageTabs";
 import dynamic from "next/dynamic";
 import ProductPicker from "@/components/admin/ProductPicker";
 import { X, Eye, Check, Globe, ChevronDown } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const RichTextEditor = dynamic(
   () => import("@/components/admin/RichTextEditor"),
@@ -81,6 +82,7 @@ type PageProps = { params: { id: string } };
 
 export default function AdminPostEditPage({ params }: PageProps) {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const isNew = params.id === "new";
   const [form, setForm] = useState<FormData>(emptyForm);
   const [activeLocale, setActiveLocale] = useState("vi");
@@ -102,7 +104,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
       .then((data) => {
         if (!data) return;
         const loadedTranslations = locales.map((locale) => {
-          const existing = data.translations?.find((t: Translation) => t.locale === locale);
+          const existing = data.translations?.find((tr: Translation) => tr.locale === locale);
           return existing ? { ...emptyTranslation(locale), ...existing } : emptyTranslation(locale);
         });
         type PostProductResponse = {
@@ -138,14 +140,14 @@ export default function AdminPostEditPage({ params }: PageProps) {
       .catch(() => setStatus("error"));
   }, [isNew, params.id, router]);
 
-  const currentTranslation = form.translations.find((t) => t.locale === activeLocale)!;
+  const currentTranslation = form.translations.find((tr) => tr.locale === activeLocale)!;
 
   const updateTranslation = useCallback(
     (field: keyof Translation, value: string) => {
       setForm((prev) => ({
         ...prev,
-        translations: prev.translations.map((t) =>
-          t.locale === activeLocale ? { ...t, [field]: value } : t
+        translations: prev.translations.map((tr) =>
+          tr.locale === activeLocale ? { ...tr, [field]: value } : tr
         ),
       }));
     },
@@ -155,12 +157,12 @@ export default function AdminPostEditPage({ params }: PageProps) {
   // Auto-generate slug from Vietnamese title
   useEffect(() => {
     if (!isNew) return;
-    const viTitle = form.translations.find((t) => t.locale === "vi")?.title ?? "";
+    const viTitle = form.translations.find((tr) => tr.locale === "vi")?.title ?? "";
     if (viTitle) {
       setForm((prev) => ({ ...prev, slug: slugify(viTitle) }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.translations.find((t) => t.locale === "vi")?.title, isNew]);
+  }, [form.translations.find((tr) => tr.locale === "vi")?.title, isNew]);
 
   // Auto-generate per-locale slug from title
   useEffect(() => {
@@ -176,10 +178,10 @@ export default function AdminPostEditPage({ params }: PageProps) {
     e.preventDefault();
     setStatus("saving");
 
-    const filledTranslations = form.translations.filter((t) => t.title.trim() !== "");
+    const filledTranslations = form.translations.filter((tr) => tr.title.trim() !== "");
 
     if (filledTranslations.length === 0) {
-      alert("Please fill in at least one translation with a title.");
+      alert(t("posts.validationFillTitle"));
       setStatus("idle");
       return;
     }
@@ -191,13 +193,13 @@ export default function AdminPostEditPage({ params }: PageProps) {
       category: form.category || null,
       tags: form.tags,
       allowedLocales: form.allowedLocales,
-      translations: filledTranslations.map((t) => ({
-        ...t,
-        slug: t.slug || null,
-        metaTitle: t.metaTitle || null,
-        metaDesc: t.metaDesc || null,
-        excerpt: t.excerpt || null,
-        featuredImg: t.featuredImg || null,
+      translations: filledTranslations.map((tr) => ({
+        ...tr,
+        slug: tr.slug || null,
+        metaTitle: tr.metaTitle || null,
+        metaDesc: tr.metaDesc || null,
+        excerpt: tr.excerpt || null,
+        featuredImg: tr.featuredImg || null,
       })),
       productIds: form.products.map((p) => p.id),
     };
@@ -250,7 +252,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
   };
 
   const removeTag = (tag: string) => {
-    setForm((p) => ({ ...p, tags: p.tags.filter((t) => t !== tag) }));
+    setForm((p) => ({ ...p, tags: p.tags.filter((tg) => tg !== tag) }));
   };
 
   const toggleLocale = (locale: string) => {
@@ -263,7 +265,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
     });
   };
 
-  const filledLocales = form.translations.filter((t) => t.title.trim()).map((t) => t.locale);
+  const filledLocales = form.translations.filter((tr) => tr.title.trim()).map((tr) => tr.locale);
 
   const inputCls = "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
   const labelCls = "mb-1 block text-sm font-medium text-gray-700";
@@ -282,20 +284,20 @@ export default function AdminPostEditPage({ params }: PageProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-gray-900">
-          {isNew ? "New Post" : "Edit Post"}
+          {isNew ? t("posts.newPost") : t("posts.editPost")}
         </h1>
         <div className="flex items-center gap-2">
           {status === "saved" && (
             <span className="flex items-center gap-1 rounded bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
-              <Check size={14} /> Saved
+              <Check size={14} /> {t("common.saved")}
             </span>
           )}
           {status === "error" && (
-            <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">Error saving</span>
+            <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">{t("common.errorSaving")}</span>
           )}
           <button type="button" onClick={() => router.push("/admin/posts")}
             className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
-            Back to List
+            {t("common.backToList")}
           </button>
         </div>
       </div>
@@ -306,7 +308,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
         <div className="ml-auto flex items-center gap-1">
           {locales.map((l) => (
             <span key={l} className={`inline-block h-2 w-2 rounded-full ${filledLocales.includes(l) ? "bg-green-500" : "bg-gray-300"}`}
-              title={`${l.toUpperCase()}: ${filledLocales.includes(l) ? "has content" : "empty"}`} />
+              title={`${l.toUpperCase()}: ${filledLocales.includes(l) ? t("posts.hasContent") : t("posts.empty")}`} />
           ))}
         </div>
       </div>
@@ -321,7 +323,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
                 type="text"
                 value={currentTranslation.title}
                 onChange={(e) => updateTranslation("title", e.target.value)}
-                placeholder="Post title..."
+                placeholder={t("posts.postTitle")}
                 className="w-full border-0 bg-transparent text-2xl font-bold text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-0"
               />
               <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
@@ -338,19 +340,19 @@ export default function AdminPostEditPage({ params }: PageProps) {
 
             {/* Excerpt */}
             <div className={cardCls}>
-              <label className={labelCls}>Excerpt ({activeLocale.toUpperCase()})</label>
+              <label className={labelCls}>{t("posts.excerpt")} ({activeLocale.toUpperCase()})</label>
               <textarea
                 className={inputCls}
                 rows={2}
                 value={currentTranslation.excerpt}
                 onChange={(e) => updateTranslation("excerpt", e.target.value)}
-                placeholder="Short summary of the post..."
+                placeholder={t("posts.excerptPlaceholder")}
               />
             </div>
 
             {/* Content */}
             <div className={cardCls}>
-              <label className={labelCls}>Content ({activeLocale.toUpperCase()})</label>
+              <label className={labelCls}>{t("posts.content")} ({activeLocale.toUpperCase()})</label>
               <RichTextEditor
                 value={currentTranslation.content}
                 onChange={(html) => updateTranslation("content", html)}
@@ -361,7 +363,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
 
             {/* Products */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Embedded Products</h3>
+              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.embeddedProducts")}</h3>
               <ProductPicker
                 selectedProducts={form.products}
                 onChange={(products) => setForm((p) => ({ ...p, products }))}
@@ -373,44 +375,44 @@ export default function AdminPostEditPage({ params }: PageProps) {
           <div className="space-y-4">
             {/* Publish */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Publish</h3>
+              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.publish")}</h3>
               <div className="space-y-3">
                 <div>
-                  <label className={labelCls}>Status</label>
+                  <label className={labelCls}>{t("common.status")}</label>
                   <select className={inputCls} value={form.status}
                     onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="DRAFT">Draft</option>
-                    <option value="PUBLISHED">Published</option>
+                    <option value="DRAFT">{t("common.draft")}</option>
+                    <option value="PUBLISHED">{t("common.published")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Publish Date</label>
+                  <label className={labelCls}>{t("posts.publishDate")}</label>
                   <input type="date" className={inputCls} value={form.publishedAt}
                     onChange={(e) => setForm((p) => ({ ...p, publishedAt: e.target.value }))} />
                 </div>
                 <button type="submit" disabled={status === "saving"}
                   className="w-full rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-                  {status === "saving" ? "Saving..." : isNew ? "Create Post" : "Save Post"}
+                  {status === "saving" ? t("common.saving") : isNew ? t("posts.createPost") : t("posts.savePost")}
                 </button>
               </div>
             </div>
 
             {/* Post slug */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Post Slug</h3>
+              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.postSlug")}</h3>
               <input type="text" className={inputCls} value={form.slug}
                 onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                 placeholder="auto-generated-from-title" />
-              <p className="mt-1 text-xs text-gray-400">Primary identifier used as fallback URL</p>
+              <p className="mt-1 text-xs text-gray-400">{t("posts.slugHint")}</p>
             </div>
 
             {/* Category */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Category</h3>
+              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.category")}</h3>
               <div className="relative">
                 <select className={inputCls} value={form.category}
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}>
-                  <option value="">Select category...</option>
+                  <option value="">{t("posts.selectCategory")}</option>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
                   ))}
@@ -421,7 +423,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
 
             {/* Tags */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Tags</h3>
+              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.tags")}</h3>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {form.tags.map((tag) => (
                   <span key={tag}
@@ -437,10 +439,10 @@ export default function AdminPostEditPage({ params }: PageProps) {
                 <input type="text" className={inputCls} value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-                  placeholder="Add tag..." />
+                  placeholder={t("posts.addTag")} />
                 <button type="button" onClick={addTag}
                   className="shrink-0 rounded-md bg-gray-100 px-3 py-2 text-sm hover:bg-gray-200">
-                  Add
+                  {t("common.add")}
                 </button>
               </div>
             </div>
@@ -448,9 +450,9 @@ export default function AdminPostEditPage({ params }: PageProps) {
             {/* Allowed locales */}
             <div className={cardCls}>
               <h3 className="mb-1 text-sm font-semibold text-gray-900 flex items-center gap-1.5">
-                <Globe size={14} /> Language Visibility
+                <Globe size={14} /> {t("posts.languageVisibility")}
               </h3>
-              <p className="mb-3 text-xs text-gray-400">Empty = visible for all languages</p>
+              <p className="mb-3 text-xs text-gray-400">{t("posts.languageVisibilityHint")}</p>
               <div className="grid grid-cols-4 gap-2">
                 {locales.map((l) => (
                   <label key={l} className="flex items-center gap-1.5 text-xs">
@@ -467,7 +469,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
             {/* Featured Image */}
             <div className={cardCls}>
               <h3 className="mb-3 text-sm font-semibold text-gray-900">
-                Featured Image ({activeLocale.toUpperCase()})
+                {t("posts.featuredImage")} ({activeLocale.toUpperCase()})
               </h3>
               {currentTranslation.featuredImg ? (
                 <div className="group relative mb-3">
@@ -481,7 +483,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
                 </div>
               ) : (
                 <div className="mb-3 flex h-28 w-full items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-sm text-gray-400">
-                  No image
+                  {t("common.noImage")}
                 </div>
               )}
               <input type="file" accept="image/*"
@@ -491,10 +493,10 @@ export default function AdminPostEditPage({ params }: PageProps) {
                   if (file) void handleFeaturedImgUpload(file);
                   e.target.value = "";
                 }} />
-              {uploadingImg && <span className="ml-2 text-xs text-gray-500">Uploading...</span>}
+              {uploadingImg && <span className="ml-2 text-xs text-gray-500">{t("common.uploading")}</span>}
               <input type="text" className={`${inputCls} mt-2`} value={currentTranslation.featuredImg}
                 onChange={(e) => updateTranslation("featuredImg", e.target.value)}
-                placeholder="Or paste image URL..." />
+                placeholder={t("posts.orPasteImageUrl")} />
             </div>
 
             {/* SEO */}
@@ -502,33 +504,33 @@ export default function AdminPostEditPage({ params }: PageProps) {
               <button type="button" onClick={() => setSeoOpen(!seoOpen)}
                 className="flex w-full items-center justify-between text-sm font-semibold text-gray-900">
                 <span className="flex items-center gap-1.5">
-                  <Eye size={14} /> SEO ({activeLocale.toUpperCase()})
+                  <Eye size={14} /> {t("posts.seo")} ({activeLocale.toUpperCase()})
                 </span>
                 <ChevronDown size={14} className={`transition ${seoOpen ? "rotate-180" : ""}`} />
               </button>
               {seoOpen && (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <label className={labelCls}>Meta Title</label>
+                    <label className={labelCls}>{t("posts.metaTitle")}</label>
                     <input type="text" className={inputCls} value={currentTranslation.metaTitle}
                       onChange={(e) => updateTranslation("metaTitle", e.target.value)}
-                      placeholder="SEO title (defaults to post title)" />
+                      placeholder={t("posts.metaTitlePlaceholder")} />
                     <p className="mt-0.5 text-[11px] text-gray-400">
                       {(currentTranslation.metaTitle || currentTranslation.title).length}/60 characters
                     </p>
                   </div>
                   <div>
-                    <label className={labelCls}>Meta Description</label>
+                    <label className={labelCls}>{t("posts.metaDescription")}</label>
                     <textarea className={inputCls} rows={2} value={currentTranslation.metaDesc}
                       onChange={(e) => updateTranslation("metaDesc", e.target.value)}
-                      placeholder="SEO description for search engines" />
+                      placeholder={t("posts.metaDescPlaceholder")} />
                     <p className="mt-0.5 text-[11px] text-gray-400">
                       {(currentTranslation.metaDesc || "").length}/160 characters
                     </p>
                   </div>
                   {/* SEO Preview */}
                   <div className="rounded-lg bg-gray-50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Preview</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">{t("posts.preview")}</p>
                     <p className="text-sm font-medium text-blue-800 line-clamp-1">
                       {currentTranslation.metaTitle || currentTranslation.title || "Post Title"}
                     </p>

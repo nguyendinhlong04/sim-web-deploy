@@ -17,6 +17,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
 import { useEffect, useCallback, useState, useRef } from "react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import {
   Bold,
   Italic,
@@ -203,6 +204,7 @@ export default function RichTextEditor({
     }
   }, [value, editor]);
 
+  const { t } = useAdminLocale();
   const [headingOpen, setHeadingOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
@@ -267,12 +269,12 @@ export default function RichTextEditor({
   if (!editor) return null;
 
   const headingLabel = editor.isActive("heading", { level: 1 })
-    ? "Heading 1"
+    ? t("richTextEditor.heading1")
     : editor.isActive("heading", { level: 2 })
-      ? "Heading 2"
+      ? t("richTextEditor.heading2")
       : editor.isActive("heading", { level: 3 })
-        ? "Heading 3"
-        : "Normal";
+        ? t("richTextEditor.heading3")
+        : t("richTextEditor.normalText");
 
   const ICON = 16;
   const chars = editor.storage.characterCount.characters();
@@ -283,26 +285,26 @@ export default function RichTextEditor({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 bg-gray-50/80 px-1.5 py-1">
         {/* Undo / Redo */}
-        <ToolbarBtn onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title="Undo">
+        <ToolbarBtn onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t("richTextEditor.undo")}>
           <Undo2 size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title="Redo">
+        <ToolbarBtn onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t("richTextEditor.redo")}>
           <Redo2 size={ICON} />
         </ToolbarBtn>
 
         <Sep />
 
         {/* Text formatting */}
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")} title="Bold">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")} title={t("richTextEditor.bold")}>
           <Bold size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive("italic")} title="Italic">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive("italic")} title={t("richTextEditor.italic")}>
           <Italic size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive("underline")} title="Underline">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive("underline")} title={t("richTextEditor.underline")}>
           <UnderlineIcon size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive("strike")} title="Strikethrough">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive("strike")} title={t("richTextEditor.strikethrough")}>
           <Strikethrough size={ICON} />
         </ToolbarBtn>
 
@@ -318,7 +320,7 @@ export default function RichTextEditor({
               type="button"
               onClick={() => { closeAll(); setHeadingOpen((p) => !p); }}
               className="flex h-8 items-center gap-1 rounded-md px-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
-              title="Heading"
+              title={t("richTextEditor.heading")}
             >
               <span className="min-w-[4.5rem] text-left text-xs font-medium">{headingLabel}</span>
               <ChevronDown size={14} />
@@ -327,77 +329,77 @@ export default function RichTextEditor({
         >
           <button type="button" onClick={() => { editor.chain().focus().setParagraph().run(); setHeadingOpen(false); }}
             className={`flex w-full items-center px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${!editor.isActive("heading") ? "font-semibold text-blue-700" : "text-gray-700"}`}>
-            Normal text
+            {t("richTextEditor.normalText")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 1 }).run(); setHeadingOpen(false); }}
             className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 1 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
-            <Heading1 size={16} /> Heading 1
+            <Heading1 size={16} /> {t("richTextEditor.heading1")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 2 }).run(); setHeadingOpen(false); }}
             className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 2 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
-            <Heading2 size={16} /> Heading 2
+            <Heading2 size={16} /> {t("richTextEditor.heading2")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 3 }).run(); setHeadingOpen(false); }}
             className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 3 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
-            <Heading3 size={16} /> Heading 3
+            <Heading3 size={16} /> {t("richTextEditor.heading3")}
           </button>
         </Dropdown>
 
         <Sep />
 
         {/* Alignment */}
-        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("left").run()} active={editor.isActive({ textAlign: "left" })} title="Align left">
+        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("left").run()} active={editor.isActive({ textAlign: "left" })} title={t("richTextEditor.alignLeft")}>
           <AlignLeft size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("center").run()} active={editor.isActive({ textAlign: "center" })} title="Align center">
+        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("center").run()} active={editor.isActive({ textAlign: "center" })} title={t("richTextEditor.alignCenter")}>
           <AlignCenter size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("right").run()} active={editor.isActive({ textAlign: "right" })} title="Align right">
+        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("right").run()} active={editor.isActive({ textAlign: "right" })} title={t("richTextEditor.alignRight")}>
           <AlignRight size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("justify").run()} active={editor.isActive({ textAlign: "justify" })} title="Justify">
+        <ToolbarBtn onClick={() => editor.chain().focus().setTextAlign("justify").run()} active={editor.isActive({ textAlign: "justify" })} title={t("richTextEditor.justify")}>
           <AlignJustify size={ICON} />
         </ToolbarBtn>
 
         <Sep />
 
         {/* Lists */}
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleBulletList().run()} active={editor.isActive("bulletList")} title="Bullet list">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleBulletList().run()} active={editor.isActive("bulletList")} title={t("richTextEditor.bulletList")}>
           <List size={ICON} />
         </ToolbarBtn>
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive("orderedList")} title="Numbered list">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive("orderedList")} title={t("richTextEditor.numberedList")}>
           <ListOrdered size={ICON} />
         </ToolbarBtn>
 
         <Sep />
 
         {/* Link */}
-        <ToolbarBtn onClick={setLink} active={editor.isActive("link")} title="Insert link">
+        <ToolbarBtn onClick={setLink} active={editor.isActive("link")} title={t("richTextEditor.insertLink")}>
           <LinkIcon size={ICON} />
         </ToolbarBtn>
         {editor.isActive("link") && (
-          <ToolbarBtn onClick={() => editor.chain().focus().unsetLink().run()} title="Remove link">
+          <ToolbarBtn onClick={() => editor.chain().focus().unsetLink().run()} title={t("richTextEditor.removeLink")}>
             <Unlink size={ICON} className="text-red-500" />
           </ToolbarBtn>
         )}
 
         {/* Image */}
-        <ToolbarBtn onClick={() => setImageModalOpen(true)} title="Insert image">
+        <ToolbarBtn onClick={() => setImageModalOpen(true)} title={t("richTextEditor.insertImage")}>
           <ImageIcon size={ICON} />
         </ToolbarBtn>
 
         {/* Video */}
-        <ToolbarBtn onClick={() => setVideoModalOpen(true)} title="Embed video">
+        <ToolbarBtn onClick={() => setVideoModalOpen(true)} title={t("richTextEditor.embedVideo")}>
           <YoutubeIcon size={ICON} />
         </ToolbarBtn>
 
         {/* Blockquote */}
-        <ToolbarBtn onClick={() => editor.chain().focus().toggleBlockquote().run()} active={editor.isActive("blockquote")} title="Blockquote">
+        <ToolbarBtn onClick={() => editor.chain().focus().toggleBlockquote().run()} active={editor.isActive("blockquote")} title={t("richTextEditor.blockquote")}>
           <Quote size={ICON} />
         </ToolbarBtn>
 
         {/* Horizontal rule */}
-        <ToolbarBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Horizontal rule">
+        <ToolbarBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title={t("richTextEditor.horizontalRule")}>
           <Minus size={ICON} />
         </ToolbarBtn>
 
@@ -411,7 +413,7 @@ export default function RichTextEditor({
           trigger={
             <button type="button" onClick={() => { closeAll(); setHighlightOpen((p) => !p); }}
               className={`relative flex h-8 w-8 items-center justify-center rounded-md transition-colors ${editor.isActive("highlight") ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}
-              title="Highlight">
+              title={t("richTextEditor.highlight")}>
               <Highlighter size={ICON} />
             </button>
           }
@@ -429,7 +431,7 @@ export default function RichTextEditor({
             <button type="button"
               onClick={() => { editor.chain().focus().unsetHighlight().run(); setHighlightOpen(false); }}
               className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700">
-              <RemoveFormatting size={12} /> Remove highlight
+              <RemoveFormatting size={12} /> {t("richTextEditor.removeHighlight")}
             </button>
           </div>
         </Dropdown>
@@ -442,7 +444,7 @@ export default function RichTextEditor({
           trigger={
             <button type="button" onClick={() => { closeAll(); setColorOpen((p) => !p); }}
               className="relative flex h-8 w-8 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
-              title="Text color">
+              title={t("richTextEditor.textColor")}>
               <Palette size={ICON} />
               <span className="absolute bottom-1 left-1.5 right-1.5 h-0.5 rounded-full"
                 style={{ backgroundColor: editor.getAttributes("textStyle").color || "#000000" }} />
@@ -462,7 +464,7 @@ export default function RichTextEditor({
             <button type="button"
               onClick={() => { editor.chain().focus().unsetColor().run(); setColorOpen(false); }}
               className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700">
-              <RemoveFormatting size={12} /> Reset color
+              <RemoveFormatting size={12} /> {t("richTextEditor.resetColor")}
             </button>
           </div>
         </Dropdown>
@@ -478,7 +480,7 @@ export default function RichTextEditor({
             <button type="button" onClick={() => { closeAll(); setTableOpen((p) => !p); }}
               className={`flex h-8 items-center gap-0.5 rounded-md px-1.5 transition-colors
                 ${editor.isActive("table") ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}
-              title="Table">
+              title={t("richTextEditor.table")}>
               <TableIcon size={ICON} />
               <ChevronDown size={12} />
             </button>
@@ -487,31 +489,31 @@ export default function RichTextEditor({
           <button type="button"
             onClick={() => { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); setTableOpen(false); }}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-            <Plus size={14} /> Insert table (3x3)
+            <Plus size={14} /> {t("richTextEditor.insertTable")}
           </button>
           {editor.isActive("table") && (
             <>
               <div className="my-1 border-t border-gray-100" />
               <button type="button" onClick={() => { editor.chain().focus().addColumnAfter().run(); setTableOpen(false); }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Columns3 size={14} /> Add column
+                <Columns3 size={14} /> {t("richTextEditor.addColumn")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().addRowAfter().run(); setTableOpen(false); }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Rows3 size={14} /> Add row
+                <Rows3 size={14} /> {t("richTextEditor.addRow")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().deleteColumn().run(); setTableOpen(false); }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Columns3 size={14} className="text-red-400" /> Delete column
+                <Columns3 size={14} className="text-red-400" /> {t("richTextEditor.deleteColumn")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().deleteRow().run(); setTableOpen(false); }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Rows3 size={14} className="text-red-400" /> Delete row
+                <Rows3 size={14} className="text-red-400" /> {t("richTextEditor.deleteRow")}
               </button>
               <div className="my-1 border-t border-gray-100" />
               <button type="button" onClick={() => { editor.chain().focus().deleteTable().run(); setTableOpen(false); }}
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-50">
-                <Trash2 size={14} /> Delete table
+                <Trash2 size={14} /> {t("richTextEditor.deleteTable")}
               </button>
             </>
           )}
@@ -524,7 +526,7 @@ export default function RichTextEditor({
       {/* Footer with character/word count */}
       <div className="flex items-center justify-end border-t border-gray-100 bg-gray-50/50 px-3 py-1">
         <span className="text-[11px] text-gray-400">
-          {words} words &middot; {chars} characters
+          {words} {t("common.words")} &middot; {chars} {t("common.characters")}
         </span>
       </div>
 
@@ -532,10 +534,10 @@ export default function RichTextEditor({
       {imageModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50" onClick={() => setImageModalOpen(false)}>
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-4 text-lg font-semibold text-gray-900">Insert Image</h3>
+            <h3 className="mb-4 text-lg font-semibold text-gray-900">{t("richTextEditor.insertImage")}</h3>
             <div className="space-y-4">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Upload image</label>
+                <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.uploadImage")}</label>
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageUpload(f); e.target.value = ""; }} />
                 <button type="button"
@@ -543,23 +545,23 @@ export default function RichTextEditor({
                   disabled={uploading}
                   className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-sm text-gray-500 transition hover:border-blue-400 hover:text-blue-600 disabled:opacity-50">
                   <Upload size={20} />
-                  {uploading ? "Uploading..." : "Click to upload"}
+                  {uploading ? t("common.uploading") : t("richTextEditor.clickToUpload")}
                 </button>
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-xs text-gray-400">or</span>
+                <span className="text-xs text-gray-400">{t("richTextEditor.or")}</span>
                 <div className="h-px flex-1 bg-gray-200" />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Image URL</label>
+                <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.imageUrl")}</label>
                 <div className="flex gap-2">
                   <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="https://..."
                     className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
                   <button type="button" onClick={insertImageUrl} disabled={!imageUrl}
                     className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-                    Insert
+                    {t("richTextEditor.insert")}
                   </button>
                 </div>
               </div>
@@ -567,7 +569,7 @@ export default function RichTextEditor({
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={() => { setImageModalOpen(false); setImageUrl(""); }}
                 className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
           </div>
@@ -578,23 +580,23 @@ export default function RichTextEditor({
       {videoModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50" onClick={() => setVideoModalOpen(false)}>
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-4 text-lg font-semibold text-gray-900">Embed Video</h3>
+            <h3 className="mb-4 text-lg font-semibold text-gray-900">{t("richTextEditor.embedVideo")}</h3>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">YouTube URL</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.youtubeUrl")}</label>
               <div className="flex gap-2">
                 <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
                   className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
                 <button type="button" onClick={insertVideo} disabled={!videoUrl}
                   className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-                  Embed
+                  {t("richTextEditor.embed")}
                 </button>
               </div>
             </div>
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={() => { setVideoModalOpen(false); setVideoUrl(""); }}
                 className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
           </div>

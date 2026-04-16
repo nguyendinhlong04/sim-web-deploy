@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Check, X, Clock, MessageCircle, ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Comment = {
   id: string;
@@ -26,6 +27,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function AdminCommentsPage() {
+  const { t } = useAdminLocale();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("PENDING");
@@ -66,7 +68,7 @@ export default function AdminCommentsPage() {
   };
 
   const deleteComment = async (id: string) => {
-    if (!confirm("Delete this comment permanently?")) return;
+    if (!confirm(t("comments.confirmDelete"))) return;
     try {
       const res = await fetch(`/api/admin/comments?id=${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -89,7 +91,7 @@ export default function AdminCommentsPage() {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
-          <MessageCircle size={24} /> Comments
+          <MessageCircle size={24} /> {t("comments.title")}
         </h1>
         <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-0.5">
           {["PENDING", "APPROVED", "REJECTED", ""].map((s) => (
@@ -102,7 +104,7 @@ export default function AdminCommentsPage() {
                   : "text-gray-500 hover:text-gray-900"
               }`}
             >
-              {s || "All"}
+              {s || t("common.all")}
             </button>
           ))}
         </div>
@@ -114,7 +116,7 @@ export default function AdminCommentsPage() {
         </div>
       ) : comments.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-400">
-          No comments found.
+          {t("comments.noComments")}
         </div>
       ) : (
         <div className="space-y-3">
@@ -155,7 +157,7 @@ export default function AdminCommentsPage() {
                       </span>
                       {comment.parentId && (
                         <span className="text-[10px] text-gray-400">
-                          (reply)
+                          {t("comments.reply")}
                         </span>
                       )}
                     </div>
@@ -181,7 +183,7 @@ export default function AdminCommentsPage() {
                         onClick={() => updateStatus(comment.id, "APPROVED")}
                         disabled={updating === comment.id}
                         className="rounded-md border border-green-200 bg-green-50 p-1.5 text-green-600 transition hover:bg-green-100 disabled:opacity-50"
-                        title="Approve"
+                        title={t("comments.approve")}
                       >
                         <Check size={14} />
                       </button>
@@ -191,7 +193,7 @@ export default function AdminCommentsPage() {
                         onClick={() => updateStatus(comment.id, "REJECTED")}
                         disabled={updating === comment.id}
                         className="rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 transition hover:bg-red-100 disabled:opacity-50"
-                        title="Reject"
+                        title={t("comments.reject")}
                       >
                         <X size={14} />
                       </button>
@@ -199,7 +201,7 @@ export default function AdminCommentsPage() {
                     <button
                       onClick={() => deleteComment(comment.id)}
                       className="rounded-md border border-gray-200 bg-white p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-red-500"
-                      title="Delete"
+                      title={t("common.delete")}
                     >
                       <Trash2 size={14} />
                     </button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { UserPlus, X, Package, Slash, Paperclip, RotateCcw } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import ChatBubble from "@/components/chat/ChatBubble";
 import ChatInput from "@/components/chat/ChatInput";
 import ProductPicker from "./ProductPicker";
@@ -64,6 +65,7 @@ export default function MessageArea({
   socket,
   session,
 }: Props) {
+  const { t } = useAdminLocale();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -116,11 +118,11 @@ export default function MessageArea({
 
     const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
     if (!allowed.includes(file.type)) {
-      alert("Only images (JPG, PNG, GIF, WebP) and PDF files are allowed.");
+      alert(t("chat.onlyImagesAndPdf"));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert("File size must be under 10MB.");
+      alert(t("chat.fileSizeLimit"));
       return;
     }
 
@@ -148,7 +150,7 @@ export default function MessageArea({
         }),
       });
     } catch {
-      alert("Failed to upload file.");
+      alert(t("chat.uploadFileFailed"));
     }
 
     // Reset input
@@ -168,17 +170,17 @@ export default function MessageArea({
           <div>
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-gray-900">
-                {conversation.visitorName || "Visitor"}
+                {conversation.visitorName || t("chat.visitor")}
               </p>
               {isVisitorOnline ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-medium text-green-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                  Online
+                  {t("chat.online")}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
                   <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
-                  Offline
+                  {t("chat.offline")}
                 </span>
               )}
             </div>
@@ -195,7 +197,7 @@ export default function MessageArea({
               className="flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-100"
             >
               <UserPlus size={14} />
-              Assign to me
+              {t("chat.assignToMe")}
             </button>
           )}
           {!isClosed && (
@@ -204,7 +206,7 @@ export default function MessageArea({
               className="flex items-center gap-1 rounded-lg bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100"
             >
               <X size={14} />
-              Close
+              {t("common.close")}
             </button>
           )}
         </div>
@@ -247,14 +249,14 @@ export default function MessageArea({
             <button
               onClick={() => setShowProductPicker(!showProductPicker)}
               className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-              title="Send product"
+              title={t("chat.sendProduct")}
             >
               <Package size={16} />
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-              title="Attach file (image, PDF)"
+              title={t("chat.attachFile")}
             >
               <Paperclip size={16} />
             </button>
@@ -268,7 +270,7 @@ export default function MessageArea({
             <button
               onClick={() => setShowCannedPicker(!showCannedPicker)}
               className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-              title="Canned responses (type /)"
+              title={t("chat.cannedResponses")}
             >
               <Slash size={16} />
             </button>
@@ -295,7 +297,7 @@ export default function MessageArea({
           <ChatInput
             onSend={onSend}
             onTyping={onTyping}
-            placeholder="Type a message... (/ for canned responses)"
+            placeholder={t("chat.typePlaceholder")}
             showAttachment={false}
           />
         </div>
@@ -303,13 +305,13 @@ export default function MessageArea({
 
       {isClosed && (
         <div className="flex items-center justify-center gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3">
-          <span className="text-xs text-gray-400">This conversation is closed ✓</span>
+          <span className="text-xs text-gray-400">{t("chat.conversationClosed")}</span>
           <button
             onClick={onReopen}
             className="flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-100"
           >
             <RotateCcw size={14} />
-            Reopen
+            {t("chat.reopen")}
           </button>
         </div>
       )}

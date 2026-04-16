@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Package, Search } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Product = {
   id: string;
@@ -26,14 +27,6 @@ type Category = {
   translations: { locale: string; name: string }[];
 };
 
-const CONDITIONS: Record<string, string> = {
-  CU_DEP: "Cũ Đẹp",
-  TRAY_XUOC: "Trầy Xước",
-  XUOC_CAN: "Xước Cấn",
-  DA_KICH_HOAT: "Đã Kích Hoạt",
-  DOI_BAO_HANH: "Đổi Bảo Hành",
-};
-
 function formatPrice(n: number) {
   return new Intl.NumberFormat("ja-JP", {
     style: "currency",
@@ -42,12 +35,21 @@ function formatPrice(n: number) {
 }
 
 export default function AdminProductsPage() {
+  const { t } = useAdminLocale();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [search, setSearch] = useState("");
+
+  const CONDITIONS: Record<string, string> = {
+    CU_DEP: t("productEdit.conditionCuDep"),
+    TRAY_XUOC: t("productEdit.conditionTrayXuoc"),
+    XUOC_CAN: t("productEdit.conditionXuocCan"),
+    DA_KICH_HOAT: t("productEdit.conditionDaKichHoat"),
+    DOI_BAO_HANH: t("productEdit.conditionDoiBaoHanh"),
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,7 +74,7 @@ export default function AdminProductsPage() {
   }, [load]);
 
   async function handleDelete(id: string) {
-    if (!confirm("Xóa sản phẩm này?")) return;
+    if (!confirm(t("products.confirmDelete"))) return;
     await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
     load();
   }
@@ -86,9 +88,9 @@ export default function AdminProductsPage() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Sản phẩm</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t("products.title")}</h1>
           <p className="text-sm text-gray-500">
-            Quản lý sản phẩm ({products.length})
+            {t("products.manageProducts")} ({products.length})
           </p>
         </div>
         <Link
@@ -96,7 +98,7 @@ export default function AdminProductsPage() {
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
           <Plus className="h-4 w-4" />
-          Thêm sản phẩm
+          {t("products.addProduct")}
         </Link>
       </div>
 
@@ -106,7 +108,7 @@ export default function AdminProductsPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             className="rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none"
-            placeholder="Tìm theo tên, SKU..."
+            placeholder={t("products.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -116,10 +118,10 @@ export default function AdminProductsPage() {
           value={filterCategory}
           onChange={(e) => setFilterCategory(e.target.value)}
         >
-          <option value="">Tất cả danh mục</option>
+          <option value="">{t("products.allCategories")}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.translations.find((t) => t.locale === "vi")?.name || c.name}
+              {c.translations.find((tr) => tr.locale === "vi")?.name || c.name}
             </option>
           ))}
         </select>
@@ -128,39 +130,39 @@ export default function AdminProductsPage() {
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
         >
-          <option value="">Tất cả trạng thái</option>
+          <option value="">{t("products.allStatus")}</option>
           <option value="DRAFT">DRAFT</option>
           <option value="PUBLISHED">PUBLISHED</option>
         </select>
       </div>
 
       {loading ? (
-        <p className="text-gray-500">Đang tải...</p>
+        <p className="text-gray-500">{t("common.loading")}</p>
       ) : products.length === 0 ? (
         <div className="rounded-lg border-2 border-dashed border-gray-300 py-16 text-center">
           <Package className="mx-auto h-10 w-10 text-gray-400" />
-          <p className="mt-2 text-gray-500">Chưa có sản phẩm nào</p>
+          <p className="mt-2 text-gray-500">{t("products.noProducts")}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3">Sản phẩm</th>
-                <th className="px-4 py-3">Danh mục</th>
-                <th className="px-4 py-3">Tình trạng</th>
-                <th className="px-4 py-3">Giá</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3 text-right">Hành động</th>
+                <th className="px-4 py-3">{t("products.product")}</th>
+                <th className="px-4 py-3">{t("products.category")}</th>
+                <th className="px-4 py-3">{t("products.condition")}</th>
+                <th className="px-4 py-3">{t("products.tablePrice")}</th>
+                <th className="px-4 py-3">{t("products.tableStatus")}</th>
+                <th className="px-4 py-3 text-right">{t("products.tableActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {products.map((p) => {
-                const vi = p.translations.find((t) => t.locale === "vi");
+                const vi = p.translations.find((tr) => tr.locale === "vi");
                 const disc = discount(p.originalPrice, p.salePrice);
                 const catVi = categories
                   .find((c) => c.id === p.category.id)
-                  ?.translations.find((t) => t.locale === "vi");
+                  ?.translations.find((tr) => tr.locale === "vi");
                 return (
                   <tr key={p.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3">

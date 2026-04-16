@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const GROUPS = ["", "POCKET", "DATA", "DATA_VOICE", "HOME_WIFI"] as const;
 const PROVIDERS = ["", "SOFTBANK", "DOCOMO", "RAKUTEN", "AU", "UQ"] as const;
@@ -39,6 +40,7 @@ type Product = {
 
 export default function AdminSimProductsPage() {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterGroup, setFilterGroup] = useState("");
@@ -61,8 +63,8 @@ export default function AdminSimProductsPage() {
   useEffect(() => { fetchProducts(); }, [filterGroup, filterProvider]);
 
   const getName = (p: Product) => {
-    const t = p.translations.find((t) => t.locale === "vi") ?? p.translations[0];
-    return t?.name ?? p.slug;
+    const tr = p.translations.find((tr) => tr.locale === "vi") ?? p.translations[0];
+    return tr?.name ?? p.slug;
   };
 
   const getThumb = (p: Product) => {
@@ -71,7 +73,7 @@ export default function AdminSimProductsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this product?")) return;
+    if (!confirm(t("simProducts.confirmDelete"))) return;
     await fetch(`/api/admin/sim-products/${id}`, { method: "DELETE" });
     fetchProducts();
   };
@@ -92,12 +94,12 @@ export default function AdminSimProductsPage() {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">SIM Products</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("simProducts.title")}</h1>
         <Link
           href="/admin/sim-products/new"
           className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          Add Product
+          {t("simProducts.addProduct")}
         </Link>
       </div>
 
@@ -109,7 +111,7 @@ export default function AdminSimProductsPage() {
           onChange={(e) => setFilterGroup(e.target.value)}
         >
           {GROUPS.map((g) => (
-            <option key={g} value={g}>{GROUP_LABELS[g]}</option>
+            <option key={g} value={g}>{g === "" ? t("simProducts.allGroups") : GROUP_LABELS[g]}</option>
           ))}
         </select>
         <select
@@ -118,29 +120,29 @@ export default function AdminSimProductsPage() {
           onChange={(e) => setFilterProvider(e.target.value)}
         >
           {PROVIDERS.map((p) => (
-            <option key={p} value={p}>{PROVIDER_LABELS[p]}</option>
+            <option key={p} value={p}>{p === "" ? t("simProducts.allProviders") : PROVIDER_LABELS[p]}</option>
           ))}
         </select>
       </div>
 
       {/* Product Table */}
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <p className="text-sm text-gray-500">{t("common.loading")}</p>
       ) : products.length === 0 ? (
         <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-          No products found. Click &quot;Add Product&quot; to create one.
+          {t("simProducts.noProducts")}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Group</th>
-                <th className="px-4 py-3">Provider</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t("simProducts.product")}</th>
+                <th className="px-4 py-3">{t("simProducts.group")}</th>
+                <th className="px-4 py-3">{t("simProducts.provider")}</th>
+                <th className="px-4 py-3">{t("simProducts.price")}</th>
+                <th className="px-4 py-3">{t("simProducts.status")}</th>
+                <th className="px-4 py-3 text-right">{t("simProducts.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -197,14 +199,14 @@ export default function AdminSimProductsPage() {
                         href={`/admin/sim-products/${p.id}`}
                         className="rounded border border-gray-200 px-3 py-1 text-xs hover:bg-gray-50"
                       >
-                        Edit
+                        {t("common.edit")}
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleDelete(p.id)}
                         className="rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
                       >
-                        Delete
+                        {t("common.delete")}
                       </button>
                     </div>
                   </td>

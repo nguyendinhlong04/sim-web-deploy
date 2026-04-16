@@ -9,6 +9,7 @@ import MessageArea from "@/components/admin/chat/MessageArea";
 import CustomerInfo from "@/components/admin/chat/CustomerInfo";
 import { playNotificationSound, startTitleFlash, stopTitleFlash } from "@/lib/notification-sound";
 import { Socket } from "socket.io-client";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 interface Conversation {
   id: string;
@@ -49,6 +50,7 @@ interface Message {
 }
 
 export default function AdminChatPage() {
+  const { t } = useAdminLocale();
   const { data: session } = useSession();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -482,7 +484,7 @@ export default function AdminChatPage() {
                   d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
                 />
               </svg>
-              <p className="text-sm">Select a conversation to start chatting</p>
+              <p className="text-sm">{t("chat.selectConversation")}</p>
             </div>
           </div>
         )}

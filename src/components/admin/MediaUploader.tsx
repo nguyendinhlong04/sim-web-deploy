@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 export default function MediaUploader() {
+  const { t } = useAdminLocale();
   const [status, setStatus] = useState("");
 
   const handleUpload = async (file: File) => {
-    setStatus("Uploading...");
+    setStatus(t("common.uploading"));
     const formData = new FormData();
     formData.append("file", file);
 
@@ -16,12 +18,12 @@ export default function MediaUploader() {
     });
 
     if (!response.ok) {
-      setStatus("Upload failed");
+      setStatus(t("common.uploadFailed"));
       return;
     }
 
     const data = await response.json();
-    setStatus(data.url ? "Uploaded" : "Upload complete");
+    setStatus(data.url ? t("media.uploaded") : t("media.uploadComplete"));
   };
 
   return (
@@ -36,7 +38,7 @@ export default function MediaUploader() {
         }}
         type="file"
       />
-      <p>{status || "Upload images to cloud storage"}</p>
+      <p>{status || t("media.uploadImages")}</p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import LanguageTabs from "@/components/admin/LanguageTabs";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const GROUPS = [
   { value: "POCKET", label: "Pocket WiFi" },
@@ -100,6 +101,7 @@ type PageProps = { params: { id: string } };
 
 export default function AdminSimProductEditPage({ params }: PageProps) {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const isNew = params.id === "new";
   const [form, setForm] = useState<FormData>(emptyForm);
   const [activeLocale, setActiveLocale] = useState("vi");
@@ -121,7 +123,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
         if (!data) return;
         // Merge loaded translations with all locales
         const loadedTranslations = locales.map((locale) => {
-          const existing = data.translations?.find((t: Translation) => t.locale === locale);
+          const existing = data.translations?.find((tr: Translation) => tr.locale === locale);
           return existing
             ? { ...emptyTranslation(locale), ...existing }
             : emptyTranslation(locale);
@@ -145,7 +147,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
             id: s.id,
             sortOrder: s.sortOrder,
             translations: locales.map((locale) => {
-              const existing = s.translations.find((t) => t.locale === locale);
+              const existing = s.translations.find((tr) => tr.locale === locale);
               return existing ?? { locale, title: "", description: "" };
             }),
           })),
@@ -155,14 +157,14 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
       .catch(() => setStatus("error"));
   }, [isNew, params.id, router]);
 
-  const currentTranslation = form.translations.find((t) => t.locale === activeLocale)!;
+  const currentTranslation = form.translations.find((tr) => tr.locale === activeLocale)!;
 
   const updateTranslation = useCallback(
     (field: keyof Translation, value: string) => {
       setForm((prev) => ({
         ...prev,
-        translations: prev.translations.map((t) =>
-          t.locale === activeLocale ? { ...t, [field]: value } : t
+        translations: prev.translations.map((tr) =>
+          tr.locale === activeLocale ? { ...tr, [field]: value } : tr
         ),
       }));
     },
@@ -172,21 +174,21 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
   // Auto-generate slug from Vietnamese name
   useEffect(() => {
     if (!isNew) return;
-    const viName = form.translations.find((t) => t.locale === "vi")?.name ?? "";
+    const viName = form.translations.find((tr) => tr.locale === "vi")?.name ?? "";
     if (viName) {
       setForm((prev) => ({ ...prev, slug: slugify(viName) }));
     }
-  }, [form.translations.find((t) => t.locale === "vi")?.name, isNew]);
+  }, [form.translations.find((tr) => tr.locale === "vi")?.name, isNew]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("saving");
 
     // Filter out empty translations (only send locales where user filled in a name)
-    const filledTranslations = form.translations.filter((t) => t.name.trim() !== "");
+    const filledTranslations = form.translations.filter((tr) => tr.name.trim() !== "");
     const filledInfoSections = form.infoSections.map((s) => ({
       ...s,
-      translations: s.translations.filter((t) => t.title.trim() !== ""),
+      translations: s.translations.filter((tr) => tr.title.trim() !== ""),
     })).filter((s) => s.translations.length > 0);
     const filledMedia = form.media.filter((m) => m.url.trim() !== "");
 
@@ -287,8 +289,8 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
         i === sectionIdx
           ? {
               ...s,
-              translations: s.translations.map((t) =>
-                t.locale === locale ? { ...t, [field]: value } : t
+              translations: s.translations.map((tr) =>
+                tr.locale === locale ? { ...tr, [field]: value } : tr
               ),
             }
           : s
@@ -304,7 +306,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
   if (status === "loading") {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Loading...</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("common.loading")}</h1>
       </section>
     );
   }
@@ -313,17 +315,17 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-gray-900">
-          {isNew ? "New SIM Product" : "Edit SIM Product"}
+          {isNew ? t("simProductEdit.newProduct") : t("simProductEdit.editProduct")}
         </h1>
         <div className="flex items-center gap-2">
           {status === "saved" && (
             <span className="rounded bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
-              Saved
+              {t("common.saved")}
             </span>
           )}
           {status === "error" && (
             <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
-              Error
+              {t("common.errorOccurred")}
             </span>
           )}
         </div>
@@ -332,7 +334,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Media */}
         <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Images & Videos</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.mediaSection")}</h2>
           <div className="space-y-4">
             <div className="flex flex-wrap gap-3">
               {form.media.map((m, idx) => (
@@ -366,10 +368,10 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   e.target.value = "";
                 }}
               />
-              {uploadingMedia && <span className="text-xs text-gray-500">Uploading...</span>}
+              {uploadingMedia && <span className="text-xs text-gray-500">{t("common.uploading")}</span>}
             </div>
             <div>
-              <label className={labelCls}>Or add video URL</label>
+              <label className={labelCls}>{t("simProductEdit.orAddVideoUrl")}</label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -395,7 +397,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                     }
                   }}
                 >
-                  Add
+                  {t("common.add")}
                 </button>
               </div>
             </div>
@@ -404,12 +406,12 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
 
         {/* Section 2: Product Information */}
         <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Product Information</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.productInfo")}</h2>
           <div className="grid gap-4">
             {/* Common fields */}
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className={labelCls}>Slug</label>
+                <label className={labelCls}>{t("common.slug")}</label>
                 <input
                   type="text"
                   className={inputCls}
@@ -429,7 +431,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                 />
               </div>
               <div>
-                <label className={labelCls}>Data Capacity</label>
+                <label className={labelCls}>{t("simProductEdit.dataCapacity")}</label>
                 <input
                   type="text"
                   className={inputCls}
@@ -441,7 +443,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className={labelCls}>Group</label>
+                <label className={labelCls}>{t("simProducts.group")}</label>
                 <select
                   className={inputCls}
                   value={form.group}
@@ -453,7 +455,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Provider</label>
+                <label className={labelCls}>{t("simProducts.provider")}</label>
                 <select
                   className={inputCls}
                   value={form.provider}
@@ -465,7 +467,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Validity (days)</label>
+                <label className={labelCls}>{t("simProductEdit.validityDays")}</label>
                 <input
                   type="number"
                   className={inputCls}
@@ -481,7 +483,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
               <div className="mt-4 grid gap-4">
                 <div>
-                  <label className={labelCls}>Name ({activeLocale.toUpperCase()})</label>
+                  <label className={labelCls}>{t("simProductEdit.name")} ({activeLocale.toUpperCase()})</label>
                   <input
                     type="text"
                     className={inputCls}
@@ -491,7 +493,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Subtitle ({activeLocale.toUpperCase()})</label>
+                  <label className={labelCls}>{t("simProductEdit.subtitleLabel")} ({activeLocale.toUpperCase()})</label>
                   <input
                     type="text"
                     className={inputCls}
@@ -501,7 +503,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Description ({activeLocale.toUpperCase()})</label>
+                  <label className={labelCls}>{t("simProductEdit.descriptionLabel")} ({activeLocale.toUpperCase()})</label>
                   <RichTextEditor
                     value={currentTranslation.description}
                     onChange={(html) => updateTranslation("description", html)}
@@ -517,23 +519,23 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
         {/* Section 3: Additional Info Sections */}
         <div className={cardCls}>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Additional Info</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t("simProductEdit.additionalInfo")}</h2>
             <button
               type="button"
               onClick={addInfoSection}
               className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
             >
-              + Add Section
+              {t("simProductEdit.addSection")}
             </button>
           </div>
           {form.infoSections.length === 0 ? (
             <p className="text-sm text-gray-400">
-              No info sections yet. Add sections for return policy, usage guide, etc.
+              {t("simProductEdit.noInfoSections")}
             </p>
           ) : (
             <div className="space-y-4">
               {form.infoSections.map((section, sIdx) => {
-                const sectionTrans = section.translations.find((t) => t.locale === activeLocale) ?? {
+                const sectionTrans = section.translations.find((tr) => tr.locale === activeLocale) ?? {
                   locale: activeLocale,
                   title: "",
                   description: "",
@@ -542,19 +544,19 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   <div key={sIdx} className="rounded-md border border-gray-200 p-4">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-sm font-medium text-gray-700">
-                        Section {sIdx + 1} ({activeLocale.toUpperCase()})
+                        {t("simProductEdit.section")} {sIdx + 1} ({activeLocale.toUpperCase()})
                       </span>
                       <button
                         type="button"
                         onClick={() => removeInfoSection(sIdx)}
                         className="text-xs text-red-500 hover:text-red-700"
                       >
-                        Remove
+                        {t("common.remove")}
                       </button>
                     </div>
                     <div className="grid gap-3">
                       <div>
-                        <label className={labelCls}>Title</label>
+                        <label className={labelCls}>{t("simProductEdit.sectionTitle")}</label>
                         <input
                           type="text"
                           className={inputCls}
@@ -566,7 +568,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Description</label>
+                        <label className={labelCls}>{t("simProductEdit.sectionDescription")}</label>
                         <RichTextEditor
                           value={sectionTrans.description}
                           onChange={(html) =>
@@ -586,10 +588,10 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
 
         {/* Section 4: Pricing */}
         <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Pricing</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.pricing")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelCls}>Price (JPY)</label>
+              <label className={labelCls}>{t("simProductEdit.priceJPY")}</label>
               <input
                 type="number"
                 className={inputCls}
@@ -599,7 +601,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               />
             </div>
             <div>
-              <label className={labelCls}>Promo Price (JPY)</label>
+              <label className={labelCls}>{t("simProductEdit.promoPriceJPY")}</label>
               <input
                 type="number"
                 className={inputCls}
@@ -611,11 +613,11 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   }))
                 }
                 min={0}
-                placeholder="Leave empty if no promo"
+                placeholder={t("simProductEdit.leaveEmptyNoPromo")}
               />
             </div>
             <div>
-              <label className={labelCls}>Promo Start</label>
+              <label className={labelCls}>{t("simProductEdit.promoStart")}</label>
               <input
                 type="date"
                 className={inputCls}
@@ -624,7 +626,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               />
             </div>
             <div>
-              <label className={labelCls}>Promo End</label>
+              <label className={labelCls}>{t("simProductEdit.promoEnd")}</label>
               <input
                 type="date"
                 className={inputCls}
@@ -635,7 +637,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           </div>
           {form.promoPrice != null && form.promoEnd && new Date(form.promoEnd) > new Date() && (
             <div className="mt-3 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
-              Promotion is currently active
+              {t("simProductEdit.promoActive")}
             </div>
           )}
         </div>
@@ -648,15 +650,15 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               disabled={status === "saving"}
               className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {status === "saving" ? "Saving..." : "Save Product"}
+              {status === "saving" ? t("common.saving") : t("simProductEdit.saveProduct")}
             </button>
             <select
               className="rounded-md border border-gray-300 px-3 py-2 text-sm"
               value={form.status}
               onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
             >
-              <option value="DRAFT">Draft</option>
-              <option value="PUBLISHED">Published</option>
+              <option value="DRAFT">{t("common.draft")}</option>
+              <option value="PUBLISHED">{t("common.published")}</option>
             </select>
           </div>
           <button
@@ -664,7 +666,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
             onClick={() => router.push("/admin/sim-products")}
             className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
           >
-            Back to List
+            {t("common.backToList")}
           </button>
         </div>
       </form>

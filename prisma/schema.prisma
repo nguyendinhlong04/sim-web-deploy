@@ -485,6 +485,95 @@ model ChatCannedResponse {
   @@unique([shortcut, locale])
 }
 
+// ── UTM Campaigns ────────────────────────────────────────
+
+model Campaign {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  status      String         @default("ACTIVE")
+  links       CampaignLink[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+}
+
+model CampaignLink {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  originalUrl String
+  utmSource   String
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  utmTerm     String?
+  fullUrl     String
+  clickCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([utmSource])
+}
+
+// ── Web Analytics ────────────────────────────────────────
+
+model WebSession {
+  id            String      @id @default(cuid())
+  sessionId     String      @unique
+  anonymousId   String
+  deviceType    String?
+  browserFamily String?
+  osSystem      String?
+  country       String?
+  city          String?
+  language      String?
+  screenWidth   Int?
+  screenHeight  Int?
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  utmContent    String?
+  utmTerm       String?
+  referrer      String?
+  landingPage   String?
+  totalDuration Int         @default(0)
+  pageCount     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  pageTracks    PageTrack[]
+
+  @@index([anonymousId])
+  @@index([utmSource])
+  @@index([createdAt])
+  @@index([country])
+}
+
+model PageTrack {
+  id           String     @id @default(cuid())
+  sessionId    String
+  session      WebSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  urlPath      String
+  stayDuration Int        @default(0)
+  referrer     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([sessionId])
+  @@index([urlPath])
+  @@index([createdAt])
+}
+
+model GeoIPCache {
+  ip       String   @id
+  country  String?
+  city     String?
+  cachedAt DateTime @default(now())
+
+  @@index([cachedAt])
+}
+
 // ── Site Configuration ───────────────────────────────────
 
 model SiteConfig {

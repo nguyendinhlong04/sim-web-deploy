@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type SiteConfigForm = {
   companyName: string;
@@ -31,6 +32,7 @@ const empty: SiteConfigForm = {
 
 export default function AdminSettingsPage() {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const [form, setForm] = useState<SiteConfigForm>(empty);
   const [status, setStatus] = useState<"idle" | "loading" | "saving" | "saved" | "error">("loading");
   const [uploadStatus, setUploadStatus] = useState("");
@@ -101,7 +103,7 @@ export default function AdminSettingsPage() {
   };
 
   const handleLogoUpload = async (file: File) => {
-    setUploadStatus("Uploading...");
+    setUploadStatus(t("common.uploading"));
     const formData = new FormData();
     formData.append("file", file);
 
@@ -112,19 +114,19 @@ export default function AdminSettingsPage() {
       });
 
       if (!res.ok) {
-        setUploadStatus("Upload failed");
+        setUploadStatus(t("common.uploadFailed"));
         return;
       }
 
       const data = await res.json();
       if (data.url) {
         handleChange("logoUrl", data.url);
-        setUploadStatus("Uploaded successfully");
+        setUploadStatus(t("common.uploadedSuccessfully"));
       } else {
-        setUploadStatus("Upload failed");
+        setUploadStatus(t("common.uploadFailed"));
       }
     } catch {
-      setUploadStatus("Upload failed");
+      setUploadStatus(t("common.uploadFailed"));
     }
 
     setTimeout(() => setUploadStatus(""), 3000);
@@ -133,8 +135,8 @@ export default function AdminSettingsPage() {
   if (status === "loading") {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Settings</h1>
-        <p className="text-sm text-gray-500">Loading configuration...</p>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("settings.title")}</h1>
+        <p className="text-sm text-gray-500">{t("settings.loadingConfig")}</p>
       </section>
     );
   }
@@ -142,15 +144,15 @@ export default function AdminSettingsPage() {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">Settings</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("settings.title")}</h1>
         {status === "saved" && (
           <span className="rounded-md bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
-            Saved successfully
+            {t("common.savedSuccessfully")}
           </span>
         )}
         {status === "error" && (
           <span className="rounded-md bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
-            An error occurred
+            {t("common.errorOccurred")}
           </span>
         )}
       </div>
@@ -159,47 +161,47 @@ export default function AdminSettingsPage() {
         {/* Section 1: Company Information */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-lg font-semibold text-gray-900">
-            Company Information
+            {t("settings.companyInfo")}
           </h2>
           <div className="grid gap-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Company Name
+                {t("settings.companyName")}
               </label>
               <input
                 type="text"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 value={form.companyName}
                 onChange={(e) => handleChange("companyName", e.target.value)}
-                placeholder="Enter company name"
+                placeholder={t("settings.companyNamePlaceholder")}
               />
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Description
+                {t("settings.descriptionLabel")}
               </label>
               <textarea
                 className="min-h-[80px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 value={form.companyDesc}
                 onChange={(e) => handleChange("companyDesc", e.target.value)}
-                placeholder="Brief company description"
+                placeholder={t("settings.descriptionPlaceholder")}
               />
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Address
+                {t("settings.address")}
               </label>
               <textarea
                 className="min-h-[60px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 value={form.companyAddress}
                 onChange={(e) => handleChange("companyAddress", e.target.value)}
-                placeholder="Company address"
+                placeholder={t("settings.addressPlaceholder")}
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Phone
+                  {t("settings.phone")}
                 </label>
                 <input
                   type="text"
@@ -211,7 +213,7 @@ export default function AdminSettingsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Email
+                  {t("settings.email")}
                 </label>
                 <input
                   type="email"
@@ -227,7 +229,7 @@ export default function AdminSettingsPage() {
 
         {/* Section 2: Logo */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Logo</h2>
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("settings.logo")}</h2>
           <div className="space-y-4">
             {form.logoUrl && (
               <div className="flex items-start gap-4">
@@ -244,13 +246,13 @@ export default function AdminSettingsPage() {
                   className="rounded-md border border-red-200 px-3 py-1 text-sm text-red-600 hover:bg-red-50"
                   onClick={() => handleChange("logoUrl", "")}
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               </div>
             )}
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Upload Logo
+                {t("settings.uploadLogo")}
               </label>
               <input
                 type="file"
@@ -267,7 +269,7 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Or enter logo URL directly
+                {t("settings.orEnterLogoUrl")}
               </label>
               <input
                 type="text"
@@ -283,13 +285,13 @@ export default function AdminSettingsPage() {
         {/* Section 3: Storage Configuration */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <h2 className="mb-4 text-lg font-semibold text-gray-900">
-            Storage Configuration (Google Cloud Storage)
+            {t("settings.storageConfig")}
           </h2>
           <div className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Project ID
+                  {t("settings.projectId")}
                 </label>
                 <input
                   type="text"
@@ -301,7 +303,7 @@ export default function AdminSettingsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Bucket Name
+                  {t("settings.bucketName")}
                 </label>
                 <input
                   type="text"
@@ -314,7 +316,7 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Service Account Email
+                {t("settings.serviceAccountEmail")}
               </label>
               <input
                 type="text"
@@ -326,7 +328,7 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Service Account Key (JSON)
+                {t("settings.serviceAccountKey")}
               </label>
               <textarea
                 className="min-h-[120px] w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -334,7 +336,7 @@ export default function AdminSettingsPage() {
                 onChange={(e) => handleChange("gcsPrivateKey", e.target.value)}
                 placeholder={
                   form.gcsPrivateKey === "****"
-                    ? "Key is set. Paste new JSON to replace."
+                    ? t("settings.keySetPlaceholder")
                     : '{"type": "service_account", "project_id": "...", ...}'
                 }
                 onFocus={(e) => {
@@ -345,8 +347,7 @@ export default function AdminSettingsPage() {
               />
               {form.gcsPrivateKey === "****" && (
                 <p className="mt-1 text-xs text-gray-400">
-                  A key is already configured. Leave as-is to keep current key,
-                  or clear and paste a new JSON key to replace it.
+                  {t("settings.keyIsSetHint")}
                 </p>
               )}
             </div>
@@ -360,7 +361,7 @@ export default function AdminSettingsPage() {
             disabled={status === "saving"}
             className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {status === "saving" ? "Saving..." : "Save Settings"}
+            {status === "saving" ? t("common.saving") : t("settings.saveSettings")}
           </button>
         </div>
       </form>

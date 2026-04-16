@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DELIVERY_TIME_OPTIONS } from "@/lib/pricing-labels";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const STATUSES = ["", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 
@@ -87,6 +88,7 @@ const getDeliveryTimeLabel = (val: string | null) => {
 
 export default function AdminOrdersPage() {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("");
@@ -160,25 +162,25 @@ export default function AdminOrdersPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Orders</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">{t("orders.title")}</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Manage customer orders
+            {t("orders.subtitle")}
           </p>
         </div>
         <div className="flex gap-2 text-xs">
           {counts.PENDING > 0 && (
             <span className="rounded-full bg-yellow-100 px-3 py-1 font-medium text-yellow-800">
-              {counts.PENDING} pending
+              {counts.PENDING} {t("orders.pending")}
             </span>
           )}
           {counts.CONFIRMED > 0 && (
             <span className="rounded-full bg-blue-100 px-3 py-1 font-medium text-blue-800">
-              {counts.CONFIRMED} confirmed
+              {counts.CONFIRMED} {t("orders.confirmed")}
             </span>
           )}
           {counts.SHIPPED > 0 && (
             <span className="rounded-full bg-indigo-100 px-3 py-1 font-medium text-indigo-800">
-              {counts.SHIPPED} shipped
+              {counts.SHIPPED} {t("orders.shipped")}
             </span>
           )}
         </div>
@@ -198,14 +200,14 @@ export default function AdminOrdersPage() {
                   : "text-gray-600 hover:bg-gray-50"
               }`}
             >
-              {s || "All"}
+              {s || t("common.all")}
             </button>
           ))}
         </div>
         <form onSubmit={handleSearch} className="flex gap-2">
           <input
             type="text"
-            placeholder="Search order, name, phone..."
+            placeholder={t("orders.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -214,31 +216,31 @@ export default function AdminOrdersPage() {
             type="submit"
             className="rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
           >
-            Search
+            {t("common.search")}
           </button>
         </form>
       </div>
 
       {/* Table */}
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <p className="text-sm text-gray-500">{t("common.loading")}</p>
       ) : orders.length === 0 ? (
         <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-          No orders found.
+          {t("orders.noOrders")}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Delivery</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t("orders.order")}</th>
+                <th className="px-4 py-3">{t("orders.customer")}</th>
+                <th className="px-4 py-3">{t("orders.items")}</th>
+                <th className="px-4 py-3">{t("orders.total")}</th>
+                <th className="px-4 py-3">{t("orders.delivery")}</th>
+                <th className="px-4 py-3">{t("common.status")}</th>
+                <th className="px-4 py-3">{t("orders.date")}</th>
+                <th className="px-4 py-3 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -300,7 +302,7 @@ export default function AdminOrdersPage() {
                         onClick={() => updateStatus(o, "CANCELLED")}
                         className="ml-1 rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
                       >
-                        Cancel
+                        {t("orders.cancelOrder")}
                       </button>
                     )}
                   </td>
@@ -322,7 +324,7 @@ export default function AdminOrdersPage() {
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">
-                  Order {selected.orderNumber}
+                  {t("orders.orderDetail")} {selected.orderNumber}
                 </h2>
                 <p className="text-sm text-gray-500">{formatDate(selected.createdAt)}</p>
               </div>
@@ -351,27 +353,27 @@ export default function AdminOrdersPage() {
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="rounded-lg border border-gray-200 p-4">
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    Customer
+                    {t("orders.customerSection")}
                   </h3>
                   <div className="space-y-2 text-sm">
                     <div>
-                      <span className="text-gray-500">Name:</span>{" "}
+                      <span className="text-gray-500">{t("orders.nameLabel")}</span>{" "}
                       <span className="font-medium text-gray-900">{selected.customerName}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Phone:</span>{" "}
+                      <span className="text-gray-500">{t("orders.phoneLabel")}</span>{" "}
                       <a href={`tel:${selected.customerPhone}`} className="font-medium text-blue-600">
                         {selected.customerPhone}
                       </a>
                     </div>
                     <div>
-                      <span className="text-gray-500">Email:</span>{" "}
+                      <span className="text-gray-500">{t("orders.emailLabel")}</span>{" "}
                       <a href={`mailto:${selected.customerEmail}`} className="font-medium text-blue-600">
                         {selected.customerEmail}
                       </a>
                     </div>
                     <div>
-                      <span className="text-gray-500">Locale:</span>{" "}
+                      <span className="text-gray-500">{t("orders.localeLabel")}</span>{" "}
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium">
                         {selected.locale.toUpperCase()}
                       </span>
@@ -381,27 +383,27 @@ export default function AdminOrdersPage() {
 
                 <div className="rounded-lg border border-gray-200 p-4">
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    Shipping
+                    {t("orders.shippingSection")}
                   </h3>
                   <div className="space-y-2 text-sm">
                     <div>
-                      <span className="text-gray-500">Postal:</span>{" "}
+                      <span className="text-gray-500">{t("orders.postalLabel")}</span>{" "}
                       <span className="font-mono font-medium text-gray-900">
                         〒{selected.postalCode.slice(0, 3)}-{selected.postalCode.slice(3)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Address:</span>{" "}
+                      <span className="text-gray-500">{t("orders.addressLabel")}</span>{" "}
                       <span className="font-medium text-gray-900">{selected.address1}</span>
                     </div>
                     {selected.address2 && (
                       <div>
-                        <span className="text-gray-500">Detail:</span>{" "}
+                        <span className="text-gray-500">{t("orders.detailLabel")}</span>{" "}
                         <span className="text-gray-900">{selected.address2}</span>
                       </div>
                     )}
                     <div>
-                      <span className="text-gray-500">Delivery:</span>{" "}
+                      <span className="text-gray-500">{t("orders.deliveryLabel")}</span>{" "}
                       <span className="font-medium text-gray-900">
                         {selected.deliveryDate ?? "-"}{" "}
                         <span className="text-gray-500">
@@ -416,7 +418,7 @@ export default function AdminOrdersPage() {
               {/* Order Items */}
               <div>
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Items
+                  {t("orders.itemsSection")}
                 </h3>
                 <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
                   {selected.items.map((item) => (
@@ -473,19 +475,19 @@ export default function AdminOrdersPage() {
                           <div className="mt-1 space-y-0.5 text-xs text-gray-500">
                             {item.condition && (
                               <div>
-                                <span className="font-medium text-gray-600">Tình trạng máy:</span>{" "}
+                                <span className="font-medium text-gray-600">{t("orders.conditionLabel")}</span>{" "}
                                 {CONDITION_LABELS[item.condition] ?? item.condition}
                               </div>
                             )}
                             {item.variantName && (
                               <div>
-                                <span className="font-medium text-gray-600">Phiên bản / Màu sắc:</span>{" "}
+                                <span className="font-medium text-gray-600">{t("orders.variantLabel")}</span>{" "}
                                 {item.variantName}
                               </div>
                             )}
                             {item.originalPrice != null && (
                               <div>
-                                <span className="font-medium text-gray-600">Giá gốc (JPY):</span>{" "}
+                                <span className="font-medium text-gray-600">{t("orders.originalPriceLabel")}</span>{" "}
                                 <span className={item.originalPrice > item.unitPrice ? "line-through text-gray-400" : ""}>
                                   {formatPrice(item.originalPrice)}
                                 </span>
@@ -542,7 +544,7 @@ export default function AdminOrdersPage() {
                     </div>
                   ))}
                   <div className="flex items-center justify-between bg-gray-50 px-4 py-3">
-                    <span className="text-sm font-semibold text-gray-900">Total</span>
+                    <span className="text-sm font-semibold text-gray-900">{t("orders.total")}</span>
                     <span className="text-lg font-bold text-indigo-700">
                       {formatPrice(selected.totalAmount)}
                     </span>
@@ -553,14 +555,14 @@ export default function AdminOrdersPage() {
               {/* Notes */}
               <div>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Admin Notes
+                  {t("orders.adminNotes")}
                 </h3>
                 <textarea
                   rows={3}
                   value={notesDraft}
                   onChange={(e) => setNotesDraft(e.target.value)}
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  placeholder="Internal notes about this order..."
+                  placeholder={t("orders.notesPlaceholder")}
                 />
                 <button
                   type="button"
@@ -568,13 +570,13 @@ export default function AdminOrdersPage() {
                   disabled={saving || notesDraft === (selected.notes ?? "")}
                   className="mt-2 rounded-md bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-40"
                 >
-                  Save Notes
+                  {t("orders.saveNotes")}
                 </button>
               </div>
 
               {/* Status Actions */}
               <div className="flex items-center gap-2 border-t border-gray-200 pt-4">
-                <span className="text-sm text-gray-500">Change status:</span>
+                <span className="text-sm text-gray-500">{t("orders.changeStatus")}</span>
                 {["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"].map((s) => (
                   <button
                     key={s}

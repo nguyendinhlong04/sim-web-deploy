@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Plus, Pencil, Trash2, X, FolderTree, ImageIcon } from "lucide-react";
 import { locales } from "@/i18n/routing";
 import LanguageTabs from "@/components/admin/LanguageTabs";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Category = {
   id: string;
@@ -37,6 +38,7 @@ const inputCls =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none";
 
 export default function AdminCategoriesPage() {
+  const { t } = useAdminLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
@@ -159,7 +161,7 @@ export default function AdminCategoriesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Xóa danh mục này?")) return;
+    if (!confirm(t("categories.confirmDelete"))) return;
     await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
     load();
   }
@@ -186,36 +188,36 @@ export default function AdminCategoriesPage() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Danh mục sản phẩm</h1>
-          <p className="text-sm text-gray-500">Quản lý danh mục cho sản phẩm</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t("categories.title")}</h1>
+          <p className="text-sm text-gray-500">{t("categories.subtitle")}</p>
         </div>
         <button
           onClick={openCreate}
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
           <Plus className="h-4 w-4" />
-          Thêm danh mục
+          {t("categories.addCategory")}
         </button>
       </div>
 
       {loading ? (
-        <p className="text-gray-500">Đang tải...</p>
+        <p className="text-gray-500">{t("common.loading")}</p>
       ) : categories.length === 0 ? (
         <div className="rounded-lg border-2 border-dashed border-gray-300 py-16 text-center">
           <FolderTree className="mx-auto h-10 w-10 text-gray-400" />
-          <p className="mt-2 text-gray-500">Chưa có danh mục nào</p>
+          <p className="mt-2 text-gray-500">{t("categories.noCategories")}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3">Tên</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3">Sản phẩm</th>
-                <th className="px-4 py-3">Thứ tự</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3 text-right">Hành động</th>
+                <th className="px-4 py-3">{t("categories.name")}</th>
+                <th className="px-4 py-3">{t("categories.tableSlug")}</th>
+                <th className="px-4 py-3">{t("categories.tableProducts")}</th>
+                <th className="px-4 py-3">{t("categories.tableOrder")}</th>
+                <th className="px-4 py-3">{t("categories.tableStatus")}</th>
+                <th className="px-4 py-3 text-right">{t("categories.tableActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -280,7 +282,7 @@ export default function AdminCategoriesPage() {
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold">
-                {editing ? "Sửa danh mục" : "Thêm danh mục"}
+                {editing ? t("categories.editCategory") : t("categories.addCategory")}
               </h2>
               <button
                 onClick={() => setModal(false)}
@@ -301,7 +303,7 @@ export default function AdminCategoriesPage() {
             <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Tên danh mục ({activeLocale.toUpperCase()})
+                  {t("categories.categoryName")} ({activeLocale.toUpperCase()})
                 </label>
                 <input
                   className={inputCls}
@@ -320,7 +322,7 @@ export default function AdminCategoriesPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Mô tả ({activeLocale.toUpperCase()})
+                  {t("common.description")} ({activeLocale.toUpperCase()})
                 </label>
                 <textarea
                   className={inputCls}
@@ -350,7 +352,7 @@ export default function AdminCategoriesPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Ảnh danh mục
+                      {t("categories.categoryImage")}
                     </label>
                     {form.imageUrl ? (
                       <div className="group relative mb-2 inline-block">
@@ -375,7 +377,7 @@ export default function AdminCategoriesPage() {
                       <label className="cursor-pointer rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600">
                         <span className="flex items-center gap-2">
                           <ImageIcon className="h-4 w-4" />
-                          {form.imageUrl ? "Đổi ảnh" : "Tải ảnh lên"}
+                          {form.imageUrl ? t("categories.changeImage") : t("categories.uploadImage")}
                         </span>
                         <input
                           type="file"
@@ -390,7 +392,7 @@ export default function AdminCategoriesPage() {
                       </label>
                       {uploadingImage && (
                         <span className="text-xs text-gray-500">
-                          Đang tải lên...
+                          {t("common.uploading")}
                         </span>
                       )}
                     </div>
@@ -398,7 +400,7 @@ export default function AdminCategoriesPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        Danh mục cha
+                        {t("categories.parentCategory")}
                       </label>
                       <select
                         className={inputCls}
@@ -407,7 +409,7 @@ export default function AdminCategoriesPage() {
                           setForm((f) => ({ ...f, parentId: e.target.value }))
                         }
                       >
-                        <option value="">— Không —</option>
+                        <option value="">{t("categories.none")}</option>
                         {categories
                           .filter((c) => c.id !== editing?.id)
                           .map((c) => (
@@ -420,7 +422,7 @@ export default function AdminCategoriesPage() {
                     </div>
                     <div>
                       <label className="mb-1 block text-sm font-medium text-gray-700">
-                        Thứ tự
+                        {t("common.sortOrder")}
                       </label>
                       <input
                         type="number"
@@ -437,7 +439,7 @@ export default function AdminCategoriesPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Trạng thái
+                      {t("common.status")}
                     </label>
                     <select
                       className={inputCls}
@@ -459,14 +461,14 @@ export default function AdminCategoriesPage() {
                 onClick={() => setModal(false)}
                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
               >
-                Hủy
+                {t("common.cancel")}
               </button>
               <button
                 onClick={handleSave}
                 disabled={saving || !form.slug || !viName}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                {saving ? "Đang lưu..." : editing ? "Cập nhật" : "Tạo mới"}
+                {saving ? t("common.saving") : editing ? t("common.update") : t("common.create")}
               </button>
             </div>
           </div>

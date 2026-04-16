@@ -3,13 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const STATUS_OPTIONS = ["", "DRAFT", "PUBLISHED"] as const;
-const STATUS_LABELS: Record<string, string> = {
-  "": "All Status",
-  DRAFT: "Draft",
-  PUBLISHED: "Published",
-};
 
 type PostTranslation = {
   locale: string;
@@ -31,6 +27,7 @@ type Post = {
 
 export default function AdminPostsPage() {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("");
@@ -59,19 +56,19 @@ export default function AdminPostsPage() {
   }, [filterStatus]);
 
   const getTitle = (p: Post) => {
-    const t =
-      p.translations.find((t) => t.locale === "vi") ?? p.translations[0];
-    return t?.title ?? p.slug;
+    const tr =
+      p.translations.find((tr) => tr.locale === "vi") ?? p.translations[0];
+    return tr?.title ?? p.slug;
   };
 
   const getFeaturedImg = (p: Post) => {
-    const t =
-      p.translations.find((t) => t.locale === "vi") ?? p.translations[0];
-    return t?.featuredImg;
+    const tr =
+      p.translations.find((tr) => tr.locale === "vi") ?? p.translations[0];
+    return tr?.featuredImg;
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this post?")) return;
+    if (!confirm(t("posts.confirmDelete"))) return;
     await fetch(`/api/admin/posts/${id}`, { method: "DELETE" });
     fetchPosts();
   };
@@ -104,12 +101,12 @@ export default function AdminPostsPage() {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">Posts</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("posts.title")}</h1>
         <Link
           href="/admin/posts/new"
           className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          New Post
+          {t("posts.newPost")}
         </Link>
       </div>
 
@@ -122,7 +119,7 @@ export default function AdminPostsPage() {
         >
           {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>
-              {STATUS_LABELS[s]}
+              {s === "" ? t("posts.allStatus") : s === "DRAFT" ? t("common.draft") : t("common.published")}
             </option>
           ))}
         </select>
@@ -130,22 +127,22 @@ export default function AdminPostsPage() {
 
       {/* Posts Table */}
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <p className="text-sm text-gray-500">{t("common.loading")}</p>
       ) : posts.length === 0 ? (
         <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-          No posts found. Click &quot;New Post&quot; to create one.
+          {t("posts.noPostsFound")}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3">Post</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Author</th>
-                <th className="px-4 py-3">Published</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t("posts.post")}</th>
+                <th className="px-4 py-3">{t("posts.category")}</th>
+                <th className="px-4 py-3">{t("posts.author")}</th>
+                <th className="px-4 py-3">{t("posts.publishedDate")}</th>
+                <th className="px-4 py-3">{t("common.status")}</th>
+                <th className="px-4 py-3 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -207,14 +204,14 @@ export default function AdminPostsPage() {
                         href={`/admin/posts/${p.id}`}
                         className="rounded border border-gray-200 px-3 py-1 text-xs hover:bg-gray-50"
                       >
-                        Edit
+                        {t("common.edit")}
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleDelete(p.id)}
                         className="rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
                       >
-                        Delete
+                        {t("common.delete")}
                       </button>
                     </div>
                   </td>

@@ -5,10 +5,12 @@ import GreetingSettings from "@/components/admin/chat/GreetingSettings";
 import CannedResponseSettings from "@/components/admin/chat/CannedResponseSettings";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Tab = "greetings" | "canned";
 
 export default function ChatSettingsPage() {
+  const { t } = useAdminLocale();
   const [activeTab, setActiveTab] = useState<Tab>("greetings");
 
   return (
@@ -20,7 +22,7 @@ export default function ChatSettingsPage() {
         >
           <ArrowLeft size={18} />
         </Link>
-        <h1 className="text-xl font-bold text-gray-900">Chat Settings</h1>
+        <h1 className="text-xl font-bold text-gray-900">{t("chatSettings.title")}</h1>
       </div>
 
       {/* Tabs */}
@@ -33,7 +35,7 @@ export default function ChatSettingsPage() {
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
-          Greetings
+          {t("chatSettings.greetings")}
         </button>
         <button
           onClick={() => setActiveTab("canned")}
@@ -43,7 +45,7 @@ export default function ChatSettingsPage() {
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
-          Canned Responses
+          {t("chatSettings.cannedResponses")}
         </button>
       </div>
 

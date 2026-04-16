@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Plus, Trash2, Save, Loader2, Edit2, X } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const LOCALES = [
   { code: "vi", name: "Tiếng Việt", flag: "🇻🇳" },
@@ -40,6 +41,7 @@ const emptyForm: FormData = {
 };
 
 export default function CannedResponseSettings() {
+  const { t } = useAdminLocale();
   const [responses, setResponses] = useState<CannedResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -94,7 +96,7 @@ export default function CannedResponseSettings() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this canned response?")) return;
+    if (!confirm(t("chatSettings.confirmDeleteCanned"))) return;
     await fetch(`/api/chat/canned-responses/${id}`, { method: "DELETE" });
     await loadResponses();
   };
@@ -115,9 +117,9 @@ export default function CannedResponseSettings() {
     <div className="rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Canned Responses</h2>
+          <h2 className="text-base font-semibold text-gray-900">{t("chatSettings.cannedTitle")}</h2>
           <p className="text-xs text-gray-500">
-            Quick reply templates. Type / in chat to search.
+            {t("chatSettings.cannedDesc")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -126,7 +128,7 @@ export default function CannedResponseSettings() {
             onChange={(e) => setFilterLocale(e.target.value)}
             className="rounded border border-gray-200 px-2 py-1.5 text-xs outline-none"
           >
-            <option value="">All languages</option>
+            <option value="">{t("chat.allLanguages")}</option>
             {LOCALES.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.flag} {l.name}
@@ -142,7 +144,7 @@ export default function CannedResponseSettings() {
             className="flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
           >
             <Plus size={14} />
-            Add
+            {t("common.add")}
           </button>
         </div>
       </div>
@@ -152,7 +154,7 @@ export default function CannedResponseSettings() {
         <div className="border-b border-gray-200 bg-gray-50 px-6 py-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-gray-900">
-              {editingId ? "Edit Response" : "New Response"}
+              {editingId ? t("chatSettings.editResponse") : t("chatSettings.newResponse")}
             </h3>
             <button onClick={() => { setShowForm(false); setEditingId(null); }}>
               <X size={16} className="text-gray-400" />
@@ -160,7 +162,7 @@ export default function CannedResponseSettings() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[10px] font-medium text-gray-500">Shortcut</label>
+              <label className="mb-1 block text-[10px] font-medium text-gray-500">{t("chatSettings.shortcut")}</label>
               <input
                 type="text"
                 value={form.shortcut}
@@ -170,7 +172,7 @@ export default function CannedResponseSettings() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium text-gray-500">Language</label>
+              <label className="mb-1 block text-[10px] font-medium text-gray-500">{t("common.language")}</label>
               <select
                 value={form.locale}
                 onChange={(e) => setForm({ ...form, locale: e.target.value })}
@@ -184,7 +186,7 @@ export default function CannedResponseSettings() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium text-gray-500">Title</label>
+              <label className="mb-1 block text-[10px] font-medium text-gray-500">{t("common.title")}</label>
               <input
                 type="text"
                 value={form.title}
@@ -194,7 +196,7 @@ export default function CannedResponseSettings() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium text-gray-500">Category</label>
+              <label className="mb-1 block text-[10px] font-medium text-gray-500">{t("chatSettings.categoryLabel")}</label>
               <input
                 type="text"
                 value={form.category}
@@ -204,12 +206,12 @@ export default function CannedResponseSettings() {
               />
             </div>
             <div className="col-span-2">
-              <label className="mb-1 block text-[10px] font-medium text-gray-500">Content</label>
+              <label className="mb-1 block text-[10px] font-medium text-gray-500">{t("chatSettings.contentLabel")}</label>
               <textarea
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                 rows={3}
-                placeholder="The response message..."
+                placeholder={t("chatSettings.contentPlaceholder")}
                 className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm outline-none focus:border-blue-400"
               />
             </div>
@@ -220,7 +222,7 @@ export default function CannedResponseSettings() {
             className="mt-3 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            {editingId ? "Update" : "Create"}
+            {editingId ? t("common.update") : t("common.create")}
           </button>
         </div>
       )}
@@ -228,10 +230,10 @@ export default function CannedResponseSettings() {
       {/* List */}
       <div className="divide-y divide-gray-100">
         {loading ? (
-          <div className="py-8 text-center text-sm text-gray-400">Loading...</div>
+          <div className="py-8 text-center text-sm text-gray-400">{t("common.loading")}</div>
         ) : responses.length === 0 ? (
           <div className="py-8 text-center text-sm text-gray-400">
-            No canned responses yet. Click &ldquo;Add&rdquo; to create one.
+            {t("chatSettings.noCannedResponses")}
           </div>
         ) : (
           responses.map((r) => {

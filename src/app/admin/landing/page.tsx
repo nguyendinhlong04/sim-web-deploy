@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import LanguageTabs from "@/components/admin/LanguageTabs";
 import { locales } from "@/i18n/routing";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 // ── Types ─────────────────────────────────────────────────
 
@@ -36,12 +37,12 @@ const emptyTranslation = (): Translation => ({
 const SECTION_TYPES = ["HERO", "FEATURE", "PLAN", "STEP", "FAQ"] as const;
 type SectionType = (typeof SECTION_TYPES)[number];
 
-const TAB_LABELS: Record<SectionType, string> = {
-  HERO: "Hero",
-  FEATURE: "Features",
-  PLAN: "Plans",
-  STEP: "Steps",
-  FAQ: "FAQ",
+const TAB_KEYS: Record<SectionType, string> = {
+  HERO: "landing.hero",
+  FEATURE: "landing.features",
+  PLAN: "landing.plans",
+  STEP: "landing.steps",
+  FAQ: "landing.faq",
 };
 
 // ── Helpers ───────────────────────────────────────────────
@@ -182,6 +183,7 @@ function stateToApi(sections: Section[]) {
 
 export default function AdminLandingPage() {
   const router = useRouter();
+  const { t } = useAdminLocale();
   const [sections, setSections] = useState<Section[]>(buildDefaultSections());
   const [activeTab, setActiveTab] = useState<SectionType>("HERO");
   const [activeLocale, setActiveLocale] = useState("vi");
@@ -296,8 +298,8 @@ export default function AdminLandingPage() {
   if (status === "loading") {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Landing Page</h1>
-        <p className="text-sm text-gray-500">Loading...</p>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("landing.title")}</h1>
+        <p className="text-sm text-gray-500">{t("common.loading")}</p>
       </section>
     );
   }
@@ -306,16 +308,16 @@ export default function AdminLandingPage() {
     <section className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">Landing Page</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{t("landing.title")}</h1>
         <div className="flex items-center gap-3">
           {status === "saved" && (
             <span className="rounded-md bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
-              Saved successfully
+              {t("common.savedSuccessfully")}
             </span>
           )}
           {status === "error" && (
             <span className="rounded-md bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
-              An error occurred
+              {t("common.errorOccurred")}
             </span>
           )}
           <button
@@ -323,7 +325,7 @@ export default function AdminLandingPage() {
             disabled={status === "saving"}
             className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {status === "saving" ? "Saving..." : "Save All"}
+            {status === "saving" ? t("common.saving") : t("landing.saveAll")}
           </button>
         </div>
       </div>
@@ -340,7 +342,7 @@ export default function AdminLandingPage() {
                 : "text-gray-600 hover:bg-gray-100"
             }`}
           >
-            {TAB_LABELS[type]}
+            {t(TAB_KEYS[type])}
             <span className="ml-1.5 text-xs opacity-70">
               ({sections.filter((s) => s.sectionType === type).length})
             </span>
@@ -351,7 +353,7 @@ export default function AdminLandingPage() {
       {/* Language Tabs */}
       <div className="rounded-lg border border-gray-200 bg-white p-4">
         <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-500">
-          Language
+          {t("common.language")}
         </label>
         <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
       </div>
@@ -378,7 +380,7 @@ export default function AdminLandingPage() {
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Add {TAB_LABELS[activeTab]}
+            {t("common.add")} {t(TAB_KEYS[activeTab])}
           </button>
         )}
       </div>
@@ -401,7 +403,8 @@ function SectionEditor({
   onUpdateTranslation: (key: string, locale: string, field: keyof Translation, value: string) => void;
   onRemove: (key: string) => void;
 }) {
-  const t = section.translations[locale] ?? emptyTranslation();
+  const { t: adminT } = useAdminLocale();
+  const tr = section.translations[locale] ?? emptyTranslation();
   const isHero = section.sectionType === "HERO";
   const isFeature = section.sectionType === "FEATURE";
   const isPlan = section.sectionType === "PLAN";
@@ -439,7 +442,7 @@ function SectionEditor({
                   : "bg-orange-50 text-orange-700"
               }`}
             >
-              {section.sectionKey.includes("new") ? "New Registration" : "Switch Provider"}
+              {section.sectionKey.includes("new") ? adminT("landing.newRegistration") : adminT("landing.switchProvider")}
             </span>
           )}
         </div>
@@ -448,7 +451,7 @@ function SectionEditor({
             onClick={() => onRemove(section.sectionKey)}
             className="rounded-md border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
           >
-            Remove
+            {adminT("common.remove")}
           </button>
         )}
       </div>
@@ -457,12 +460,12 @@ function SectionEditor({
         {/* Title */}
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">
-            Title <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+            {adminT("common.title")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
           </label>
           <input
             type="text"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={t.title}
+            value={tr.title}
             onChange={(e) => onUpdateTranslation(section.sectionKey, locale, "title", e.target.value)}
             placeholder={`Title in ${locale.toUpperCase()}`}
           />
@@ -472,12 +475,12 @@ function SectionEditor({
         {(isHero || isFeature || isPlan) && (
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Subtitle <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+              {adminT("common.subtitle")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
             </label>
             <input
               type="text"
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              value={t.subtitle}
+              value={tr.subtitle}
               onChange={(e) =>
                 onUpdateTranslation(section.sectionKey, locale, "subtitle", e.target.value)
               }
@@ -489,12 +492,12 @@ function SectionEditor({
         {/* Description */}
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">
-            {isFaq ? "Answer" : "Description"}{" "}
+            {isFaq ? adminT("landing.answer") : adminT("common.description")}{" "}
             <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
           </label>
           <textarea
             className="min-h-[100px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={t.description}
+            value={tr.description}
             onChange={(e) =>
               onUpdateTranslation(section.sectionKey, locale, "description", e.target.value)
             }
@@ -507,12 +510,12 @@ function SectionEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Button Text <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+                {adminT("landing.buttonText")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
               </label>
               <input
                 type="text"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={t.buttonText}
+                value={tr.buttonText}
                 onChange={(e) =>
                   onUpdateTranslation(section.sectionKey, locale, "buttonText", e.target.value)
                 }
@@ -520,11 +523,11 @@ function SectionEditor({
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Button URL</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("landing.buttonUrl")}</label>
               <input
                 type="text"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={t.buttonUrl}
+                value={tr.buttonUrl}
                 onChange={(e) =>
                   onUpdateTranslation(section.sectionKey, locale, "buttonUrl", e.target.value)
                 }
@@ -546,7 +549,7 @@ function SectionEditor({
         {isPlan && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Price</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.price")}</label>
               <input
                 type="text"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -556,7 +559,7 @@ function SectionEditor({
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Discount</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.discount")}</label>
               <input
                 type="text"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -572,7 +575,7 @@ function SectionEditor({
         {isFeature && (
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Icon (emoji or icon name)
+              {adminT("landing.icon")}
             </label>
             <input
               type="text"
@@ -587,7 +590,7 @@ function SectionEditor({
         {/* Sort Order */}
         {!isHero && (
           <div className="w-32">
-            <label className="mb-1 block text-sm font-medium text-gray-700">Sort Order</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.sortOrder")}</label>
             <input
               type="number"
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -612,6 +615,7 @@ function ImageUploadField({
   value: string;
   onChange: (url: string) => void;
 }) {
+  const { t: adminT } = useAdminLocale();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState("");
@@ -619,7 +623,7 @@ function ImageUploadField({
 
   const handleUpload = async (file: File) => {
     if (!file.type.startsWith("image/")) {
-      setUploadMsg("Only image files are allowed");
+      setUploadMsg(adminT("landing.onlyImageFiles"));
       setTimeout(() => setUploadMsg(""), 3000);
       return;
     }
@@ -638,19 +642,19 @@ function ImageUploadField({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setUploadMsg(err.error || "Upload failed");
+        setUploadMsg(err.error || adminT("common.uploadFailed"));
         return;
       }
 
       const data = await res.json();
       if (data.url) {
         onChange(data.url);
-        setUploadMsg("Uploaded successfully");
+        setUploadMsg(adminT("common.uploadedSuccessfully"));
       } else {
-        setUploadMsg("Upload failed — no URL returned");
+        setUploadMsg(adminT("landing.uploadFailedNoUrl"));
       }
     } catch {
-      setUploadMsg("Upload failed — network error");
+      setUploadMsg(adminT("landing.uploadFailedNetwork"));
     } finally {
       setUploading(false);
       setTimeout(() => setUploadMsg(""), 3000);
@@ -666,7 +670,7 @@ function ImageUploadField({
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">Image</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.image")}</label>
 
       {/* Preview + Remove */}
       {value && (
@@ -684,7 +688,7 @@ function ImageUploadField({
             onClick={() => onChange("")}
             className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
           >
-            Remove
+            {adminT("common.remove")}
           </button>
         </div>
       )}
@@ -724,17 +728,17 @@ function ImageUploadField({
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Uploading...
+                {adminT("common.uploading")}
               </span>
             ) : (
               <>
-                Drag & drop an image here, or{" "}
+                {adminT("common.dragDropOrBrowse")}{" "}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="font-semibold text-blue-600 hover:text-blue-700"
                 >
-                  browse
+                  {adminT("common.browse")}
                 </button>
               </>
             )}
@@ -767,7 +771,7 @@ function ImageUploadField({
 
       {/* Manual URL input */}
       <div className="mt-3">
-        <label className="mb-1 block text-xs text-gray-500">Or enter URL directly</label>
+        <label className="mb-1 block text-xs text-gray-500">{adminT("common.orEnterUrlDirectly")}</label>
         <input
           type="text"
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Search, X, GripVertical, Package } from "lucide-react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type PickedProduct = {
   id: string;
@@ -21,6 +22,7 @@ export default function ProductPicker({
   selectedProducts,
   onChange,
 }: ProductPickerProps) {
+  const { t } = useAdminLocale();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickedProduct[]>([]);
   const [searching, setSearching] = useState(false);
@@ -126,7 +128,7 @@ export default function ProductPicker({
         onClick={() => setOpen(true)}
         className="flex w-full items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 transition hover:border-blue-400 hover:text-blue-600"
       >
-        <Package size={16} /> Add product
+        <Package size={16} /> {t("productPicker.addProduct")}
       </button>
 
       {/* Search modal */}
@@ -140,7 +142,7 @@ export default function ProductPicker({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search products..."
+                placeholder={t("productPicker.searchProducts")}
                 className="flex-1 text-sm focus:outline-none"
                 autoFocus
               />
@@ -151,10 +153,10 @@ export default function ProductPicker({
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {searching && (
-                <p className="py-8 text-center text-sm text-gray-400">Searching...</p>
+                <p className="py-8 text-center text-sm text-gray-400">{t("productPicker.searching")}</p>
               )}
               {!searching && results.length === 0 && (
-                <p className="py-8 text-center text-sm text-gray-400">No products found</p>
+                <p className="py-8 text-center text-sm text-gray-400">{t("productPicker.noProducts")}</p>
               )}
               {!searching &&
                 results.map((p) => {
@@ -188,7 +190,7 @@ export default function ProductPicker({
                         </p>
                       </div>
                       {isSelected && (
-                        <span className="text-xs text-green-600">Added</span>
+                        <span className="text-xs text-green-600">{t("productPicker.added")}</span>
                       )}
                     </button>
                   );

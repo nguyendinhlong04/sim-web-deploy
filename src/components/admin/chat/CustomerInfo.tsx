@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import {
   Globe,
   MapPin,
@@ -67,6 +68,7 @@ export default function CustomerInfo({
   onUpdateNotes,
   onUpdateTags,
 }: Props) {
+  const { t } = useAdminLocale();
   const [notes, setNotes] = useState(conversation.notes || "");
   const [tags, setTags] = useState(conversation.tags || "");
   const [editingNotes, setEditingNotes] = useState(false);
@@ -86,7 +88,7 @@ export default function CustomerInfo({
     <div className="flex h-full flex-col overflow-y-auto">
       {/* Header */}
       <div className="border-b border-gray-200 px-4 py-3">
-        <h3 className="text-sm font-semibold text-gray-900">Customer Info</h3>
+        <h3 className="text-sm font-semibold text-gray-900">{t("customerInfo.title")}</h3>
       </div>
 
       <div className="space-y-4 p-4">
@@ -94,16 +96,16 @@ export default function CustomerInfo({
         <div className={`flex items-center gap-2 rounded-lg px-3 py-2 ${isVisitorOnline ? "bg-green-50" : "bg-gray-50"}`}>
           <span className={`h-2.5 w-2.5 rounded-full ${isVisitorOnline ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
           <span className={`text-xs font-semibold ${isVisitorOnline ? "text-green-700" : "text-gray-500"}`}>
-            {isVisitorOnline ? "Visitor is online" : "Visitor is offline"}
+            {isVisitorOnline ? t("customerInfo.visitorOnline") : t("customerInfo.visitorOffline")}
           </span>
         </div>
 
         {/* Identity */}
         <div>
-          <p className="text-xs font-medium uppercase text-gray-400">Identity</p>
+          <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.identity")}</p>
           <div className="mt-1.5 space-y-1.5">
             <p className="text-sm font-medium text-gray-900">
-              {conversation.visitorName || "Anonymous"}
+              {conversation.visitorName || t("customerInfo.anonymous")}
             </p>
             {conversation.visitorEmail && (
               <p className="text-xs text-gray-500">{conversation.visitorEmail}</p>
@@ -134,7 +136,7 @@ export default function CustomerInfo({
         {/* Location */}
         {(conversation.visitorCountry || conversation.visitorCity) && (
           <div>
-            <p className="text-xs font-medium uppercase text-gray-400">Location</p>
+            <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.location")}</p>
             <div className="mt-1 flex items-center gap-1.5 text-sm text-gray-700">
               <MapPin size={14} className="text-gray-400" />
               {[conversation.visitorCity, conversation.visitorCountry]
@@ -146,11 +148,11 @@ export default function CustomerInfo({
 
         {/* Device */}
         <div>
-          <p className="text-xs font-medium uppercase text-gray-400">Device</p>
+          <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.device")}</p>
           <div className="mt-1 space-y-1">
             <div className="flex items-center gap-1.5 text-xs text-gray-600">
               <DeviceIcon device={conversation.visitorDevice} />
-              <span className="capitalize">{conversation.visitorDevice || "Unknown"}</span>
+              <span className="capitalize">{conversation.visitorDevice || t("customerInfo.unknown")}</span>
             </div>
             {conversation.visitorBrowser && (
               <div className="flex items-center gap-1.5 text-xs text-gray-600">
@@ -170,7 +172,7 @@ export default function CustomerInfo({
         {/* Page URL */}
         {conversation.pageUrl && (
           <div>
-            <p className="text-xs font-medium uppercase text-gray-400">Page URL</p>
+            <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.pageUrl")}</p>
             <div className="mt-1 flex items-start gap-1.5">
               <Link2 size={14} className="mt-0.5 shrink-0 text-gray-400" />
               <a
@@ -188,7 +190,7 @@ export default function CustomerInfo({
         {/* Rating */}
         {conversation.rating && (
           <div>
-            <p className="text-xs font-medium uppercase text-gray-400">Rating</p>
+            <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.rating")}</p>
             <div className="mt-1 flex gap-0.5">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Star
@@ -208,7 +210,7 @@ export default function CustomerInfo({
         {/* Tags */}
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase text-gray-400">Tags</p>
+            <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.tags")}</p>
             <button
               onClick={() => setEditingTags(!editingTags)}
               className="text-[10px] text-blue-600 hover:underline"
@@ -244,7 +246,7 @@ export default function CustomerInfo({
                   </span>
                 ))
               ) : (
-                <span className="text-[10px] text-gray-400">No tags</span>
+                <span className="text-[10px] text-gray-400">{t("customerInfo.noTags")}</span>
               )}
             </div>
           )}
@@ -253,7 +255,7 @@ export default function CustomerInfo({
         {/* Notes */}
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase text-gray-400">Internal Notes</p>
+            <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.internalNotes")}</p>
             <button
               onClick={() => setEditingNotes(!editingNotes)}
               className="text-[10px] text-blue-600 hover:underline"
@@ -268,7 +270,7 @@ export default function CustomerInfo({
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 className="w-full rounded border border-gray-200 px-2 py-1 text-xs outline-none focus:border-blue-400"
-                placeholder="Add internal notes..."
+                placeholder={t("customerInfo.addNotes")}
               />
               <button
                 onClick={saveNotes}
@@ -279,14 +281,14 @@ export default function CustomerInfo({
             </div>
           ) : (
             <p className="mt-1 whitespace-pre-wrap text-xs text-gray-600">
-              {notes || <span className="text-gray-400">No notes</span>}
+              {notes || <span className="text-gray-400">{t("customerInfo.noNotes")}</span>}
             </p>
           )}
         </div>
 
         {/* Created */}
         <div>
-          <p className="text-xs font-medium uppercase text-gray-400">Started</p>
+          <p className="text-xs font-medium uppercase text-gray-400">{t("customerInfo.started")}</p>
           <p className="mt-1 text-xs text-gray-600">
             {new Date(conversation.createdAt).toLocaleString()}
           </p>

@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import { getSocket } from "@/lib/socket-client";
 import { CHAT_EVENTS } from "@/lib/chat-events";
 
 export default function AdminChatBadge() {
+  const { t } = useAdminLocale();
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
   const isActive = pathname?.startsWith("/admin/chat");
@@ -71,7 +73,7 @@ export default function AdminChatBadge() {
         isActive ? "font-semibold text-blue-600" : ""
       }`}
     >
-      Chat
+      {t("nav.chat")}
       {unread > 0 && (
         <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
           {unread > 9 ? "9+" : unread}
