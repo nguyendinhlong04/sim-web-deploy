@@ -69,8 +69,10 @@ export default function AdminChatBadge() {
   return (
     <Link
       href="/admin/chat"
-      className={`relative flex items-center gap-1 ${
-        isActive ? "font-semibold text-blue-600" : ""
+      className={`relative flex items-center gap-1 px-4 py-2 text-sm transition-colors hover:bg-gray-50 ${
+        isActive
+          ? "font-semibold text-blue-600 bg-blue-50"
+          : "text-gray-700 hover:text-gray-900"
       }`}
     >
       {t("nav.chat")}

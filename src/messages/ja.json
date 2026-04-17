@@ -196,7 +196,8 @@
     "reviews": "件のレビュー",
     "savingsAmount": "{amount}お得",
     "inStock": "在庫あり",
-    "outOfStock": "在庫なし"
+    "outOfStock": "在庫なし",
+    "additionalInfo": "追加情報"
   },
   "Chat": {
     "title": "チャットでお問い合わせ",

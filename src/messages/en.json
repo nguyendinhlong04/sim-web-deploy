@@ -196,7 +196,8 @@
     "reviews": "reviews",
     "savingsAmount": "Save {amount}",
     "inStock": "In Stock",
-    "outOfStock": "Out of Stock"
+    "outOfStock": "Out of Stock",
+    "additionalInfo": "Additional Information"
   },
   "Chat": {
     "title": "Chat with us",

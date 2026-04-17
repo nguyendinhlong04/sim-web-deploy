@@ -196,7 +196,8 @@
     "reviews": "รีวิว",
     "savingsAmount": "ประหยัด {amount}",
     "inStock": "มีสินค้า",
-    "outOfStock": "สินค้าหมด"
+    "outOfStock": "สินค้าหมด",
+    "additionalInfo": "ข้อมูลเพิ่มเติม"
   },
   "Chat": {
     "title": "แชทกับเรา",

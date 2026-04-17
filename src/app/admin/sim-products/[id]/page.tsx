@@ -119,6 +119,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
     isNew ? "idle" : "loading"
   );
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   // Load existing product
   useEffect(() => {
@@ -200,8 +201,8 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("saving");
+    setFieldErrors({});
 
-    // Filter out empty translations (only send locales where user filled in a name)
     const filledTranslations = form.translations.filter((tr) => tr.name.trim() !== "");
     const filledInfoSections = form.infoSections.map((s) => ({
       ...s,
@@ -237,18 +238,21 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
       });
 
       if (res.status === 401) { router.push("/admin/login"); return; }
-      if (!res.ok) throw new Error("Save failed");
 
       const data = await res.json();
-      setStatus("saved");
-      setTimeout(() => setStatus("idle"), 2000);
 
-      if (isNew && data.id) {
-        router.push(`/admin/sim-products/${data.id}`);
+      if (!res.ok) {
+        if (data.details?.fieldErrors) {
+          setFieldErrors(data.details.fieldErrors);
+        }
+        setStatus("error");
+        return;
       }
+
+      setStatus("saved");
+      router.push("/admin/sim-products");
     } catch {
       setStatus("error");
-      setTimeout(() => setStatus("idle"), 3000);
     }
   };
 
@@ -357,8 +361,20 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
 
   const inputCls =
     "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+  const inputErrorCls =
+    "w-full rounded-md border border-red-400 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500";
   const labelCls = "mb-1 block text-sm font-medium text-gray-700";
   const cardCls = "rounded-lg border border-gray-200 bg-white p-6";
+
+  const FieldError = ({ field }: { field: string }) => {
+    const errors = fieldErrors[field];
+    if (!errors?.length) return null;
+    return (
+      <div className="mt-1 text-xs text-red-600">
+        {errors.map((msg, i) => <p key={i}>{msg}</p>)}
+      </div>
+    );
+  };
 
   if (status === "loading") {
     return (
@@ -382,7 +398,9 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           )}
           {status === "error" && (
             <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
-              {t("common.errorOccurred")}
+              {Object.keys(fieldErrors).length > 0
+                ? "Vui lòng kiểm tra các trường bị lỗi bên dưới"
+                : t("common.errorOccurred")}
             </span>
           )}
         </div>
@@ -471,38 +489,41 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                 <label className={labelCls}>{t("common.slug")}</label>
                 <input
                   type="text"
-                  className={inputCls}
+                  className={fieldErrors.slug ? inputErrorCls : inputCls}
                   value={form.slug}
                   onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                   placeholder="auto-generated-from-name"
                 />
+                <FieldError field="slug" />
               </div>
               <div>
                 <label className={labelCls}>SKU</label>
                 <input
                   type="text"
-                  className={inputCls}
+                  className={fieldErrors.sku ? inputErrorCls : inputCls}
                   value={form.sku}
                   onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
                   placeholder="SIM-DATA-001"
                 />
+                <FieldError field="sku" />
               </div>
               <div>
                 <label className={labelCls}>{t("simProductEdit.dataCapacity")}</label>
                 <input
                   type="text"
-                  className={inputCls}
+                  className={fieldErrors.dataCapacity ? inputErrorCls : inputCls}
                   value={form.dataCapacity}
                   onChange={(e) => setForm((p) => ({ ...p, dataCapacity: e.target.value }))}
                   placeholder="3GB, 50GB, Unlimited..."
                 />
+                <FieldError field="dataCapacity" />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className={labelCls}>{t("simProducts.group")}</label>
                 <select
-                  className={inputCls}
+                  className={fieldErrors.group ? inputErrorCls : inputCls}
                   value={form.group}
                   onChange={(e) => setForm((p) => ({ ...p, group: e.target.value }))}
                 >
@@ -510,11 +531,12 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                     <option key={g.value} value={g.value}>{g.label}</option>
                   ))}
                 </select>
+                <FieldError field="group" />
               </div>
               <div>
                 <label className={labelCls}>{t("simProducts.provider")}</label>
                 <select
-                  className={inputCls}
+                  className={fieldErrors.provider ? inputErrorCls : inputCls}
                   value={form.provider}
                   onChange={(e) => setForm((p) => ({ ...p, provider: e.target.value }))}
                 >
@@ -522,16 +544,18 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
                 </select>
+                <FieldError field="provider" />
               </div>
               <div>
                 <label className={labelCls}>{t("simProductEdit.validityDays")}</label>
                 <input
                   type="number"
-                  className={inputCls}
+                  className={fieldErrors.validityDays ? inputErrorCls : inputCls}
                   value={form.validityDays}
                   onChange={(e) => setForm((p) => ({ ...p, validityDays: parseInt(e.target.value) || 30 }))}
                   min={1}
                 />
+                <FieldError field="validityDays" />
               </div>
             </div>
 
@@ -543,11 +567,12 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   <label className={labelCls}>{t("simProductEdit.name")} ({activeLocale.toUpperCase()})</label>
                   <input
                     type="text"
-                    className={inputCls}
+                    className={fieldErrors.translations ? inputErrorCls : inputCls}
                     value={currentTranslation.name}
                     onChange={(e) => updateTranslation("name", e.target.value)}
                     placeholder="Product name"
                   />
+                  <FieldError field="translations" />
                 </div>
                 <div>
                   <label className={labelCls}>{t("simProductEdit.subtitleLabel")} ({activeLocale.toUpperCase()})</label>
@@ -560,7 +585,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>{t("simProductEdit.descriptionLabel")} ({activeLocale.toUpperCase()})</label>
+                  <label className={labelCls}>{t("simProductEdit.specsLabel")} ({activeLocale.toUpperCase()})</label>
                   <RichTextEditor
                     value={currentTranslation.description}
                     onChange={(html) => updateTranslation("description", html)}
@@ -643,63 +668,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           )}
         </div>
 
-        {/* Section 4: Pricing */}
-        <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.pricing")}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelCls}>{t("simProductEdit.priceJPY")}</label>
-              <input
-                type="number"
-                className={inputCls}
-                value={form.price}
-                onChange={(e) => setForm((p) => ({ ...p, price: parseFloat(e.target.value) || 0 }))}
-                min={0}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t("simProductEdit.promoPriceJPY")}</label>
-              <input
-                type="number"
-                className={inputCls}
-                value={form.promoPrice ?? ""}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    promoPrice: e.target.value ? parseFloat(e.target.value) : null,
-                  }))
-                }
-                min={0}
-                placeholder={t("simProductEdit.leaveEmptyNoPromo")}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t("simProductEdit.promoStart")}</label>
-              <input
-                type="date"
-                className={inputCls}
-                value={form.promoStart}
-                onChange={(e) => setForm((p) => ({ ...p, promoStart: e.target.value }))}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t("simProductEdit.promoEnd")}</label>
-              <input
-                type="date"
-                className={inputCls}
-                value={form.promoEnd}
-                onChange={(e) => setForm((p) => ({ ...p, promoEnd: e.target.value }))}
-              />
-            </div>
-          </div>
-          {form.promoPrice != null && form.promoEnd && new Date(form.promoEnd) > new Date() && (
-            <div className="mt-3 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
-              {t("simProductEdit.promoActive")}
-            </div>
-          )}
-        </div>
-
-        {/* Section 5: Outright Purchase SKUs */}
+        {/* Section 4: Outright Purchase SKUs */}
         <div className={cardCls}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-gray-900">{t("simProductEdit.outrightSkus")}</h2>
@@ -712,6 +681,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
             </button>
           </div>
           <p className="mb-4 text-xs text-gray-500">{t("simProductEdit.outrightSkusHint")}</p>
+          <FieldError field="outrightSkus" />
           {form.outrightSkus.length === 0 ? (
             <p className="text-sm text-gray-400">{t("simProductEdit.noOutrightSkus")}</p>
           ) : (

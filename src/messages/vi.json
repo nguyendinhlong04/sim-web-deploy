@@ -196,7 +196,8 @@
     "reviews": "đánh giá",
     "savingsAmount": "Tiết kiệm {amount}",
     "inStock": "Còn hàng",
-    "outOfStock": "Hết hàng"
+    "outOfStock": "Hết hàng",
+    "additionalInfo": "Thông tin bổ sung"
   },
   "Chat": {
     "title": "Chat với chúng tôi",

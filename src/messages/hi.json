@@ -196,7 +196,8 @@
     "reviews": "समीक्षाएं",
     "savingsAmount": "{amount} बचाएं",
     "inStock": "स्टॉक में है",
-    "outOfStock": "स्टॉक में नहीं है"
+    "outOfStock": "स्टॉक में नहीं है",
+    "additionalInfo": "अतिरिक्त जानकारी"
   },
   "Chat": {
     "title": "हमसे चैट करें",

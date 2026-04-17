@@ -196,7 +196,8 @@
     "reviews": "mga review",
     "savingsAmount": "Makatipid ng {amount}",
     "inStock": "May Stock",
-    "outOfStock": "Walang Stock"
+    "outOfStock": "Walang Stock",
+    "additionalInfo": "Karagdagang Impormasyon"
   },
   "Chat": {
     "title": "Makipag-chat sa amin",

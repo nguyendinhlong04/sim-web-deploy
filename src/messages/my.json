@@ -196,7 +196,8 @@
     "reviews": "သုံးသပ်ချက်များ",
     "savingsAmount": "{amount} ချွေတာ",
     "inStock": "ရရှိနိုင်သည်",
-    "outOfStock": "ကုန်ဆုံးနေသည်"
+    "outOfStock": "ကုန်ဆုံးနေသည်",
+    "additionalInfo": "ထပ်ဆောင်း အချက်အလက်"
   },
   "Chat": {
     "title": "ကျွန်ုပ်တို့နှင့် ချတ်လုပ်ပါ",

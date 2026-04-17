@@ -106,6 +106,7 @@ const DURATION_LABELS: Record<
     save: string;
     extra: string;
     vsMonthly: string;
+    monthlyFeeStartFrom: string;
   }
 > = {
   vi: {
@@ -117,6 +118,7 @@ const DURATION_LABELS: Record<
     save: "Tiết kiệm",
     extra: "Cao hơn",
     vsMonthly: "so với trả theo tháng",
+    monthlyFeeStartFrom: "Phí hàng tháng bắt đầu từ ngày {date}",
   },
   en: {
     DAY: "days",
@@ -127,6 +129,7 @@ const DURATION_LABELS: Record<
     save: "Save",
     extra: "Extra",
     vsMonthly: "vs monthly plan",
+    monthlyFeeStartFrom: "Monthly fee starts from {date}",
   },
   ja: {
     DAY: "日",
@@ -137,6 +140,7 @@ const DURATION_LABELS: Record<
     save: "節約",
     extra: "追加",
     vsMonthly: "月額プラン比",
+    monthlyFeeStartFrom: "月額料金は {date} から開始",
   },
   th: {
     DAY: "วัน",
@@ -147,6 +151,7 @@ const DURATION_LABELS: Record<
     save: "ประหยัด",
     extra: "เพิ่ม",
     vsMonthly: "เทียบรายเดือน",
+    monthlyFeeStartFrom: "ค่ารายเดือนเริ่มตั้งแต่ {date}",
   },
   fil: {
     DAY: "araw",
@@ -157,6 +162,7 @@ const DURATION_LABELS: Record<
     save: "Tipid",
     extra: "Dagdag",
     vsMonthly: "kumpara sa buwanan",
+    monthlyFeeStartFrom: "Buwanang bayad magsisimula sa {date}",
   },
   hi: {
     DAY: "दिन",
@@ -167,6 +173,7 @@ const DURATION_LABELS: Record<
     save: "बचत",
     extra: "अतिरिक्त",
     vsMonthly: "मासिक की तुलना में",
+    monthlyFeeStartFrom: "मासिक शुल्क {date} से शुरू होगा",
   },
   my: {
     DAY: "ရက်",
@@ -177,6 +184,7 @@ const DURATION_LABELS: Record<
     save: "သက်သာ",
     extra: "ပို",
     vsMonthly: "လစဉ်နှင့်နှိုင်း",
+    monthlyFeeStartFrom: "လစဉ်ကြေး {date} မှ စတင်သည်",
   },
   id: {
     DAY: "hari",
@@ -187,6 +195,7 @@ const DURATION_LABELS: Record<
     save: "Hemat",
     extra: "Lebih",
     vsMonthly: "vs bulanan",
+    monthlyFeeStartFrom: "Biaya bulanan dimulai {date}",
   },
 };
 
@@ -200,6 +209,7 @@ export default function SimDetailContent({
   const locale = useLocale();
   const router = useRouter();
   const nav = useTranslations("Nav");
+  const pt = useTranslations("Products");
   const [activeImage, setActiveImage] = useState(0);
   const [openInfo, setOpenInfo] = useState<number | null>(0);
   const [infoExpanded, setInfoExpanded] = useState(false);
@@ -226,13 +236,13 @@ export default function SimDetailContent({
   if (!product) {
     return (
       <div className="py-12 text-center">
-        <p className="text-gray-500">Product not found.</p>
+        <p className="text-gray-500">{pt("productNotFound")}</p>
         <button
           type="button"
           onClick={() => router.back()}
           className="mt-4 text-sm text-blue-600 hover:underline"
         >
-          Go back
+          {pt("backToProducts")}
         </button>
       </div>
     );
@@ -285,6 +295,23 @@ export default function SimDetailContent({
 
   const hasSellingPromo = promoSellingPrice != null && sellingPrice != null;
   const hasBillingPromo = promoBillingRate != null && billingRate != null;
+
+  // When an outright plan is selected, compute the 1st of the month FOLLOWING
+  // the nextBillingDate to show when monthly billing will resume.
+  const monthlyFeeStartLabel = (() => {
+    if (!activeOutright || !nextBillingDate) return null;
+    const parts = nextBillingDate.split("/");
+    if (parts.length !== 3) return null;
+    const day = Number.parseInt(parts[0], 10);
+    const month = Number.parseInt(parts[1], 10);
+    const year = Number.parseInt(parts[2], 10);
+    if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(year)) return null;
+    const nextMonth = month === 12 ? 1 : month + 1;
+    const nextYear = month === 12 ? year + 1 : year;
+    const startDate = new Date(nextYear, nextMonth - 1, 1);
+    const formatted = formatLocalDate(startDate, locale);
+    return durationLabel.monthlyFeeStartFrom.replace("{date}", formatted);
+  })();
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
@@ -384,13 +411,13 @@ export default function SimDetailContent({
           ) : (
             <div className="overflow-hidden rounded-xl border border-dashed border-gray-300 bg-gray-50">
               <div className="flex aspect-[4/3] w-full items-center justify-center text-sm text-gray-400">
-                No images
+                {pt("noProducts")}
               </div>
             </div>
           )}
           {product.infoSections.length > 0 && (
             <div className="hidden space-y-2 lg:block">
-              <h2 className="text-xl font-semibold text-gray-900">Additional Information</h2>
+              <h2 className="text-xl font-semibold text-gray-900">{pt("additionalInfo")}</h2>
               <InfoAccordion sections={product.infoSections} openInfo={openInfo} setOpenInfo={setOpenInfo} infoExpanded={infoExpanded} setInfoExpanded={setInfoExpanded} expandLabel={expandLabel} />
             </div>
           )}
@@ -413,7 +440,7 @@ export default function SimDetailContent({
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
             {billingRate != null && (
               <div className="bg-gradient-to-br from-indigo-50 via-white to-purple-50 px-5 py-5">
-                <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">{pl.monthlyFee}</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">{monthlyFeeStartLabel ?? pl.monthlyFee}</p>
                 {hasBillingPromo ? (
                   <div className="mt-2">
                     <div className="flex items-baseline gap-3">
@@ -579,7 +606,7 @@ export default function SimDetailContent({
 
       {product.infoSections.length > 0 && (
         <div className="space-y-2 lg:hidden">
-          <h2 className="text-xl font-semibold text-gray-900">Additional Information</h2>
+          <h2 className="text-xl font-semibold text-gray-900">{pt("additionalInfo")}</h2>
           <InfoAccordion sections={product.infoSections} openInfo={openInfo} setOpenInfo={setOpenInfo} infoExpanded={infoExpanded} setInfoExpanded={setInfoExpanded} expandLabel={expandLabel} />
         </div>
       )}
@@ -587,7 +614,7 @@ export default function SimDetailContent({
       {relatedProducts.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold text-gray-900">Related Products</h2>
+            <h2 className="text-xl font-semibold text-gray-900">{pt("relatedProducts")}</h2>
             <div className="h-px flex-1 bg-gray-200" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">

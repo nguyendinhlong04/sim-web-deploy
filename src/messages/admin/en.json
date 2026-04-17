@@ -48,7 +48,11 @@
   },
   "nav": {
     "admin": "Admin",
-    "landing": "Landing",
+    "pages": "Pages",
+    "shop": "Shop",
+    "content": "Content",
+    "marketing": "Marketing",
+    "landing": "Electronics",
     "about": "About",
     "orders": "Orders",
     "simProducts": "SIM Products",
@@ -224,6 +228,7 @@
     "name": "Name",
     "subtitleLabel": "Subtitle",
     "descriptionLabel": "Description",
+    "specsLabel": "Specifications",
     "additionalInfo": "Additional Info",
     "addSection": "+ Add Section",
     "noInfoSections": "No info sections yet. Add sections for return policy, usage guide, etc.",
@@ -296,7 +301,7 @@
     "deleteLink": "Delete link"
   },
   "landing": {
-    "title": "Landing Page",
+    "title": "Electronics Page Design",
     "saveAll": "Save All",
     "hero": "Hero",
     "features": "Features",

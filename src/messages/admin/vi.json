@@ -48,7 +48,11 @@
   },
   "nav": {
     "admin": "Quản trị",
-    "landing": "Trang chủ",
+    "pages": "Trang",
+    "shop": "Cửa hàng",
+    "content": "Nội dung",
+    "marketing": "Tiếp thị",
+    "landing": "Điện",
     "about": "Giới thiệu",
     "orders": "Đơn hàng",
     "simProducts": "Sản phẩm SIM",
@@ -224,6 +228,7 @@
     "name": "Tên",
     "subtitleLabel": "Phụ đề",
     "descriptionLabel": "Mô tả",
+    "specsLabel": "Thông số kỹ thuật",
     "additionalInfo": "Thông tin bổ sung",
     "addSection": "+ Thêm mục",
     "noInfoSections": "Chưa có mục thông tin. Thêm mục cho chính sách đổi trả, hướng dẫn sử dụng, v.v.",
@@ -296,7 +301,7 @@
     "deleteLink": "Xóa liên kết"
   },
   "landing": {
-    "title": "Trang Landing",
+    "title": "Thiết kế giao diện Điện",
     "saveAll": "Lưu tất cả",
     "hero": "Hero",
     "features": "Tính năng",

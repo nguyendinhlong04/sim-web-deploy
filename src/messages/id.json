@@ -196,7 +196,8 @@
     "reviews": "ulasan",
     "savingsAmount": "Hemat {amount}",
     "inStock": "Tersedia",
-    "outOfStock": "Stok Habis"
+    "outOfStock": "Stok Habis",
+    "additionalInfo": "Informasi Tambahan"
   },
   "Chat": {
     "title": "Chat dengan kami",
