@@ -50,6 +50,14 @@ const createSchema = z.object({
       ),
     })
   ).default([]),
+  outrightSkus: z.array(
+    z.object({
+      sku: z.string().min(1),
+      duration: z.number().int().min(1),
+      durationUnit: z.enum(["DAY", "MONTH", "YEAR"]),
+      sortOrder: z.number().int().default(0),
+    })
+  ).default([]),
 });
 
 export async function GET(request: NextRequest) {
@@ -94,7 +102,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { translations, media, infoSections, promoStart, promoEnd, ...data } = parsed.data;
+  const { translations, media, infoSections, outrightSkus, promoStart, promoEnd, ...data } = parsed.data;
 
   const product = await prisma.simProduct.create({
     data: {
@@ -109,11 +117,13 @@ export async function POST(request: NextRequest) {
           translations: { create: s.translations },
         })),
       },
+      outrightSkus: { create: outrightSkus },
     },
     include: {
       translations: true,
       media: { orderBy: { sortOrder: "asc" } },
       infoSections: { include: { translations: true }, orderBy: { sortOrder: "asc" } },
+      outrightSkus: { orderBy: { sortOrder: "asc" } },
     },
   });
 

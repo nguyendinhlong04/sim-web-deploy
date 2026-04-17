@@ -237,7 +237,17 @@
     "promoEnd": "Promo End",
     "leaveEmptyNoPromo": "Leave empty if no promo",
     "promoActive": "Promotion is currently active",
-    "saveProduct": "Save Product"
+    "saveProduct": "Save Product",
+    "outrightSkus": "Outright Purchase Plans",
+    "outrightSkusHint": "Add outright-purchase SKUs. Each plan has its own duration and pulls pricing from its SKU.",
+    "noOutrightSkus": "No outright plans yet. Add one to let customers choose an outright purchase duration.",
+    "addOutrightSku": "+ Add Plan",
+    "outrightSku": "SKU",
+    "outrightDuration": "Duration",
+    "outrightDurationUnit": "Unit",
+    "outrightUnitDay": "Days",
+    "outrightUnitMonth": "Months",
+    "outrightUnitYear": "Years"
   },
   "analytics": {
     "title": "Analytics",

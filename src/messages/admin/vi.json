@@ -237,7 +237,17 @@
     "promoEnd": "Kết thúc KM",
     "leaveEmptyNoPromo": "Để trống nếu không khuyến mãi",
     "promoActive": "Khuyến mãi đang hoạt động",
-    "saveProduct": "Lưu sản phẩm"
+    "saveProduct": "Lưu sản phẩm",
+    "outrightSkus": "Gói bán đứt",
+    "outrightSkusHint": "Thêm các mã SKU bán đứt. Mỗi gói có thời gian riêng và lấy giá từ SKU đó.",
+    "noOutrightSkus": "Chưa có gói bán đứt. Thêm để cho phép khách chọn thời hạn bán đứt.",
+    "addOutrightSku": "+ Thêm gói",
+    "outrightSku": "Mã SKU",
+    "outrightDuration": "Thời gian",
+    "outrightDurationUnit": "Đơn vị",
+    "outrightUnitDay": "Ngày",
+    "outrightUnitMonth": "Tháng",
+    "outrightUnitYear": "Năm"
   },
   "analytics": {
     "title": "Thống kê",

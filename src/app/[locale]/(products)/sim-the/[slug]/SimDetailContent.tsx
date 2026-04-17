@@ -16,6 +16,22 @@ type InfoSection = {
   translations: { title: string; description: string }[];
 };
 
+export type OutrightOption = {
+  id: string;
+  sku: string;
+  duration: number;
+  durationUnit: "DAY" | "MONTH" | "YEAR";
+  sortOrder: number;
+  sellingPrice: number | null;
+  promoSellingPrice: number | null;
+  promoSellingEnd: string | null;
+  billingRate: number | null;
+  promoBillingRate: number | null;
+  promoBillingEnd: string | null;
+  nextBillingDate: string | null;
+  buybackPrice: number | null;
+};
+
 export type SimDetailProduct = {
   id: string;
   slug: string;
@@ -34,6 +50,7 @@ export type SimDetailProduct = {
   translations: Translation[];
   media: MediaItem[];
   infoSections: InfoSection[];
+  outrightSkus?: OutrightOption[];
 };
 
 const GROUP_LABELS: Record<string, string> = {
@@ -78,6 +95,101 @@ const EXPAND_LABELS: Record<string, { more: string; less: string }> = {
   id: { more: "Lihat lainnya", less: "Sembunyikan" },
 };
 
+const DURATION_LABELS: Record<
+  string,
+  {
+    DAY: string;
+    MONTH: string;
+    YEAR: string;
+    title: string;
+    monthly: string;
+    save: string;
+    extra: string;
+    vsMonthly: string;
+  }
+> = {
+  vi: {
+    DAY: "ngày",
+    MONTH: "tháng",
+    YEAR: "năm",
+    title: "Chọn gói",
+    monthly: "Thanh toán theo tháng",
+    save: "Tiết kiệm",
+    extra: "Cao hơn",
+    vsMonthly: "so với trả theo tháng",
+  },
+  en: {
+    DAY: "days",
+    MONTH: "months",
+    YEAR: "years",
+    title: "Choose plan",
+    monthly: "Monthly plan",
+    save: "Save",
+    extra: "Extra",
+    vsMonthly: "vs monthly plan",
+  },
+  ja: {
+    DAY: "日",
+    MONTH: "ヶ月",
+    YEAR: "年",
+    title: "プランを選択",
+    monthly: "月額プラン",
+    save: "節約",
+    extra: "追加",
+    vsMonthly: "月額プラン比",
+  },
+  th: {
+    DAY: "วัน",
+    MONTH: "เดือน",
+    YEAR: "ปี",
+    title: "เลือกแพ็กเกจ",
+    monthly: "แผนรายเดือน",
+    save: "ประหยัด",
+    extra: "เพิ่ม",
+    vsMonthly: "เทียบรายเดือน",
+  },
+  fil: {
+    DAY: "araw",
+    MONTH: "buwan",
+    YEAR: "taon",
+    title: "Pumili ng plano",
+    monthly: "Buwanang plano",
+    save: "Tipid",
+    extra: "Dagdag",
+    vsMonthly: "kumpara sa buwanan",
+  },
+  hi: {
+    DAY: "दिन",
+    MONTH: "महीने",
+    YEAR: "साल",
+    title: "प्लान चुनें",
+    monthly: "मासिक प्लान",
+    save: "बचत",
+    extra: "अतिरिक्त",
+    vsMonthly: "मासिक की तुलना में",
+  },
+  my: {
+    DAY: "ရက်",
+    MONTH: "လ",
+    YEAR: "နှစ်",
+    title: "အစီအစဉ် ရွေးပါ",
+    monthly: "လစဉ်အစီအစဉ်",
+    save: "သက်သာ",
+    extra: "ပို",
+    vsMonthly: "လစဉ်နှင့်နှိုင်း",
+  },
+  id: {
+    DAY: "hari",
+    MONTH: "bulan",
+    YEAR: "tahun",
+    title: "Pilih paket",
+    monthly: "Paket bulanan",
+    save: "Hemat",
+    extra: "Lebih",
+    vsMonthly: "vs bulanan",
+  },
+};
+
 export default function SimDetailContent({
   product,
   allProducts,
@@ -92,6 +204,7 @@ export default function SimDetailContent({
   const [openInfo, setOpenInfo] = useState<number | null>(0);
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
+  const [selectedOutright, setSelectedOutright] = useState<number | null>(null);
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
@@ -127,12 +240,51 @@ export default function SimDetailContent({
 
   const t = product.translations[0] ?? { name: product.slug, subtitle: "", description: "" };
   const expandLabel = EXPAND_LABELS[locale] ?? EXPAND_LABELS.en;
+  const durationLabel = DURATION_LABELS[locale] ?? DURATION_LABELS.en;
   const pl = getPricingLabels(locale);
   const galleryItems = [...product.media].sort((a, b) => a.sortOrder - b.sortOrder);
-  const hasSellingPromo =
-    product.promoSellingPrice != null && product.sellingPrice != null;
-  const hasBillingPromo =
-    product.promoBillingRate != null && product.billingRate != null;
+
+  const outrightSkus = product.outrightSkus ?? [];
+  const hasOutrightSkus = outrightSkus.length > 0;
+  const activeOutright =
+    selectedOutright != null ? outrightSkus[selectedOutright] ?? null : null;
+
+  // Compute how many monthly billing cycles an outright duration covers
+  const durationToMonths = (duration: number, unit: "DAY" | "MONTH" | "YEAR") => {
+    if (unit === "YEAR") return duration * 12;
+    if (unit === "MONTH") return duration;
+    return Math.max(1, Math.ceil(duration / 30));
+  };
+
+  // Savings = (first-month fee + monthly rate * remaining months) - outright first-month fee
+  // Positive => saving money by going outright; negative => outright costs more
+  const calculateSavings = (option: OutrightOption): number | null => {
+    const mainFirstMonth = product.promoSellingPrice ?? product.sellingPrice;
+    const mainMonthly = product.promoBillingRate ?? product.billingRate;
+    const outrightPrice = option.promoSellingPrice ?? option.sellingPrice;
+    if (mainFirstMonth == null || mainMonthly == null || outrightPrice == null) {
+      return null;
+    }
+    const totalMonths = durationToMonths(option.duration, option.durationUnit);
+    const equivalentMonthlyCost = mainFirstMonth + mainMonthly * Math.max(0, totalMonths - 1);
+    return equivalentMonthlyCost - outrightPrice;
+  };
+
+  const activeSavings = activeOutright ? calculateSavings(activeOutright) : null;
+
+  // Effective pricing: use selected outright SKU's pricing if selected, otherwise use main product's pricing
+  const pricing = activeOutright ?? product;
+  const sellingPrice = pricing.sellingPrice;
+  const promoSellingPrice = pricing.promoSellingPrice;
+  const promoSellingEnd = pricing.promoSellingEnd;
+  const billingRate = pricing.billingRate;
+  const promoBillingRate = pricing.promoBillingRate;
+  const promoBillingEnd = pricing.promoBillingEnd;
+  const nextBillingDate = pricing.nextBillingDate;
+  const buybackPrice = pricing.buybackPrice;
+
+  const hasSellingPromo = promoSellingPrice != null && sellingPrice != null;
+  const hasBillingPromo = promoBillingRate != null && billingRate != null;
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
@@ -167,7 +319,7 @@ export default function SimDetailContent({
         }}
       />
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
         {/* Gallery */}
         <div className="space-y-3">
           {galleryItems.length > 0 ? (
@@ -230,7 +382,11 @@ export default function SimDetailContent({
               )}
             </>
           ) : (
-            <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 text-sm text-gray-400">No images</div>
+            <div className="overflow-hidden rounded-xl border border-dashed border-gray-300 bg-gray-50">
+              <div className="flex aspect-[4/3] w-full items-center justify-center text-sm text-gray-400">
+                No images
+              </div>
+            </div>
           )}
           {product.infoSections.length > 0 && (
             <div className="hidden space-y-2 lg:block">
@@ -249,68 +405,134 @@ export default function SimDetailContent({
             <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">{product.validityDays} days</span>
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{t.name}</h1>
+            <h1 className="text-xl font-extrabold leading-tight text-gray-900 lg:text-2xl">{t.name}</h1>
             {t.subtitle && <p className="mt-2 text-lg text-gray-600">{t.subtitle}</p>}
           </div>
 
           {/* Pricing */}
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-            {product.billingRate != null && (
+            {billingRate != null && (
               <div className="bg-gradient-to-br from-indigo-50 via-white to-purple-50 px-5 py-5">
                 <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">{pl.monthlyFee}</p>
                 {hasBillingPromo ? (
                   <div className="mt-2">
                     <div className="flex items-baseline gap-3">
-                      <span className="text-3xl font-extrabold text-indigo-700">{formatPrice(product.promoBillingRate!)}</span>
-                      <span className="text-lg text-gray-400 line-through">{formatPrice(product.billingRate)}</span>
-                      {product.billingRate > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">-{Math.round((1 - product.promoBillingRate! / product.billingRate) * 100)}%</span>}
+                      <span className="text-3xl font-extrabold text-indigo-700">{formatPrice(promoBillingRate!)}</span>
+                      <span className="text-lg text-gray-400 line-through">{formatPrice(billingRate)}</span>
+                      {billingRate > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">-{Math.round((1 - promoBillingRate! / billingRate) * 100)}%</span>}
                     </div>
-                    {product.promoBillingEnd && <p className="mt-1 text-sm italic text-indigo-600/80">{formatLifetimePromo(product.promoBillingEnd, locale)}</p>}
+                    {promoBillingEnd && <p className="mt-1 text-sm italic text-indigo-600/80">{formatLifetimePromo(promoBillingEnd, locale)}</p>}
                   </div>
                 ) : (
-                  <span className="mt-2 block text-3xl font-extrabold text-gray-900">{formatPrice(product.billingRate)}</span>
+                  <span className="mt-2 block text-3xl font-extrabold text-gray-900">{formatPrice(billingRate)}</span>
                 )}
               </div>
             )}
-            {product.billingRate != null && (product.sellingPrice != null || product.nextBillingDate) && <div className="border-t border-gray-200" />}
-            {(product.sellingPrice != null || product.nextBillingDate) && (
-              <div className="grid gap-px bg-gray-200 sm:grid-cols-2">
-                {product.sellingPrice != null && (
+            {billingRate != null && (sellingPrice != null || nextBillingDate) && <div className="border-t border-gray-200" />}
+            {(sellingPrice != null || nextBillingDate) && (
+              <div className="grid gap-px bg-gray-200">
+                {sellingPrice != null && (
                   <div className="bg-white px-5 py-4">
                     <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">{pl.firstMonthFee}</p>
                     {hasSellingPromo ? (
                       <div className="mt-1.5">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-bold text-red-600">{formatPrice(product.promoSellingPrice!)}</span>
-                          <span className="text-sm text-gray-400 line-through">{formatPrice(product.sellingPrice)}</span>
-                          {product.sellingPrice > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">-{Math.round((1 - product.promoSellingPrice! / product.sellingPrice) * 100)}%</span>}
+                          <span className="text-xl font-bold text-red-600">{formatPrice(promoSellingPrice!)}</span>
+                          <span className="text-sm text-gray-400 line-through">{formatPrice(sellingPrice)}</span>
+                          {sellingPrice > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">-{Math.round((1 - promoSellingPrice! / sellingPrice) * 100)}%</span>}
                         </div>
-                        {product.promoSellingEnd && <p className="mt-0.5 text-xs text-green-600">{pl.promoUntil} {formatLocalDate(product.promoSellingEnd, locale)}</p>}
+                        {promoSellingEnd && <p className="mt-0.5 text-xs text-green-600">{pl.promoUntil} {formatLocalDate(promoSellingEnd, locale)}</p>}
                       </div>
                     ) : (
-                      <span className="mt-1.5 block text-xl font-bold text-gray-900">{formatPrice(product.sellingPrice)}</span>
+                      <span className="mt-1.5 block text-xl font-bold text-gray-900">{formatPrice(sellingPrice)}</span>
+                    )}
+                    {activeOutright && activeSavings != null && (
+                      activeSavings > 0 ? (
+                        <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                          <span>✓</span>
+                          <span>{durationLabel.save} {formatPrice(activeSavings)} {durationLabel.vsMonthly}</span>
+                        </p>
+                      ) : activeSavings < 0 ? (
+                        <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                          <span>!</span>
+                          <span>{durationLabel.extra} {formatPrice(Math.abs(activeSavings))} {durationLabel.vsMonthly}</span>
+                        </p>
+                      ) : null
                     )}
                   </div>
                 )}
-                {product.nextBillingDate && (() => {
-                  const parts = product.nextBillingDate.split("/");
+                {nextBillingDate && (() => {
+                  const parts = nextBillingDate.split("/");
                   const billingMonth = parts.length >= 2 ? parseInt(parts[1], 10) : null;
                   const usageMonth = billingMonth != null && !Number.isNaN(billingMonth) ? String(billingMonth === 12 ? 1 : billingMonth + 1).padStart(2, "0") : null;
+                  const parsedDate = parts.length === 3
+                    ? new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10))
+                    : null;
+                  const formattedDate = parsedDate && !Number.isNaN(parsedDate.getTime())
+                    ? formatLocalDate(parsedDate, locale)
+                    : nextBillingDate;
                   return (
                     <div className="bg-white px-5 py-4">
                       <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">{pl.nextBillingDate}</p>
-                      <span className="mt-1.5 block text-xl font-bold text-gray-900">{product.nextBillingDate}</span>
+                      <span className="mt-1.5 block text-xl font-bold text-gray-900">{formattedDate}</span>
                       {usageMonth && <p className="mt-1 text-xs text-gray-500">{pl.billingForMonth.replace("{month}", usageMonth)}</p>}
                     </div>
                   );
                 })()}
               </div>
             )}
-            {product.buybackPrice != null && product.buybackPrice > 0 && (
+            {buybackPrice != null && buybackPrice > 0 && (
               <div className="border-t border-gray-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-5 py-3">
                 <div className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-bold text-white">↩</span>
-                  <p className="text-sm font-medium leading-snug text-emerald-900">{pl.buybackPerk.replace("{amount}", formatPrice(product.buybackPrice))}</p>
+                  <p className="text-sm font-medium leading-snug text-emerald-900">{pl.buybackPerk.replace("{amount}", formatPrice(buybackPrice))}</p>
+                </div>
+              </div>
+            )}
+            {hasOutrightSkus && (
+              <div className="border-t border-gray-200 bg-gradient-to-br from-slate-50 to-gray-50 px-5 py-4">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-gray-500">{durationLabel.title}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOutright(null)}
+                    className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-2 py-2 text-center text-xs font-semibold leading-tight transition-all ${
+                      selectedOutright === null
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50/30"
+                    }`}
+                  >
+                    <span>{durationLabel.monthly}</span>
+                  </button>
+                  {outrightSkus.map((o, idx) => {
+                    const isSelected = selectedOutright === idx;
+                    const unitLabel = durationLabel[o.durationUnit];
+                    const savings = calculateSavings(o);
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setSelectedOutright(idx)}
+                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-2 py-2 text-center text-sm font-semibold leading-tight transition-all ${
+                          isSelected
+                            ? "border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm"
+                            : "border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50/30"
+                        }`}
+                      >
+                        <span>{o.duration} {unitLabel}</span>
+                        {savings != null && savings > 0 && (
+                          <span className="text-[10px] font-semibold leading-tight text-emerald-600">
+                            -{formatPrice(savings)}
+                          </span>
+                        )}
+                        {savings != null && savings < 0 && (
+                          <span className="text-[10px] font-semibold leading-tight text-amber-600">
+                            +{formatPrice(Math.abs(savings))}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -327,15 +549,17 @@ export default function SimDetailContent({
               type: "sim",
               productId: product.id,
               slug: product.slug,
-              name: t.name,
+              name: activeOutright
+                ? `${t.name} - ${activeOutright.duration} ${durationLabel[activeOutright.durationUnit]}`
+                : t.name,
               imageUrl: product.media.find((m) => m.type === "IMAGE")?.url ?? "",
               provider: product.provider,
               group: product.group,
               dataCapacity: product.dataCapacity,
               validityDays: product.validityDays,
-              unitPrice: hasSellingPromo ? product.promoSellingPrice! : product.sellingPrice ?? 0,
-              monthlyRate: hasBillingPromo ? product.promoBillingRate! : product.billingRate,
-              nextBillingDate: product.nextBillingDate,
+              unitPrice: hasSellingPromo ? promoSellingPrice! : sellingPrice ?? 0,
+              monthlyRate: hasBillingPromo ? promoBillingRate! : billingRate,
+              nextBillingDate: nextBillingDate,
             }}
           />
 

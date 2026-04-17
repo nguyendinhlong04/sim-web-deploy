@@ -20,6 +20,7 @@ export default async function SimProductDetailPage({
         include: { translations: { where: { locale } } },
         orderBy: { sortOrder: "asc" },
       },
+      outrightSkus: { orderBy: { sortOrder: "asc" } },
     },
   });
 
@@ -51,7 +52,11 @@ export default async function SimProductDetailPage({
   const [enrichedProduct] = await enrichWithPricing([rawProduct]);
   const enrichedRelated = await enrichWithPricing(relatedRaw);
 
-  const product = JSON.parse(JSON.stringify(enrichedProduct));
+  const enrichedOutrightSkus = await enrichWithPricing(rawProduct.outrightSkus);
+
+  const product = JSON.parse(
+    JSON.stringify({ ...enrichedProduct, outrightSkus: enrichedOutrightSkus })
+  );
   const allProducts = JSON.parse(JSON.stringify(enrichedRelated));
 
   return <SimDetailContent product={product} allProducts={allProducts} />;

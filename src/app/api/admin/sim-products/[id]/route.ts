@@ -52,6 +52,15 @@ const updateSchema = z.object({
       ),
     })
   ).optional(),
+  outrightSkus: z.array(
+    z.object({
+      id: z.string().optional(),
+      sku: z.string().min(1),
+      duration: z.number().int().min(1),
+      durationUnit: z.enum(["DAY", "MONTH", "YEAR"]),
+      sortOrder: z.number().int().default(0),
+    })
+  ).optional(),
 });
 
 type RouteCtx = { params: { id: string } };
@@ -70,6 +79,7 @@ export async function GET(request: NextRequest, { params }: RouteCtx) {
         include: { translations: true },
         orderBy: { sortOrder: "asc" },
       },
+      outrightSkus: { orderBy: { sortOrder: "asc" } },
     },
   });
 
@@ -95,7 +105,7 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
     );
   }
 
-  const { translations, media, infoSections, promoStart, promoEnd, ...data } = parsed.data;
+  const { translations, media, infoSections, outrightSkus, promoStart, promoEnd, ...data } = parsed.data;
 
   // Build the main update payload
   const updateData: Record<string, unknown> = { ...data };
@@ -142,6 +152,21 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
     }
   }
 
+  if (outrightSkus) {
+    await prisma.simProductOutrightSku.deleteMany({ where: { productId: params.id } });
+    if (outrightSkus.length > 0) {
+      await prisma.simProductOutrightSku.createMany({
+        data: outrightSkus.map((o) => ({
+          productId: params.id,
+          sku: o.sku,
+          duration: o.duration,
+          durationUnit: o.durationUnit,
+          sortOrder: o.sortOrder,
+        })),
+      });
+    }
+  }
+
   // Return updated product
   const product = await prisma.simProduct.findUnique({
     where: { id: params.id },
@@ -152,6 +177,7 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
         include: { translations: true },
         orderBy: { sortOrder: "asc" },
       },
+      outrightSkus: { orderBy: { sortOrder: "asc" } },
     },
   });
 

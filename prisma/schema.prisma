@@ -141,8 +141,21 @@ model SimProduct {
   translations SimProductTranslation[]
   media        SimProductMedia[]
   infoSections SimProductInfo[]
+  outrightSkus SimProductOutrightSku[]
 
   @@index([status, sortOrder, createdAt(sort: Desc)])
+}
+
+model SimProductOutrightSku {
+  id           String     @id @default(cuid())
+  productId    String
+  product      SimProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku          String
+  duration     Int
+  durationUnit String     // DAY, MONTH, YEAR
+  sortOrder    Int        @default(0)
+
+  @@index([productId, sortOrder])
 }
 
 model SimProductTranslation {

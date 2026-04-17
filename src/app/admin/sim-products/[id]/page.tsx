@@ -43,6 +43,14 @@ type InfoSection = {
   translations: { locale: string; title: string; description: string }[];
 };
 
+type OutrightSku = {
+  id?: string;
+  sku: string;
+  duration: number;
+  durationUnit: "DAY" | "MONTH" | "YEAR";
+  sortOrder: number;
+};
+
 type FormData = {
   slug: string;
   sku: string;
@@ -59,6 +67,7 @@ type FormData = {
   translations: Translation[];
   media: MediaItem[];
   infoSections: InfoSection[];
+  outrightSkus: OutrightSku[];
 };
 
 const emptyTranslation = (locale: string): Translation => ({
@@ -86,6 +95,7 @@ const emptyForm: FormData = {
   translations: locales.map((l) => emptyTranslation(l)),
   media: [],
   infoSections: [],
+  outrightSkus: [],
 };
 
 function slugify(text: string): string {
@@ -151,6 +161,13 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               return existing ?? { locale, title: "", description: "" };
             }),
           })),
+          outrightSkus: (data.outrightSkus ?? []).map((o: OutrightSku) => ({
+            id: o.id,
+            sku: o.sku,
+            duration: o.duration,
+            durationUnit: o.durationUnit,
+            sortOrder: o.sortOrder,
+          })),
         });
         setStatus("idle");
       })
@@ -191,12 +208,21 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
       translations: s.translations.filter((tr) => tr.title.trim() !== ""),
     })).filter((s) => s.translations.length > 0);
     const filledMedia = form.media.filter((m) => m.url.trim() !== "");
+    const filledOutrightSkus = form.outrightSkus
+      .filter((o) => o.sku.trim() !== "" && o.duration > 0)
+      .map((o, idx) => ({
+        sku: o.sku.trim(),
+        duration: o.duration,
+        durationUnit: o.durationUnit,
+        sortOrder: idx,
+      }));
 
     const payload = {
       ...form,
       translations: filledTranslations,
       infoSections: filledInfoSections,
       media: filledMedia,
+      outrightSkus: filledOutrightSkus,
       promoStart: form.promoStart || null,
       promoEnd: form.promoEnd || null,
     };
@@ -294,6 +320,37 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               ),
             }
           : s
+      ),
+    }));
+  };
+
+  // Outright SKUs
+  const addOutrightSku = () => {
+    setForm((prev) => ({
+      ...prev,
+      outrightSkus: [
+        ...prev.outrightSkus,
+        { sku: "", duration: 6, durationUnit: "MONTH", sortOrder: prev.outrightSkus.length },
+      ],
+    }));
+  };
+
+  const removeOutrightSku = (idx: number) => {
+    setForm((prev) => ({
+      ...prev,
+      outrightSkus: prev.outrightSkus.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const updateOutrightSku = <K extends keyof OutrightSku>(
+    idx: number,
+    field: K,
+    value: OutrightSku[K]
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      outrightSkus: prev.outrightSkus.map((o, i) =>
+        i === idx ? { ...o, [field]: value } : o
       ),
     }));
   };
@@ -642,7 +699,71 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           )}
         </div>
 
-        {/* Section 5: Status & Actions */}
+        {/* Section 5: Outright Purchase SKUs */}
+        <div className={cardCls}>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-gray-900">{t("simProductEdit.outrightSkus")}</h2>
+            <button
+              type="button"
+              onClick={addOutrightSku}
+              className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+            >
+              {t("simProductEdit.addOutrightSku")}
+            </button>
+          </div>
+          <p className="mb-4 text-xs text-gray-500">{t("simProductEdit.outrightSkusHint")}</p>
+          {form.outrightSkus.length === 0 ? (
+            <p className="text-sm text-gray-400">{t("simProductEdit.noOutrightSkus")}</p>
+          ) : (
+            <div className="space-y-3">
+              {form.outrightSkus.map((o, idx) => (
+                <div key={idx} className="grid items-end gap-3 rounded-md border border-gray-200 p-4 sm:grid-cols-[1fr_120px_140px_auto]">
+                  <div>
+                    <label className={labelCls}>{t("simProductEdit.outrightSku")}</label>
+                    <input
+                      type="text"
+                      className={inputCls}
+                      value={o.sku}
+                      onChange={(e) => updateOutrightSku(idx, "sku", e.target.value)}
+                      placeholder="SIM-L13-6M"
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>{t("simProductEdit.outrightDuration")}</label>
+                    <input
+                      type="number"
+                      className={inputCls}
+                      value={o.duration}
+                      min={1}
+                      onChange={(e) => updateOutrightSku(idx, "duration", parseInt(e.target.value) || 1)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>{t("simProductEdit.outrightDurationUnit")}</label>
+                    <select
+                      className={inputCls}
+                      value={o.durationUnit}
+                      onChange={(e) => updateOutrightSku(idx, "durationUnit", e.target.value as OutrightSku["durationUnit"])}
+                    >
+                      <option value="DAY">{t("simProductEdit.outrightUnitDay")}</option>
+                      <option value="MONTH">{t("simProductEdit.outrightUnitMonth")}</option>
+                      <option value="YEAR">{t("simProductEdit.outrightUnitYear")}</option>
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeOutrightSku(idx)}
+                    className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    {t("common.remove")}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Section 6: Status & Actions */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
