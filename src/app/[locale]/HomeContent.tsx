@@ -32,6 +32,7 @@ type SimProduct = {
   billingRate: number | null;
   promoBillingRate: number | null;
   nextBillingDate: string | null;
+  soldCount?: number;
   translations: { name: string; subtitle: string }[];
   media: { url: string; type: string }[];
 };
@@ -248,12 +249,12 @@ export default function HomeContent({
           <div className="hero-animate mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80 sm:text-xs md:mt-10 md:gap-x-8 md:text-sm" style={{ animationDelay: "0.5s" }}>
             <span className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
-              500+ {t("trustClients")}
+              15000+ {t("trustClients")}
             </span>
             <span className="h-3 w-px bg-blue-400/30 sm:h-4" />
             <span className="flex items-center gap-1.5">
               <Package className="h-3.5 w-3.5" />
-              1000+ {t("statsProducts")}
+              100+ {t("statsProducts")}
             </span>
             <span className="h-3 w-px bg-blue-400/30 sm:h-4" />
             <span className="flex items-center gap-1.5">
@@ -342,6 +343,7 @@ export default function HomeContent({
                     billingRate={p.billingRate}
                     promoBillingRate={p.promoBillingRate}
                     nextBillingDate={p.nextBillingDate}
+                    soldCount={p.soldCount}
                     daysLabel={t("days")}
                     promoLabel={t("promo")}
                     ctaLabel={common("learnMore")}

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import StructuredData from "@/components/seo/StructuredData";
 import { getPricingLabels, formatLifetimePromo, formatLocalDate } from "@/lib/pricing-labels";
+import { SOLD_LABELS, NUMBER_LOCALE_MAP } from "@/lib/sold-labels";
 import AddToCartButton from "@/components/cart/AddToCartButton";
 
 type Translation = { name: string; subtitle: string; description: string };
@@ -30,6 +31,7 @@ export type OutrightOption = {
   promoBillingEnd: string | null;
   nextBillingDate: string | null;
   buybackPrice: number | null;
+  soldCount?: number;
 };
 
 export type SimDetailProduct = {
@@ -51,6 +53,7 @@ export type SimDetailProduct = {
   media: MediaItem[];
   infoSections: InfoSection[];
   outrightSkus?: OutrightOption[];
+  soldCount?: number;
 };
 
 const GROUP_LABELS: Record<string, string> = {
@@ -433,7 +436,28 @@ export default function SimDetailContent({
           </div>
           <div>
             <h1 className="text-xl font-extrabold leading-tight text-gray-900 lg:text-2xl">{t.name}</h1>
-            {t.subtitle && <p className="mt-2 text-lg text-gray-600">{t.subtitle}</p>}
+            {(() => {
+              const activeSoldCount =
+                activeOutright?.soldCount ?? product.soldCount ?? null;
+              const hasSubtitle = Boolean(t.subtitle);
+              const hasSold = activeSoldCount != null;
+              if (!hasSubtitle && !hasSold) return null;
+              return (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  {hasSubtitle ? (
+                    <p className="text-lg text-gray-600">{t.subtitle}</p>
+                  ) : (
+                    <span />
+                  )}
+                  {hasSold && (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
+                      {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
+                      {new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(activeSoldCount!)}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Pricing */}

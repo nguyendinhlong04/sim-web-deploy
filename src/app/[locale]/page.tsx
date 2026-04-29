@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
+import { fetchSoldCountMap, boostSoldCount } from "@/lib/sold-count";
 import { getLandingData } from "@/lib/landing-cache";
 import HomeContent from "./HomeContent";
 
@@ -12,7 +13,7 @@ export default async function HomePage({
 }) {
   const locale = params.locale;
 
-  const [rawSimProducts, landingData, rawCatalogProducts, rawPosts] =
+  const [enrichedSimProducts, landingData, rawCatalogProducts, rawPosts] =
     await Promise.all([
       prisma.simProduct
         .findMany({
@@ -50,6 +51,14 @@ export default async function HomePage({
         take: 3,
       }),
     ]);
+
+  const soldMap = await fetchSoldCountMap(
+    enrichedSimProducts.map((p) => p.sku).filter(Boolean)
+  );
+  const rawSimProducts = enrichedSimProducts.map((p) => ({
+    ...p,
+    soldCount: boostSoldCount(soldMap.get(p.sku) ?? 0),
+  }));
 
   const simProducts = JSON.parse(JSON.stringify(rawSimProducts));
 

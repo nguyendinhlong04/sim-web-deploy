@@ -8,6 +8,7 @@ import Image from "next/image";
 import StructuredData from "@/components/seo/StructuredData";
 import { getPricingLabels } from "@/lib/pricing-labels";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { SOLD_LABELS, NUMBER_LOCALE_MAP } from "@/lib/sold-labels";
 
 const GROUPS = [
   { value: "", label: "all" },
@@ -37,6 +38,7 @@ export type SimProduct = {
   billingRate: number | null;
   promoBillingRate: number | null;
   nextBillingDate: string | null;
+  soldCount?: number;
   translations: { name: string; subtitle: string }[];
   media: { url: string; type: string }[];
 };
@@ -235,8 +237,20 @@ export default function SimTheContent({ products: allProducts }: { products: Sim
                   <span className="text-[10px] text-gray-400 lg:text-[9px]">{p.validityDays}d</span>
                 </div>
                 <h3 className="text-sm font-semibold leading-snug text-gray-900 lg:text-xs">{getName(p)}</h3>
-                {getSubtitle(p) && (
-                  <p className="mt-0.5 text-xs text-gray-500 lg:text-[11px]">{getSubtitle(p)}</p>
+                {(getSubtitle(p) || p.soldCount != null) && (
+                  <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
+                    {getSubtitle(p) ? (
+                      <p className="text-xs text-gray-500 lg:text-[11px]">{getSubtitle(p)}</p>
+                    ) : (
+                      <span />
+                    )}
+                    {p.soldCount != null && (
+                      <span className="inline-flex items-center whitespace-nowrap text-[10px] font-semibold text-amber-700 lg:text-[9px]">
+                        {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
+                        {new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(p.soldCount)}
+                      </span>
+                    )}
+                  </div>
                 )}
                 {p.billingRate != null && (
                   <div className="mt-2">

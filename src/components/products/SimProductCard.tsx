@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { getPricingLabels } from "@/lib/pricing-labels";
+import { SOLD_LABELS, NUMBER_LOCALE_MAP } from "@/lib/sold-labels";
 
 type SimProductCardProps = {
   slug: string;
@@ -20,6 +21,7 @@ type SimProductCardProps = {
   billingRate: number | null;
   promoBillingRate: number | null;
   nextBillingDate: string | null;
+  soldCount?: number;
   daysLabel: string;
   promoLabel: string;
   ctaLabel: string;
@@ -38,6 +40,7 @@ export default function SimProductCard({
   billingRate,
   promoBillingRate,
   nextBillingDate,
+  soldCount,
 }: SimProductCardProps) {
   const common = useTranslations("Common");
   const hasBillingPromo = promoBillingRate != null && billingRate != null;
@@ -90,8 +93,20 @@ export default function SimProductCard({
           <span className="text-[10px] text-gray-400 lg:text-[9px]">{validityDays}d</span>
         </div>
         <h3 className="text-sm font-semibold leading-snug text-gray-900 lg:text-xs">{name}</h3>
-        {subtitle && (
-          <p className="mt-0.5 text-xs text-gray-500 lg:text-[11px]">{subtitle}</p>
+        {(subtitle || soldCount != null) && (
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
+            {subtitle ? (
+              <p className="text-xs text-gray-500 lg:text-[11px]">{subtitle}</p>
+            ) : (
+              <span />
+            )}
+            {soldCount != null && (
+              <span className="inline-flex items-center whitespace-nowrap text-[10px] font-semibold text-amber-700 lg:text-[9px]">
+                {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
+                {new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(soldCount)}
+              </span>
+            )}
+          </div>
         )}
 
         {/* Monthly fee (billing rate) */}

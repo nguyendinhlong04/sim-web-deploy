@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
+import { fetchSoldCountMap, boostSoldCount } from "@/lib/sold-count";
 import SimDetailContent from "./SimDetailContent";
 
 export const revalidate = 60;
@@ -54,8 +55,23 @@ export default async function SimProductDetailPage({
 
   const enrichedOutrightSkus = await enrichWithPricing(rawProduct.outrightSkus);
 
+  const soldCountSkus = [
+    rawProduct.sku,
+    ...enrichedOutrightSkus.map((o) => o.sku),
+  ].filter(Boolean);
+  const soldCountMap = await fetchSoldCountMap(soldCountSkus);
+
+  const outrightSkusWithSold = enrichedOutrightSkus.map((o) => ({
+    ...o,
+    soldCount: boostSoldCount(soldCountMap.get(o.sku) ?? 0),
+  }));
+
   const product = JSON.parse(
-    JSON.stringify({ ...enrichedProduct, outrightSkus: enrichedOutrightSkus })
+    JSON.stringify({
+      ...enrichedProduct,
+      outrightSkus: outrightSkusWithSold,
+      soldCount: boostSoldCount(soldCountMap.get(rawProduct.sku) ?? 0),
+    })
   );
   const allProducts = JSON.parse(JSON.stringify(enrichedRelated));
 
