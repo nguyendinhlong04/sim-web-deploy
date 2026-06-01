@@ -70,6 +70,25 @@ export default function ChatWindow({
   const hasInitRef = useRef(false);
   const startingRef = useRef(false);
 
+  // Track the visible viewport so the full-screen mobile window fits the area
+  // above the on-screen keyboard and adapts to each device's chrome. Without
+  // this the keyboard reflows the layout and taps land on the wrong control.
+  const [viewport, setViewport] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!isFullScreen || typeof window === "undefined" || !window.visualViewport) {
+      return;
+    }
+    const vv = window.visualViewport;
+    const update = () => setViewport({ h: vv.height, top: vv.offsetTop });
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [isFullScreen]);
+
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
@@ -332,9 +351,16 @@ export default function ChatWindow({
     <div
       className={`flex flex-col bg-white ${
         isFullScreen
-          ? "fixed inset-0 z-[9999]"
-          : "h-[520px] w-[380px] overflow-hidden rounded-2xl shadow-2xl"
+          ? "fixed left-0 right-0 top-0 z-[9999]"
+          : "h-[520px] max-h-[calc(100dvh-2rem)] w-[380px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl shadow-2xl"
       }`}
+      style={
+        isFullScreen
+          ? viewport
+            ? { height: `${viewport.h}px`, transform: `translateY(${viewport.top}px)` }
+            : { height: "100dvh" }
+          : undefined
+      }
     >
       {/* Header */}
       <div className="flex items-center justify-between bg-blue-600 px-4 py-3">

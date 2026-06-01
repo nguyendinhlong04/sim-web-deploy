@@ -23,8 +23,11 @@ export default function PreChatForm({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
 
+    // Top-aligned (not vertically centered): when the mobile keyboard opens and
+    // the viewport shrinks, centered content would reflow and a tap on an input
+    // could land on a button below it — accidentally starting the chat.
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6 py-8">
+    <div className="flex flex-col items-center justify-start px-6 pb-8 pt-6">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-100">
         <MessageCircle className="h-7 w-7 text-blue-600" />
       </div>
