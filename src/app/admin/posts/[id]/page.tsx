@@ -92,6 +92,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
   const [uploadingImg, setUploadingImg] = useState(false);
   const [tagInput, setTagInput] = useState("");
   const [seoOpen, setSeoOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     if (isNew) return;
@@ -154,15 +155,26 @@ export default function AdminPostEditPage({ params }: PageProps) {
     [activeLocale]
   );
 
-  // Auto-generate slug from Vietnamese title
+  // The title used to auto-generate the primary slug: the Vietnamese one when
+  // present, otherwise the first translation that has a title — so a post
+  // written only in another language (Japanese, Thai, …) still gets a slug.
+  const primaryTitle =
+    form.translations.find((tr) => tr.locale === "vi")?.title?.trim() ||
+    form.translations.find((tr) => tr.title.trim())?.title?.trim() ||
+    "";
+
+  // Auto-generate the primary slug from the primary title (new posts only).
+  // slugify() returns "" for scripts with no Latin characters (Thai, Hindi,
+  // Myanmar, Japanese…); in that case we leave the field untouched and fall
+  // back to a generated slug at submit time instead of clobbering it.
   useEffect(() => {
     if (!isNew) return;
-    const viTitle = form.translations.find((tr) => tr.locale === "vi")?.title ?? "";
-    if (viTitle) {
-      setForm((prev) => ({ ...prev, slug: slugify(viTitle) }));
+    const generated = slugify(primaryTitle);
+    if (generated) {
+      setForm((prev) => ({ ...prev, slug: generated }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.translations.find((tr) => tr.locale === "vi")?.title, isNew]);
+  }, [primaryTitle, isNew]);
 
   // Auto-generate per-locale slug from title
   useEffect(() => {
@@ -177,6 +189,7 @@ export default function AdminPostEditPage({ params }: PageProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("saving");
+    setErrorMsg("");
 
     const filledTranslations = form.translations.filter((tr) => tr.title.trim() !== "");
 
@@ -186,8 +199,17 @@ export default function AdminPostEditPage({ params }: PageProps) {
       return;
     }
 
+    // Guarantee a non-empty primary slug. slugify() yields "" for titles with
+    // no Latin characters (Thai, Hindi, Myanmar, Japanese…), which the API
+    // rejects (slug.min(1)); fall back to a timestamped slug in that case.
+    let slug = form.slug.trim();
+    if (!slug) {
+      slug = slugify(filledTranslations[0].title) || `post-${Date.now()}`;
+      setForm((prev) => ({ ...prev, slug }));
+    }
+
     const payload = {
-      slug: form.slug,
+      slug,
       status: form.status,
       publishedAt: form.publishedAt || null,
       category: form.category || null,
@@ -214,7 +236,18 @@ export default function AdminPostEditPage({ params }: PageProps) {
       });
 
       if (res.status === 401) { router.push("/admin/login"); return; }
-      if (!res.ok) throw new Error("Save failed");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        const fieldErrors = errData?.details?.fieldErrors as
+          | Record<string, string[]>
+          | undefined;
+        const detail = fieldErrors
+          ? Object.entries(fieldErrors)
+              .map(([field, msgs]) => `${field}: ${msgs.join(", ")}`)
+              .join(" • ")
+          : errData?.error;
+        throw new Error(detail || "Save failed");
+      }
 
       const data = await res.json();
       setStatus("saved");
@@ -223,9 +256,10 @@ export default function AdminPostEditPage({ params }: PageProps) {
       if (isNew && data.id) {
         router.push(`/admin/posts/${data.id}`);
       }
-    } catch {
+    } catch (err) {
       setStatus("error");
-      setTimeout(() => setStatus("idle"), 3000);
+      setErrorMsg(err instanceof Error ? err.message : "");
+      setTimeout(() => setStatus("idle"), 4000);
     }
   };
 
@@ -293,7 +327,9 @@ export default function AdminPostEditPage({ params }: PageProps) {
             </span>
           )}
           {status === "error" && (
-            <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">{t("common.errorSaving")}</span>
+            <span className="max-w-md truncate rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700" title={errorMsg || undefined}>
+              {errorMsg || t("common.errorSaving")}
+            </span>
           )}
           <button type="button" onClick={() => router.push("/admin/posts")}
             className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
