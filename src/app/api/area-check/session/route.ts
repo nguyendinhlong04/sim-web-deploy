@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createAreaCheckSession } from "@/lib/area-check/session-store";
+import { createAreaCheckSession, serializeAreaCheckSession } from "@/lib/area-check/session-store";
+import { encodeStateToken } from "@/lib/area-check/session-token";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import { ensureFeatureEnabled, errorResponse } from "@/lib/area-check/response";
 import { isRateLimited } from "@/lib/area-check/rate-limit";
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
       state: session.state,
       expiresAt: new Date(session.expiresAt).toISOString(),
       nextAction: "ENTER_POSTAL_CODE",
+      stateToken: encodeStateToken(serializeAreaCheckSession(session)),
     });
   } catch (error) {
     console.error("[area-check.session] failed", {

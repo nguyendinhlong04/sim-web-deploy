@@ -7,13 +7,18 @@ import {
   createAreaCheckSession,
   getAreaCheckSession,
   patchAreaCheckSession,
+  rehydrateAreaCheckSession,
   releaseSessionLock,
+  serializeAreaCheckSession,
   transitionAreaCheckSession,
 } from "@/lib/area-check/session-store";
+import { decodeStateToken, encodeStateToken } from "@/lib/area-check/session-token";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { disposeLiveRunnerSession } from "@/lib/area-check/proxy-runner";
 import {
   resolveAddressResult,
+  resolveBanchiInput,
+  resolveProviderForPostal,
   searchAddressCandidates,
   getUpstreamUrl,
 } from "@/lib/area-check/proxy-runner";
@@ -79,6 +84,7 @@ const searchByPostalSchema = z.object({
   postalCode: z.string().min(3),
   service: serviceEnum.optional(),
   housingType: housingEnum.optional(),
+  stateToken: z.string().optional(),
 });
 
 const selectAddressSchema = z.object({
@@ -90,6 +96,7 @@ const selectAddressSchema = z.object({
   postalCode: z.string().optional(),
   candidatePath: z.string().optional(),
   addressCandidates: candidateArray.optional(),
+  stateToken: z.string().optional(),
 });
 
 const goBackSchema = z.object({
@@ -97,9 +104,29 @@ const goBackSchema = z.object({
   action: z.literal("GO_BACK"),
   candidatePath: z.string(),
   addressCandidates: candidateArray,
+  stateToken: z.string().optional(),
 });
 
-const stepSchema = z.union([searchByPostalSchema, selectAddressSchema, goBackSchema]);
+const inputAddressNumSchema = z.object({
+  sessionId: z.string().min(1),
+  action: z.literal("INPUT_ADDRESS_NUM"),
+  banchi: z.object({
+    num1: z.string().min(1).max(8),
+    num2: z.string().max(8).optional(),
+    num3: z.string().max(8).optional(),
+  }),
+  buildingType: z.enum(["1", "2"]).optional(),
+  service: serviceEnum.optional(),
+  housingType: housingEnum.optional(),
+  stateToken: z.string().optional(),
+});
+
+const stepSchema = z.union([
+  searchByPostalSchema,
+  selectAddressSchema,
+  inputAddressNumSchema,
+  goBackSchema,
+]);
 
 function matchesExpectedState(
   current: AreaCheckSession["state"],
@@ -163,6 +190,11 @@ function getOrCreateSession(
   return patched;
 }
 
+function tokenFor(sessionId: string): string | undefined {
+  const s = getAreaCheckSession(sessionId);
+  return s ? encodeStateToken(serializeAreaCheckSession(s)) : undefined;
+}
+
 export async function POST(req: NextRequest) {
   let sessionIdForUnlock = "";
   const startedAt = Date.now();
@@ -185,6 +217,16 @@ export async function POST(req: NextRequest) {
     const payload = parsed.data;
     actionLabel = payload.action;
 
+    // Multi-instance: if this serverless instance never saw the session, rebuild
+    // it from the client's encrypted state token before the handlers run. For
+    // West that includes the full upstream blob, so the flow continues anywhere.
+    if (payload.sessionId && !getAreaCheckSession(payload.sessionId)) {
+      const blob = decodeStateToken<{ id?: string }>(payload.stateToken);
+      if (blob && blob.id === payload.sessionId) {
+        rehydrateAreaCheckSession(blob as Parameters<typeof rehydrateAreaCheckSession>[0]);
+      }
+    }
+
     if (payload.action === "GO_BACK") {
       const session = getOrCreateSession(
         payload.sessionId,
@@ -200,7 +242,80 @@ export async function POST(req: NextRequest) {
         result: undefined,
       });
 
-      return NextResponse.json({ state: "ADDRESS_CANDIDATES_READY", ok: true });
+      return NextResponse.json({ state: "ADDRESS_CANDIDATES_READY", ok: true, stateToken: tokenFor(session.id) });
+    }
+
+    if (payload.action === "INPUT_ADDRESS_NUM") {
+      const session = getAreaCheckSession(payload.sessionId);
+      if (!session) {
+        throw new AreaCheckError("SESSION_EXPIRED", "Session expired, please search again", {
+          retryable: true,
+        });
+      }
+      sessionIdForUnlock = session.id;
+
+      if (session.state !== "BANCHI_INPUT_REQUIRED") {
+        if (session.state === "RESULT_READY" && session.result) {
+          return NextResponse.json({ state: "RESULT_READY", result: session.result, stateToken: tokenFor(session.id) });
+        }
+        throw new AreaCheckError(
+          "CONCURRENT_STEP_RUNNING",
+          `Invalid state for INPUT_ADDRESS_NUM: ${session.state}`,
+          { retryable: true },
+        );
+      }
+
+      if (!acquireSessionLock(session.id)) {
+        throw new AreaCheckError("CONCURRENT_STEP_RUNNING", "Another step is already running", {
+          retryable: true,
+        });
+      }
+
+      transitionAreaCheckSession(session.id, "RESOLVING_RESULT");
+
+      // apartment → 集合住宅(2), house → 戸建て(1); explicit buildingType wins.
+      const buildingType: "1" | "2" =
+        payload.buildingType ?? (session.housingType === "house" ? "1" : "2");
+
+      const output = await runWithSafeTimeout(
+        resolveBanchiInput(session.id, payload.banchi, buildingType),
+        remainingMs(startedAt),
+        "Banchi resolve timed out",
+      );
+
+      if (output.result) {
+        transitionAreaCheckSession(session.id, "RESULT_READY");
+        patchAreaCheckSession(session.id, {
+          result: output.result,
+          lastRawTextSnippet: output.rawTextSnippet,
+          lastRawHtmlSnippet: output.rawHtmlSnippet,
+        });
+        return NextResponse.json({
+          state: "RESULT_READY",
+          result: output.result,
+          resolvedAddress: output.resolvedAddress || undefined,
+          capturedAt: new Date().toISOString(),
+          stateToken: tokenFor(session.id),
+        });
+      }
+
+      if (output.nextCandidates && output.nextCandidates.length > 0) {
+        transitionAreaCheckSession(session.id, "ADDRESS_CANDIDATES_READY");
+        patchAreaCheckSession(session.id, {
+          addressCandidates: output.nextCandidates,
+          lastRawTextSnippet: output.rawTextSnippet,
+          lastRawHtmlSnippet: output.rawHtmlSnippet,
+        });
+        return NextResponse.json({
+          state: "ADDRESS_CANDIDATES_READY",
+          addressCandidates: output.nextCandidates,
+          resolvedAddress: output.resolvedAddress || undefined,
+          nextAction: "SELECT_ADDRESS_CANDIDATE",
+          stateToken: tokenFor(session.id),
+        });
+      }
+
+      throw new AreaCheckError("UPSTREAM_CHANGED", "No result and no next candidates after banchi");
     }
 
     if (payload.action === "SEARCH_BY_POSTAL") {
@@ -243,6 +358,8 @@ export async function POST(req: NextRequest) {
       );
 
       patchAreaCheckSession(session.id, {
+        provider: resolveProviderForPostal(normalizedPostalCode),
+        upstream: result.upstream,
         lastRawTextSnippet: result.rawTextSnippet,
         lastRawHtmlSnippet: result.rawHtmlSnippet,
       });
@@ -256,6 +373,7 @@ export async function POST(req: NextRequest) {
           result: result.immediateResult,
           resolvedAddress: result.resolvedAddress || undefined,
           capturedAt: new Date().toISOString(),
+          stateToken: tokenFor(session.id),
         });
       }
 
@@ -281,6 +399,7 @@ export async function POST(req: NextRequest) {
         addressCandidates: result.candidates,
         resolvedAddress: result.resolvedAddress || undefined,
         nextAction: "SELECT_ADDRESS_CANDIDATE",
+        stateToken: tokenFor(session.id),
       });
     }
 
@@ -306,6 +425,7 @@ export async function POST(req: NextRequest) {
           result: session.result,
           resolvedAddress: undefined,
           capturedAt: new Date().toISOString(),
+          stateToken: tokenFor(session.id),
         });
       }
       throw new AreaCheckError(
@@ -343,6 +463,7 @@ export async function POST(req: NextRequest) {
         session.housingType,
         session.postalCode ?? payload.postalCode ?? "",
         payload.candidateId,
+        session.upstream,
       ),
       remainingMs(startedAt),
       "Resolve timed out",
@@ -359,6 +480,7 @@ export async function POST(req: NextRequest) {
       patchAreaCheckSession(session.id, {
         selectedCandidateId: selectedPath,
         result: output.result,
+        upstream: output.upstream ?? session.upstream,
         lastRawTextSnippet: output.rawTextSnippet,
         lastRawHtmlSnippet: output.rawHtmlSnippet,
       });
@@ -368,6 +490,29 @@ export async function POST(req: NextRequest) {
         result: output.result,
         resolvedAddress: output.resolvedAddress || undefined,
         capturedAt: new Date().toISOString(),
+        stateToken: tokenFor(session.id),
+      });
+    }
+
+    if (output.needsBanchi) {
+      console.info("[area-check.step] resolve returned BANCHI_INPUT_REQUIRED", {
+        sessionId: session.id,
+        selectedPath,
+        resolvedAddress: output.resolvedAddress || null,
+      });
+      transitionAreaCheckSession(session.id, "BANCHI_INPUT_REQUIRED");
+      patchAreaCheckSession(session.id, {
+        selectedCandidateId: selectedPath,
+        addressCandidates: undefined,
+        lastRawTextSnippet: output.rawTextSnippet,
+        lastRawHtmlSnippet: output.rawHtmlSnippet,
+      });
+
+      return NextResponse.json({
+        state: "BANCHI_INPUT_REQUIRED",
+        resolvedAddress: output.resolvedAddress || undefined,
+        nextAction: "INPUT_ADDRESS_NUM",
+        stateToken: tokenFor(session.id),
       });
     }
 
@@ -382,6 +527,7 @@ export async function POST(req: NextRequest) {
       patchAreaCheckSession(session.id, {
         selectedCandidateId: selectedPath,
         addressCandidates: output.nextCandidates,
+        upstream: output.upstream ?? session.upstream,
         lastRawTextSnippet: output.rawTextSnippet,
         lastRawHtmlSnippet: output.rawHtmlSnippet,
       });
@@ -391,6 +537,7 @@ export async function POST(req: NextRequest) {
         addressCandidates: output.nextCandidates,
         resolvedAddress: output.resolvedAddress || undefined,
         nextAction: "SELECT_ADDRESS_CANDIDATE",
+        stateToken: tokenFor(session.id),
       });
     }
 
@@ -432,7 +579,10 @@ export async function POST(req: NextRequest) {
 
     if (
       error instanceof AreaCheckError &&
-      (error.code === "UPSTREAM_CHANGED" || error.code === "UPSTREAM_ERROR" || error.code === "SESSION_EXPIRED")
+      (error.code === "UPSTREAM_CHANGED" ||
+        error.code === "UPSTREAM_ERROR" ||
+        error.code === "UPSTREAM_TIMEOUT" ||
+        error.code === "SESSION_EXPIRED")
     ) {
       if (sessionIdForUnlock) disposeLiveRunnerSession(sessionIdForUnlock);
       const current = sessionIdForUnlock

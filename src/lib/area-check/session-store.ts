@@ -52,6 +52,52 @@ export function aliasAreaCheckSession(alias: string, session: AreaCheckSession):
   sessions.set(alias, session);
 }
 
+// Multi-instance support: the in-memory map is only a per-instance hot cache.
+// When a request lands on an instance that never saw this session, we rebuild it
+// from the encrypted state token the client carries.
+export function rehydrateAreaCheckSession(
+  blob: Partial<AreaCheckSession> & { id: string },
+): AreaCheckSession {
+  const t = now();
+  const session: AreaCheckSession = {
+    id: blob.id,
+    locale: blob.locale ?? "ja",
+    service: blob.service ?? "softbank_hikari",
+    housingType: blob.housingType ?? "apartment",
+    state: blob.state ?? "SERVICE_SELECTED",
+    createdAt: blob.createdAt ?? t,
+    updatedAt: t,
+    expiresAt: t + SESSION_TTL_MS,
+    lock: false,
+    provider: blob.provider,
+    postalCode: blob.postalCode,
+    addressCandidates: blob.addressCandidates,
+    selectedCandidateId: blob.selectedCandidateId,
+    result: blob.result,
+    upstream: blob.upstream,
+  };
+  sessions.set(session.id, session);
+  return session;
+}
+
+// The durable subset that travels in the state token (no lock/expiry/snippets).
+export function serializeAreaCheckSession(session: AreaCheckSession): Record<string, unknown> {
+  return {
+    id: session.id,
+    locale: session.locale,
+    service: session.service,
+    housingType: session.housingType,
+    state: session.state,
+    provider: session.provider,
+    postalCode: session.postalCode,
+    addressCandidates: session.addressCandidates,
+    selectedCandidateId: session.selectedCandidateId,
+    result: session.result,
+    upstream: session.upstream,
+    createdAt: session.createdAt,
+  };
+}
+
 export function touchAreaCheckSession(sessionId: string): AreaCheckSession | null {
   const session = getAreaCheckSession(sessionId);
   if (!session) return null;

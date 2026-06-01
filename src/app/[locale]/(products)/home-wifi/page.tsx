@@ -200,6 +200,11 @@ export default function HomeWifiPage() {
   const [candidateHistory, setCandidateHistory] = useState<
     Array<{ candidates: AddressCandidate[]; resolvedAddress: string; trail: string[] }>
   >([]);
+  const [needsBanchi, setNeedsBanchi] = useState(false);
+  const [banchi, setBanchi] = useState({ num1: "", num2: "", num3: "" });
+  // Encrypted session state carried client-side so the flow survives serverless
+  // multi-instance (any instance can rehydrate from it). Updated on every step.
+  const [stateToken, setStateToken] = useState("");
   const isApiError = (data: unknown): data is ApiErrorPayload =>
     Boolean(data && typeof data === "object" && "errorCode" in data);
 
@@ -209,10 +214,10 @@ export default function HomeWifiPage() {
   );
   const currentStep = useMemo(() => {
     if (result) return 4;
-    if (addressCandidates.length > 0) return 3;
+    if (addressCandidates.length > 0 || needsBanchi) return 3;
     if (housingType) return 2;
     return 1;
-  }, [result, addressCandidates, housingType]);
+  }, [result, addressCandidates, housingType, needsBanchi]);
 
   const filteredCandidates = useMemo(() => {
     const keyword = candidateKeyword.trim();
@@ -248,6 +253,8 @@ export default function HomeWifiPage() {
     setResolvedAddress("");
     setSessionId("");
     setPostalCode("");
+    setNeedsBanchi(false);
+    setBanchi({ num1: "", num2: "", num3: "" });
 
     try {
       const res = await fetch("/api/area-check/session", {
@@ -267,6 +274,7 @@ export default function HomeWifiPage() {
       }
 
       setSessionId(data.sessionId);
+      setStateToken(data.stateToken ?? "");
     } catch {
       setError({
         errorCode: "INTERNAL_ERROR",
@@ -291,6 +299,8 @@ export default function HomeWifiPage() {
     setSelectedTrail([]);
     setResolvedAddress("");
     setCandidateHistory([]);
+    setNeedsBanchi(false);
+    setBanchi({ num1: "", num2: "", num3: "" });
 
     try {
       const res = await fetch("/api/area-check/step", {
@@ -298,6 +308,7 @@ export default function HomeWifiPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId,
+          stateToken,
           action: "SEARCH_BY_POSTAL",
           postalCode: normalizePostalCode(postalCode),
           service,
@@ -310,6 +321,7 @@ export default function HomeWifiPage() {
         setError(data);
         return;
       }
+      if (data.stateToken) setStateToken(data.stateToken);
 
       if (data.resolvedAddress) {
         setResolvedAddress(data.resolvedAddress);
@@ -350,6 +362,7 @@ export default function HomeWifiPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         sessionId,
+        stateToken,
         action: "SELECT_ADDRESS_CANDIDATE",
         candidateId,
         service,
@@ -396,9 +409,19 @@ export default function HomeWifiPage() {
         setCandidateHistory((prev) => prev.slice(0, -1));
         return;
       }
+      if (data?.stateToken) setStateToken(data.stateToken as string);
 
       if (data?.resolvedAddress) {
         setResolvedAddress(data.resolvedAddress as string);
+      }
+
+      if (data?.state === "BANCHI_INPUT_REQUIRED") {
+        setSelectedTrail([...selectedTrail, chosen]);
+        setAddressCandidates([]);
+        setSelectedCandidateId("");
+        setCandidateKeyword("");
+        setNeedsBanchi(true);
+        return;
       }
 
       if (data?.state === "ADDRESS_CANDIDATES_READY") {
@@ -438,16 +461,19 @@ export default function HomeWifiPage() {
     setCandidateHistory((h) => h.slice(0, -1));
 
     try {
-      await fetch("/api/area-check/step", {
+      const res = await fetch("/api/area-check/step", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId,
+          stateToken,
           action: "GO_BACK",
           candidatePath: prev.trail.join("|"),
           addressCandidates: prev.candidates,
         }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (data?.stateToken) setStateToken(data.stateToken);
     } catch {
       /* API sync is best-effort; frontend state is authoritative for back */
     }
@@ -458,6 +484,62 @@ export default function HomeWifiPage() {
     setSelectedCandidateId("");
     setCandidateKeyword("");
     setBusy(false);
+  }
+
+  async function handleSubmitBanchi(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!sessionId || busy || !banchi.num1.trim()) return;
+
+    setBusy(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/area-check/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          stateToken,
+          action: "INPUT_ADDRESS_NUM",
+          banchi: {
+            num1: banchi.num1.trim(),
+            num2: banchi.num2.trim() || undefined,
+            num3: banchi.num3.trim() || undefined,
+          },
+          service,
+          housingType,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || isApiError(data)) {
+        setError(data);
+        return;
+      }
+      if (data.stateToken) setStateToken(data.stateToken);
+
+      if (data.resolvedAddress) setResolvedAddress(data.resolvedAddress);
+      setNeedsBanchi(false);
+
+      if (data.state === "ADDRESS_CANDIDATES_READY") {
+        setAddressCandidates(data.addressCandidates ?? []);
+        setSelectedCandidateId("");
+        setCandidateKeyword("");
+        return;
+      }
+
+      if (data.state === "RESULT_READY") {
+        setResult(data.result);
+      }
+    } catch {
+      setError({
+        errorCode: "INTERNAL_ERROR",
+        message: "番地・号の送信に失敗しました。",
+        retryable: true,
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function resetFlow() {
@@ -472,6 +554,9 @@ export default function HomeWifiPage() {
     setResult(null);
     setError(null);
     setCandidateHistory([]);
+    setNeedsBanchi(false);
+    setBanchi({ num1: "", num2: "", num3: "" });
+    setStateToken("");
     setBusy(false);
   }
 
@@ -762,6 +847,63 @@ export default function HomeWifiPage() {
               <span className="text-gray-300">|</span>
               <span>郵便番号変更時は新旧両方でご確認ください</span>
             </div>
+          </form>
+        )}
+
+        {needsBanchi && (
+          <form onSubmit={handleSubmitBanchi} className="mt-8 rounded-lg border border-gray-200 bg-white p-4">
+            <p className="mb-2 text-sm font-bold text-gray-900">番地・号を入力してください</p>
+            {resolvedAddress && (
+              <div className="mb-3 flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2">
+                <IconMapPin className="h-4 w-4 shrink-0 text-blue-500" />
+                <p className="text-sm font-medium text-blue-800">{resolvedAddress}</p>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={banchi.num1}
+                onChange={(e) => setBanchi((b) => ({ ...b, num1: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
+                placeholder="番地"
+                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+              <span className="text-gray-400">－</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={banchi.num2}
+                onChange={(e) => setBanchi((b) => ({ ...b, num2: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
+                placeholder="号"
+                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+              <span className="text-gray-400">－</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={banchi.num3}
+                onChange={(e) => setBanchi((b) => ({ ...b, num3: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
+                placeholder="枝番"
+                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+              <button
+                type="submit"
+                disabled={!banchi.num1.trim() || busy}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                次へ
+              </button>
+              <button
+                type="button"
+                onClick={resetFlow}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
+              >
+                リセット
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-gray-500">
+              例：「３８－１５」→ 番地に 38、号に 15 を入力。建物名・部屋番号は不要です。
+            </p>
           </form>
         )}
 

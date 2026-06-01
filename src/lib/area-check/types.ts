@@ -6,11 +6,16 @@ export type AreaCheckState =
   | "SERVICE_SELECTED"
   | "SEARCHING_POSTAL"
   | "ADDRESS_CANDIDATES_READY"
+  | "BANCHI_INPUT_REQUIRED"
   | "RESOLVING_RESULT"
   | "RESULT_READY"
   | "FAILED";
 
-export type AreaCheckAction = "SEARCH_BY_POSTAL" | "SELECT_ADDRESS_CANDIDATE" | "GO_BACK";
+export type AreaCheckAction =
+  | "SEARCH_BY_POSTAL"
+  | "SELECT_ADDRESS_CANDIDATE"
+  | "INPUT_ADDRESS_NUM"
+  | "GO_BACK";
 
 export type AreaCheckResultStatus = "AVAILABLE" | "UNAVAILABLE" | "UNKNOWN";
 
@@ -49,6 +54,20 @@ export type AddressCandidate = {
   label: string;
 };
 
+export type FletsProvider = "ntt_east" | "ntt_west";
+
+// Serializable upstream state. For West this is the whole flow (cookies + csrf +
+// accumulated selection) so any instance can continue via pure-node fetch. For
+// East it is just the selection path (the live browser page stays instance-local).
+export type AreaCheckUpstream = {
+  cookies?: string;
+  csrf?: string;
+  sel?: Record<string, string>;
+  level?: string;
+  chomeList?: Array<Record<string, string>>;
+  eastPath?: string[];
+};
+
 export type ServiceResult = {
   serviceName: string;
   status: AreaCheckResultStatus;
@@ -73,10 +92,12 @@ export type AreaCheckSession = {
   createdAt: number;
   updatedAt: number;
   lock: boolean;
+  provider?: FletsProvider;
   postalCode?: string;
   addressCandidates?: AddressCandidate[];
   selectedCandidateId?: string;
   result?: AreaCheckResult;
+  upstream?: AreaCheckUpstream;
   lastErrorCode?: AreaCheckErrorCode;
   lastRawTextSnippet?: string;
   lastRawHtmlSnippet?: string;

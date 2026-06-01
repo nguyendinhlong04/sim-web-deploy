@@ -2,20 +2,18 @@ import type { Browser } from "playwright-core";
 import { AreaCheckError } from "@/lib/area-check/errors";
 import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { resolveProvider, getUpstreamUrl, type FletsProvider } from "@/lib/area-check/postal-router";
-import { searchEast, stepEast } from "@/lib/area-check/ntt-east-runner";
-import { searchWest, stepWest } from "@/lib/area-check/ntt-west-runner";
+import { searchEast, stepEast, stepEastBanchi } from "@/lib/area-check/ntt-east-runner";
+import { bootstrapWest, westSearch, westStep } from "@/lib/area-check/ntt-west-runner";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
   AreaCheckResult,
   AreaCheckService,
+  AreaCheckUpstream,
 } from "@/lib/area-check/types";
 
 const IS_VERCEL = !!process.env.VERCEL;
 let sharedBrowserPromise: Promise<Browser> | null = null;
-let westQueue: Promise<unknown> = Promise.resolve();
-let lastWestRunAt = 0;
-const WEST_MIN_GAP_MS = IS_VERCEL ? 8000 : 6000;
 
 export { getUpstreamUrl };
 
@@ -27,14 +25,17 @@ type SearchByPostalOutput = {
   rawHtmlSnippet: string;
   immediateResult?: AreaCheckResult;
   resolvedAddress?: string;
+  upstream?: AreaCheckUpstream;
 };
 
 type ResolveByCandidateOutput = {
   result?: AreaCheckResult;
   nextCandidates?: AddressCandidate[];
+  needsBanchi?: boolean;
   rawTextSnippet: string;
   rawHtmlSnippet: string;
   resolvedAddress?: string;
+  upstream?: AreaCheckUpstream;
 };
 
 const BLOCKED_RESOURCE_TYPES = new Set(["image", "font", "media"]);
@@ -104,7 +105,9 @@ type LivePage = {
 };
 
 const livePages = new Map<string, LivePage>();
-const PAGE_TTL_MS = 5 * 60 * 1000;
+// Keep the live page alive as long as the session itself (session TTL is 10min)
+// so a slow user doesn't lose the browser page mid-drilldown.
+const PAGE_TTL_MS = 10 * 60 * 1000;
 
 function cleanExpiredPages() {
   const now = Date.now();
@@ -164,27 +167,28 @@ export function disposeLiveRunnerSession(sessionId: string) {
   }
 }
 
-// --------------- Throttle for West ---------------
+// Run a throwaway browser page just long enough to mint valid upstream cookies,
+// then close it. West never keeps a live page — its steps are pure-node.
+async function withBootstrapPage<T>(fn: (page: any) => Promise<T>): Promise<T> {
+  const browser = await getSharedBrowser();
+  let context;
+  try {
+    context = await browser.newContext();
+  } catch (err) {
+    sharedBrowserPromise = null;
+    throw new AreaCheckError("INTERNAL_ERROR", `Browser context failed: ${(err as any)?.message}`);
+  }
+  const page = await setupPage(context);
+  try {
+    return await fn(page);
+  } finally {
+    page.close().catch(() => {});
+    if (!IS_VERCEL) context.close().catch(() => {});
+  }
+}
 
-async function runWestThrottled<T>(task: () => Promise<T>): Promise<T> {
-  const next = westQueue
-    .catch(() => undefined)
-    .then(async () => {
-      const wait = Math.max(0, WEST_MIN_GAP_MS - (Date.now() - lastWestRunAt));
-      if (wait > 0) {
-        await new Promise((r) => setTimeout(r, wait));
-      }
-      try {
-        return await task();
-      } finally {
-        lastWestRunAt = Date.now();
-      }
-    });
-  westQueue = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next;
+export function resolveProviderForPostal(postalCode: string): FletsProvider {
+  return resolveProvider(normalizePostalCode(postalCode));
 }
 
 // --------------- Public API ---------------
@@ -198,17 +202,35 @@ export async function searchAddressCandidates(
   const postal = normalizePostalCode(postalCode);
   const provider = resolveProvider(postal);
 
+  // West: transient browser bootstrap → pure-node search (stateless after this).
+  if (provider === "ntt_west") {
+    try {
+      const { cookies, csrf } = await withBootstrapPage((page) => bootstrapWest(page));
+      const upstream: AreaCheckUpstream = { cookies, csrf, sel: {}, level: "", chomeList: [] };
+      const { candidates } = await westSearch(upstream, postal);
+      return {
+        candidates,
+        rawTextSnippet: candidates.map((c) => c.label).join(" / ").slice(0, 4000),
+        rawHtmlSnippet: "",
+        upstream,
+      };
+    } catch (error) {
+      if (error instanceof AreaCheckError) throw error;
+      const msg = (error as any)?.message ?? String(error);
+      console.error("[area-check] west search failed:", msg);
+      throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
+    }
+  }
+
+  // East: keep a live browser page for the duration of the flow.
   const lp = await createLivePage(sessionId, provider);
   try {
-    if (provider === "ntt_west") {
-      return await runWestThrottled(() => searchWest(lp.page, postal));
-    }
     return await searchEast(lp.page, postal);
   } catch (error) {
     disposeLiveRunnerSession(sessionId);
     if (error instanceof AreaCheckError) throw error;
     const msg = (error as any)?.message ?? String(error);
-    console.error("[area-check] search failed:", provider, msg);
+    console.error("[area-check] east search failed:", msg);
     throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
   }
 }
@@ -219,6 +241,45 @@ export async function resolveAddressResult(
   _housingType: AreaCheckHousingType,
   _postalCode: string,
   candidateId: string,
+  upstream?: AreaCheckUpstream,
+): Promise<ResolveByCandidateOutput> {
+  // West: pure-node using the serializable upstream blob — any instance, no page.
+  if (upstream && upstream.cookies) {
+    try {
+      const r = await westStep(upstream, candidateId);
+      return { ...r, upstream };
+    } catch (error) {
+      if (error instanceof AreaCheckError) throw error;
+      const msg = (error as any)?.message ?? String(error);
+      console.error("[area-check] west step failed:", msg);
+      throw new AreaCheckError("UPSTREAM_ERROR", `Step failed: ${msg}`, { retryable: true });
+    }
+  }
+
+  // East: needs the instance-local live page.
+  const lp = getLivePage(sessionId);
+  if (!lp) {
+    throw new AreaCheckError("SESSION_EXPIRED", "Browser page expired, please search again", {
+      retryable: true,
+    });
+  }
+  try {
+    return await stepEast(lp.page, candidateId);
+  } catch (error) {
+    disposeLiveRunnerSession(sessionId);
+    if (error instanceof AreaCheckError) throw error;
+    const msg = (error as any)?.message ?? String(error);
+    console.error("[area-check] east step failed:", msg);
+    throw new AreaCheckError("UPSTREAM_ERROR", `Step failed: ${msg}`, { retryable: true });
+  }
+}
+
+// NTT East only: submit the typed banchi/号 + dwelling type on the
+// InputAddressNum page, then continue to building/room/result.
+export async function resolveBanchiInput(
+  sessionId: string,
+  banchi: { num1: string; num2?: string; num3?: string },
+  buildingType: "1" | "2",
 ): Promise<ResolveByCandidateOutput> {
   const lp = getLivePage(sessionId);
   if (!lp) {
@@ -226,17 +287,17 @@ export async function resolveAddressResult(
       retryable: true,
     });
   }
+  if (lp.provider !== "ntt_east") {
+    throw new AreaCheckError("VALIDATION_ERROR", "Banchi input is only for NTT East");
+  }
 
   try {
-    if (lp.provider === "ntt_east") {
-      return await stepEast(lp.page, candidateId);
-    }
-    return await runWestThrottled(() => stepWest(lp.page, candidateId));
+    return await stepEastBanchi(lp.page, banchi, buildingType);
   } catch (error) {
     disposeLiveRunnerSession(sessionId);
     if (error instanceof AreaCheckError) throw error;
     const msg = (error as any)?.message ?? String(error);
-    console.error("[area-check] step failed:", lp.provider, msg);
-    throw new AreaCheckError("UPSTREAM_ERROR", `Step failed: ${msg}`, { retryable: true });
+    console.error("[area-check] banchi step failed:", msg);
+    throw new AreaCheckError("UPSTREAM_ERROR", `Banchi step failed: ${msg}`, { retryable: true });
   }
 }

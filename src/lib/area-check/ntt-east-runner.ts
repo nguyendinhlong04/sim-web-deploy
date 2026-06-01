@@ -9,8 +9,8 @@ import type {
 
 const IS_VERCEL = !!process.env.VERCEL;
 const PAGE_TIMEOUT = IS_VERCEL ? 20_000 : 15_000;
-const POLL_MS = IS_VERCEL ? 800 : 500;
-const MAX_POLLS = IS_VERCEL ? 25 : 20;
+const POLL_MS = IS_VERCEL ? 350 : 250;
+const MAX_POLLS = IS_VERCEL ? 50 : 60;
 
 async function bodyText(page: any): Promise<string> {
   return page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
@@ -168,10 +168,27 @@ async function clickButton(page: any, label: string): Promise<boolean> {
 type StepOutput = {
   result?: AreaCheckResult;
   nextCandidates?: AddressCandidate[];
+  needsBanchi?: boolean;
   rawTextSnippet: string;
   rawHtmlSnippet: string;
   resolvedAddress?: string;
 };
+
+// Event-driven wait: resolve as soon as the URL changes (a navigation),
+// instead of a fixed sleep. Falls back to the deadline.
+async function waitForNav(page: any, fromUrl: string, timeoutMs = 12000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(150);
+    const u: string = page.url();
+    if (u !== fromUrl) {
+      await page.waitForLoadState("domcontentloaded").catch(() => {});
+      await page.waitForTimeout(120);
+      return u;
+    }
+  }
+  return page.url();
+}
 
 async function makeSnapshot(page: any): Promise<{ rawTextSnippet: string; rawHtmlSnippet: string; resolvedAddress: string }> {
   const raw = await bodyText(page);
@@ -180,27 +197,6 @@ async function makeSnapshot(page: any): Promise<{ rawTextSnippet: string; rawHtm
     rawHtmlSnippet: (await page.content().catch(() => "")).slice(0, 12000),
     resolvedAddress: extractResolvedAddr(raw),
   };
-}
-
-async function handleInputAddressNum(page: any) {
-  const numField = page.locator("#id_banchi1to3manualAddressNum1");
-  if ((await numField.count()) > 0) {
-    await numField.fill("1");
-  }
-  // buildType_2 = 集合住宅 (apartment)
-  await page.locator("#id_buildType_2").click().catch(() => {});
-  await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "次へ" }).first().click();
-  await page.waitForTimeout(2000);
-
-  const modalVisible = await page
-    .getByText("該当する番地・号が見つかりませんでした")
-    .isVisible()
-    .catch(() => false);
-  if (modalVisible) {
-    await page.getByRole("button", { name: "次へ" }).last().click();
-    await page.waitForTimeout(2000);
-  }
 }
 
 async function processUntilUserChoice(page: any): Promise<StepOutput> {
@@ -216,9 +212,10 @@ async function processUntilUserChoice(page: any): Promise<StepOutput> {
       }
     }
 
+    // NTT East requires the user to TYPE the banchi/号 here. Stop the flow and
+    // ask the frontend to collect it (do NOT guess "1" like the old code did).
     if (url.includes("InputAddressNum")) {
-      await handleInputAddressNum(page);
-      continue;
+      return { needsBanchi: true, ...(await makeSnapshot(page)) };
     }
 
     if (
@@ -232,8 +229,9 @@ async function processUntilUserChoice(page: any): Promise<StepOutput> {
 
       if (candidates.length === 1) {
         console.info("[ntt-east] single option, auto-click:", candidates[0].label);
+        const u0: string = page.url();
         await clickButton(page, candidates[0].label);
-        await page.waitForTimeout(1200);
+        await waitForNav(page, u0);
         continue;
       }
       if (candidates.length > 0) {
@@ -241,7 +239,7 @@ async function processUntilUserChoice(page: any): Promise<StepOutput> {
       }
     }
 
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(350);
   }
 
   return {
@@ -274,7 +272,6 @@ export async function searchEast(
   await page.locator("#id_address_search_zip1").fill(p.slice(0, 3));
   await page.locator("#id_address_search_zip2").fill(p.slice(3, 7));
   await page.getByRole("button", { name: "再検索" }).click();
-  await page.waitForTimeout(1500);
 
   const candidates = await waitForCandidates(page);
   console.info("[ntt-east] candidates:", candidates.length);
@@ -300,10 +297,54 @@ export async function stepEast(
 ): Promise<StepOutput> {
   console.info("[ntt-east] stepEast:", candidateId);
 
+  const fromUrl: string = page.url();
   if (!(await clickButton(page, candidateId))) {
     throw new AreaCheckError("UPSTREAM_CHANGED", `Could not click: ${candidateId}`, { retryable: true });
   }
-  await page.waitForTimeout(1500);
+  await waitForNav(page, fromUrl);
+
+  return processUntilUserChoice(page);
+}
+
+// NTT East InputAddressNum: type the banchi/号 the user entered, pick the
+// dwelling type, then continue the flow. buildingType "1"=戸建て, "2"=集合住宅.
+export async function stepEastBanchi(
+  page: any,
+  banchi: { num1: string; num2?: string; num3?: string },
+  buildingType: "1" | "2",
+): Promise<StepOutput> {
+  console.info("[ntt-east] stepEastBanchi:", JSON.stringify(banchi), "buildType", buildingType);
+
+  if (!page.url().includes("InputAddressNum")) {
+    throw new AreaCheckError("UPSTREAM_CHANGED", "Not on banchi input page", { retryable: true });
+  }
+
+  const fill = async (id: string, val?: string) => {
+    if (!val) return;
+    const f = page.locator(id);
+    if ((await f.count()) > 0) await f.fill(val).catch(() => {});
+  };
+  await fill("#id_banchi1to3manualAddressNum1", banchi.num1);
+  await fill("#id_banchi1to3manualAddressNum2", banchi.num2);
+  await fill("#id_banchi1to3manualAddressNum3", banchi.num3);
+
+  await page.locator(`#id_buildType_${buildingType}`).click().catch(() => {});
+  await page.waitForTimeout(200);
+
+  const fromUrl: string = page.url();
+  await page.getByRole("button", { name: "次へ" }).first().click().catch(() => {});
+  await waitForNav(page, fromUrl);
+
+  // "番地・号 not found" modal → proceed to manual selection
+  const modalVisible = await page
+    .getByText("該当する番地・号が見つかりませんでした")
+    .isVisible()
+    .catch(() => false);
+  if (modalVisible) {
+    const u2: string = page.url();
+    await page.getByRole("button", { name: "次へ" }).last().click().catch(() => {});
+    await waitForNav(page, u2);
+  }
 
   return processUntilUserChoice(page);
 }
