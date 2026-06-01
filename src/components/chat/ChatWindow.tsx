@@ -170,7 +170,9 @@ export default function ChatWindow({
     let cancelled = false;
     const poll = async () => {
       try {
-        const res = await fetch(`/api/chat/conversations/${conversationId}`);
+        const res = await fetch(`/api/chat/conversations/${conversationId}`, {
+          cache: "no-store",
+        });
         if (!res.ok || cancelled) return;
         const conv = await res.json();
         if (cancelled) return;
@@ -192,7 +194,7 @@ export default function ChatWindow({
   useEffect(() => {
     let cancelled = false;
     const check = () => {
-      fetch("/api/chat/online-status")
+      fetch("/api/chat/online-status", { cache: "no-store" })
         .then((r) => r.json())
         .then((d) => {
           if (!cancelled) setAgentsOnline(!!d.online);

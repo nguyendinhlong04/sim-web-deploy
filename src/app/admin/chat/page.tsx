@@ -257,7 +257,9 @@ export default function AdminChatPage() {
     if (filter.locale) params.set("locale", filter.locale);
     if (filter.search) params.set("search", filter.search);
 
-    const res = await fetch(`/api/chat/conversations?${params}`);
+    const res = await fetch(`/api/chat/conversations?${params}`, {
+      cache: "no-store",
+    });
     if (res.ok) {
       const data = await res.json();
       setConversations(data);
@@ -300,7 +302,9 @@ export default function AdminChatPage() {
     let cancelled = false;
     const poll = async () => {
       try {
-        const res = await fetch(`/api/chat/conversations/${selectedId}/messages`);
+        const res = await fetch(`/api/chat/conversations/${selectedId}/messages`, {
+          cache: "no-store",
+        });
         if (!res.ok || cancelled) return;
         const msgs: Message[] = await res.json();
         if (cancelled) return;
