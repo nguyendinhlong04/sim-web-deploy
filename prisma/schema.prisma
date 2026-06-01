@@ -139,6 +139,7 @@ model SimProduct {
   validityDays Int                     @default(30)
   status       String                  @default("DRAFT")
   sortOrder    Int                     @default(0)
+  showOnHome   Boolean                 @default(true) // show in homepage SIM section
   createdAt    DateTime                @default(now())
   updatedAt    DateTime                @updatedAt
   translations SimProductTranslation[]
@@ -256,6 +257,7 @@ model Product {
   ratingCount   Int                  @default(0)
   status        String               @default("DRAFT")
   sortOrder     Int                  @default(0)
+  showOnHome    Boolean              @default(true) // show in homepage featured products
   translations  ProductTranslation[]
   media         ProductMedia[]
   specs         ProductSpec[]

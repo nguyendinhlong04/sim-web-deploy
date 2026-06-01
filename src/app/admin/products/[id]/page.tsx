@@ -13,6 +13,7 @@ import {
 import { locales } from "@/i18n/routing";
 import LanguageTabs from "@/components/admin/LanguageTabs";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import Toggle from "@/components/admin/Toggle";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 type Category = {
@@ -96,6 +97,7 @@ export default function ProductFormPage() {
   const [salePrice, setSalePrice] = useState<number | string>("");
   const [status, setStatus] = useState("DRAFT");
   const [sortOrder, setSortOrder] = useState(0);
+  const [showOnHome, setShowOnHome] = useState(true);
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [variants, setVariants] = useState<VariantItem[]>([]);
 
@@ -142,6 +144,7 @@ export default function ProductFormPage() {
     setSalePrice(p.salePrice ?? "");
     setStatus(p.status);
     setSortOrder(p.sortOrder);
+    setShowOnHome(p.showOnHome ?? true);
     setMedia(
       p.media.map((m: MediaItem) => ({
         url: m.url,
@@ -291,6 +294,7 @@ export default function ProductFormPage() {
       salePrice: salePrice === "" ? null : Number(salePrice),
       status,
       sortOrder,
+      showOnHome,
       translations: filledTranslations,
       media: media.map((m, i) => ({ ...m, sortOrder: i })),
       specs: viSpecs.map((s, i) => ({ key: s.key, value: s.value, sortOrder: i })),
@@ -318,7 +322,16 @@ export default function ProductFormPage() {
       router.push("/admin/products");
     } else {
       const err = await res.json().catch(() => ({}));
-      alert(t("productEdit.errorPrefix") + (err.error || t("productEdit.cannotSave")));
+      const fieldErrs = err.details?.fieldErrors as
+        | Record<string, string[]>
+        | undefined;
+      const detail =
+        err.details?.formErrors?.[0] ||
+        (fieldErrs && Object.values(fieldErrs)[0]?.[0]);
+      alert(
+        t("productEdit.errorPrefix") +
+          (detail || err.error || t("productEdit.cannotSave")),
+      );
     }
   }
 
@@ -451,6 +464,19 @@ export default function ProductFormPage() {
                       setSortOrder(parseInt(e.target.value) || 0)
                     }
                   />
+                </div>
+                <div>
+                  <label className={labelCls}>{t("productEdit.showOnHome")}</label>
+                  <div className="flex h-9 items-center gap-2">
+                    <Toggle
+                      checked={showOnHome}
+                      onChange={setShowOnHome}
+                      aria-label={t("productEdit.showOnHome")}
+                    />
+                    <span className="text-sm text-gray-600">
+                      {showOnHome ? t("common.on") : t("common.off")}
+                    </span>
+                  </div>
                 </div>
               </>
             )}

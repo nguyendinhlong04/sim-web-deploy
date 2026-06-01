@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import LanguageTabs from "@/components/admin/LanguageTabs";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import Toggle from "@/components/admin/Toggle";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const GROUPS = [
@@ -64,6 +65,7 @@ type FormData = {
   validityDays: number;
   status: string;
   sortOrder: number;
+  showOnHome: boolean;
   translations: Translation[];
   media: MediaItem[];
   infoSections: InfoSection[];
@@ -92,6 +94,7 @@ const emptyForm: FormData = {
   validityDays: 30,
   status: "DRAFT",
   sortOrder: 0,
+  showOnHome: true,
   translations: locales.map((l) => emptyTranslation(l)),
   media: [],
   infoSections: [],
@@ -120,6 +123,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
   );
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [formErrors, setFormErrors] = useState<string[]>([]);
 
   // Load existing product
   useEffect(() => {
@@ -152,6 +156,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           validityDays: data.validityDays ?? 30,
           status: data.status ?? "DRAFT",
           sortOrder: data.sortOrder ?? 0,
+          showOnHome: data.showOnHome ?? true,
           translations: loadedTranslations,
           media: data.media ?? [],
           infoSections: (data.infoSections ?? []).map((s: InfoSection & { id: string }) => ({
@@ -202,6 +207,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
     e.preventDefault();
     setStatus("saving");
     setFieldErrors({});
+    setFormErrors([]);
 
     const filledTranslations = form.translations.filter((tr) => tr.name.trim() !== "");
     const filledInfoSections = form.infoSections.map((s) => ({
@@ -239,12 +245,14 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
 
       if (res.status === 401) { router.push("/admin/login"); return; }
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         if (data.details?.fieldErrors) {
           setFieldErrors(data.details.fieldErrors);
         }
+        // Surface any non-field errors (e.g. duplicate value not tied to a field).
+        setFormErrors(data.details?.formErrors ?? []);
         setStatus("error");
         return;
       }
@@ -398,9 +406,11 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           )}
           {status === "error" && (
             <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
-              {Object.keys(fieldErrors).length > 0
-                ? "Vui lòng kiểm tra các trường bị lỗi bên dưới"
-                : t("common.errorOccurred")}
+              {formErrors.length > 0
+                ? formErrors.join(" ")
+                : Object.keys(fieldErrors).length > 0
+                  ? "Vui lòng kiểm tra các trường bị lỗi bên dưới"
+                  : t("common.errorOccurred")}
             </span>
           )}
         </div>
@@ -805,6 +815,14 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               <option value="DRAFT">{t("common.draft")}</option>
               <option value="PUBLISHED">{t("common.published")}</option>
             </select>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <Toggle
+                checked={form.showOnHome}
+                onChange={(v) => setForm((p) => ({ ...p, showOnHome: v }))}
+                aria-label={t("simProductEdit.showOnHome")}
+              />
+              {t("simProductEdit.showOnHome")}
+            </label>
           </div>
           <button
             type="button"

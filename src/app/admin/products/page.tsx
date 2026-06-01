@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Package, Search } from "lucide-react";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
+import Toggle from "@/components/admin/Toggle";
 
 type Product = {
   id: string;
@@ -15,6 +16,7 @@ type Product = {
   salePrice: number | null;
   status: string;
   sortOrder: number;
+  showOnHome: boolean;
   category: { id: string; name: string };
   translations: { locale: string; name: string }[];
   media: { url: string }[];
@@ -77,6 +79,25 @@ export default function AdminProductsPage() {
     if (!confirm(t("products.confirmDelete"))) return;
     await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
     load();
+  }
+
+  async function toggleShowOnHome(p: Product) {
+    const next = !p.showOnHome;
+    // Optimistic update — avoids a full table reload flash.
+    setProducts((prev) =>
+      prev.map((x) => (x.id === p.id ? { ...x, showOnHome: next } : x)),
+    );
+    const res = await fetch(`/api/admin/products/${p.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showOnHome: next }),
+    });
+    if (!res.ok) {
+      // Revert on failure.
+      setProducts((prev) =>
+        prev.map((x) => (x.id === p.id ? { ...x, showOnHome: p.showOnHome } : x)),
+      );
+    }
   }
 
   function discount(orig: number, sale: number | null) {
@@ -153,6 +174,7 @@ export default function AdminProductsPage() {
                 <th className="px-4 py-3">{t("products.condition")}</th>
                 <th className="px-4 py-3">{t("products.tablePrice")}</th>
                 <th className="px-4 py-3">{t("products.tableStatus")}</th>
+                <th className="px-4 py-3 text-center">{t("products.tableHome")}</th>
                 <th className="px-4 py-3 text-right">{t("products.tableActions")}</th>
               </tr>
             </thead>
@@ -226,6 +248,15 @@ export default function AdminProductsPage() {
                       >
                         {p.status}
                       </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-center">
+                        <Toggle
+                          checked={p.showOnHome}
+                          onChange={() => toggleShowOnHome(p)}
+                          aria-label={t("products.tableHome")}
+                        />
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link

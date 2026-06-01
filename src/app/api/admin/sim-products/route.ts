@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { prismaErrorToResponse } from "@/lib/prisma-errors";
 
 async function isAdmin(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -9,18 +10,19 @@ async function isAdmin(req: NextRequest) {
 }
 
 const createSchema = z.object({
-  slug: z.string().min(1).max(200),
-  sku: z.string().max(100).default(""),
-  group: z.string().min(1),
-  provider: z.string().min(1),
-  price: z.number().min(0).default(0),
-  promoPrice: z.number().min(0).nullable().optional(),
+  slug: z.string().min(1, "Slug không được để trống").max(200, "Slug quá dài (tối đa 200 ký tự)"),
+  sku: z.string().max(100, "SKU quá dài (tối đa 100 ký tự)").default(""),
+  group: z.string().min(1, "Vui lòng chọn nhóm"),
+  provider: z.string().min(1, "Vui lòng chọn nhà mạng"),
+  price: z.number().min(0, "Giá không hợp lệ").default(0),
+  promoPrice: z.number().min(0, "Giá khuyến mãi không hợp lệ").nullable().optional(),
   promoStart: z.string().nullable().optional(),
   promoEnd: z.string().nullable().optional(),
   dataCapacity: z.string().max(100).default(""),
-  validityDays: z.number().int().min(1).default(30),
+  validityDays: z.number().int().min(1, "Thời hạn phải lớn hơn 0").default(30),
   status: z.string().default("DRAFT"),
   sortOrder: z.number().int().default(0),
+  showOnHome: z.boolean().optional(),
   translations: z.array(
     z.object({
       locale: z.string().min(1),
@@ -30,7 +32,7 @@ const createSchema = z.object({
       metaTitle: z.string().nullable().optional(),
       metaDesc: z.string().nullable().optional(),
     })
-  ).min(1),
+  ).min(1, "Cần nhập tên sản phẩm cho ít nhất một ngôn ngữ"),
   media: z.array(
     z.object({
       type: z.string(),
@@ -104,28 +106,35 @@ export async function POST(request: NextRequest) {
 
   const { translations, media, infoSections, outrightSkus, promoStart, promoEnd, ...data } = parsed.data;
 
-  const product = await prisma.simProduct.create({
-    data: {
-      ...data,
-      promoStart: promoStart ? new Date(promoStart) : null,
-      promoEnd: promoEnd ? new Date(promoEnd) : null,
-      translations: { create: translations },
-      media: { create: media },
-      infoSections: {
-        create: infoSections.map((s) => ({
-          sortOrder: s.sortOrder,
-          translations: { create: s.translations },
-        })),
+  try {
+    const product = await prisma.simProduct.create({
+      data: {
+        ...data,
+        promoStart: promoStart ? new Date(promoStart) : null,
+        promoEnd: promoEnd ? new Date(promoEnd) : null,
+        translations: { create: translations },
+        media: { create: media },
+        infoSections: {
+          create: infoSections.map((s) => ({
+            sortOrder: s.sortOrder,
+            translations: { create: s.translations },
+          })),
+        },
+        outrightSkus: { create: outrightSkus },
       },
-      outrightSkus: { create: outrightSkus },
-    },
-    include: {
-      translations: true,
-      media: { orderBy: { sortOrder: "asc" } },
-      infoSections: { include: { translations: true }, orderBy: { sortOrder: "asc" } },
-      outrightSkus: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+      include: {
+        translations: true,
+        media: { orderBy: { sortOrder: "asc" } },
+        infoSections: { include: { translations: true }, orderBy: { sortOrder: "asc" } },
+        outrightSkus: { orderBy: { sortOrder: "asc" } },
+      },
+    });
 
-  return NextResponse.json(product, { status: 201 });
+    return NextResponse.json(product, { status: 201 });
+  } catch (e) {
+    const handled = prismaErrorToResponse(e);
+    if (handled) return handled;
+    console.error("Failed to create SIM product:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
 }

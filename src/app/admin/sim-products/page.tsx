@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
+import Toggle from "@/components/admin/Toggle";
 
 const GROUPS = ["", "POCKET", "DATA", "DATA_VOICE", "HOME_WIFI"] as const;
 const PROVIDERS = ["", "SOFTBANK", "DOCOMO", "RAKUTEN", "AU", "UQ"] as const;
@@ -32,6 +33,7 @@ type Product = {
   promoPrice: number | null;
   status: string;
   sortOrder: number;
+  showOnHome: boolean;
   dataCapacity: string;
   validityDays: number;
   translations: { locale: string; name: string; subtitle: string }[];
@@ -88,6 +90,25 @@ export default function AdminSimProductsPage() {
     fetchProducts();
   };
 
+  const toggleShowOnHome = async (p: Product) => {
+    const next = !p.showOnHome;
+    // Optimistic update — avoids a full table reload flash.
+    setProducts((prev) =>
+      prev.map((x) => (x.id === p.id ? { ...x, showOnHome: next } : x))
+    );
+    const res = await fetch(`/api/admin/sim-products/${p.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showOnHome: next }),
+    });
+    if (!res.ok) {
+      // Revert on failure.
+      setProducts((prev) =>
+        prev.map((x) => (x.id === p.id ? { ...x, showOnHome: p.showOnHome } : x))
+      );
+    }
+  };
+
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
 
@@ -142,6 +163,7 @@ export default function AdminSimProductsPage() {
                 <th className="px-4 py-3">{t("simProducts.provider")}</th>
                 <th className="px-4 py-3">{t("simProducts.price")}</th>
                 <th className="px-4 py-3">{t("simProducts.status")}</th>
+                <th className="px-4 py-3 text-center">{t("simProducts.homepage")}</th>
                 <th className="px-4 py-3 text-right">{t("simProducts.actions")}</th>
               </tr>
             </thead>
@@ -192,6 +214,15 @@ export default function AdminSimProductsPage() {
                     >
                       {p.status}
                     </button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-center">
+                      <Toggle
+                        checked={p.showOnHome}
+                        onChange={() => toggleShowOnHome(p)}
+                        aria-label={t("simProducts.homepage")}
+                      />
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">

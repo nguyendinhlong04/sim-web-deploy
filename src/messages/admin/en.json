@@ -34,6 +34,8 @@
     "confirm": "Confirm",
     "yes": "Yes",
     "no": "No",
+    "on": "On",
+    "off": "Off",
     "backToList": "Back to List",
     "uploadFailed": "Upload failed",
     "uploadedSuccessfully": "Uploaded successfully",
@@ -154,6 +156,7 @@
     "condition": "Condition",
     "tablePrice": "Price",
     "tableStatus": "Status",
+    "tableHome": "Homepage",
     "tableActions": "Actions"
   },
   "productEdit": {
@@ -173,6 +176,7 @@
     "conditionDoiBaoHanh": "Warranty Replaced",
     "statusLabel": "Status",
     "orderLabel": "Sort order",
+    "showOnHome": "Show on homepage",
     "pricing": "Product pricing",
     "originalPrice": "Original price (JPY)",
     "salePrice": "Sale price (JPY)",
@@ -215,6 +219,7 @@
     "provider": "Provider",
     "price": "Price",
     "status": "Status",
+    "homepage": "Homepage",
     "actions": "Actions"
   },
   "simProductEdit": {
@@ -242,6 +247,7 @@
     "promoEnd": "Promo End",
     "leaveEmptyNoPromo": "Leave empty if no promo",
     "promoActive": "Promotion is currently active",
+    "showOnHome": "Show on homepage",
     "saveProduct": "Save Product",
     "outrightSkus": "Outright Purchase Plans",
     "outrightSkusHint": "Add outright-purchase SKUs. Each plan has its own duration and pulls pricing from its SKU.",

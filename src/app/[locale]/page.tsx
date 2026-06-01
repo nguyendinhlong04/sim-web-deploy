@@ -17,7 +17,7 @@ export default async function HomePage({
     await Promise.all([
       prisma.simProduct
         .findMany({
-          where: { status: "PUBLISHED" },
+          where: { status: "PUBLISHED", showOnHome: true },
           include: {
             translations: { where: { locale } },
             media: { orderBy: { sortOrder: "asc" }, take: 1 },
@@ -30,7 +30,7 @@ export default async function HomePage({
       getLandingData(locale),
 
       prisma.product.findMany({
-        where: { status: "PUBLISHED" },
+        where: { status: "PUBLISHED", showOnHome: true },
         include: {
           category: { include: { translations: { where: { locale } } } },
           translations: { where: { locale } },

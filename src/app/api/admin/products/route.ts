@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { prismaErrorToResponse } from "@/lib/prisma-errors";
 
 async function isAdmin(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -9,18 +10,19 @@ async function isAdmin(req: NextRequest) {
 }
 
 const createSchema = z.object({
-  slug: z.string().min(1).max(200),
-  sku: z.string().max(100).nullable().optional(),
-  name: z.string().min(1),
+  slug: z.string().min(1, "Slug không được để trống").max(200, "Slug quá dài (tối đa 200 ký tự)"),
+  sku: z.string().max(100, "SKU quá dài (tối đa 100 ký tự)").nullable().optional(),
+  name: z.string().min(1, "Tên sản phẩm không được để trống"),
   brand: z.string().nullable().optional(),
-  categoryId: z.string().min(1),
+  categoryId: z.string().min(1, "Vui lòng chọn danh mục"),
   description: z.string().nullable().optional(),
   highlights: z.array(z.string()).default([]),
   condition: z.string().nullable().optional(),
-  originalPrice: z.number().min(0),
-  salePrice: z.number().min(0).nullable().optional(),
+  originalPrice: z.number().min(0, "Giá gốc không hợp lệ"),
+  salePrice: z.number().min(0, "Giá bán không hợp lệ").nullable().optional(),
   status: z.string().default("DRAFT"),
   sortOrder: z.number().int().default(0),
+  showOnHome: z.boolean().optional(),
   translations: z
     .array(
       z.object({
@@ -121,22 +123,29 @@ export async function POST(request: NextRequest) {
 
   const { translations, media, specs, variants, ...data } = parsed.data;
 
-  const product = await prisma.product.create({
-    data: {
-      ...data,
-      translations: { create: translations },
-      media: { create: media },
-      specs: { create: specs },
-      variants: { create: variants },
-    },
-    include: {
-      category: true,
-      translations: true,
-      media: { orderBy: { sortOrder: "asc" } },
-      specs: { orderBy: { sortOrder: "asc" } },
-      variants: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+  try {
+    const product = await prisma.product.create({
+      data: {
+        ...data,
+        translations: { create: translations },
+        media: { create: media },
+        specs: { create: specs },
+        variants: { create: variants },
+      },
+      include: {
+        category: true,
+        translations: true,
+        media: { orderBy: { sortOrder: "asc" } },
+        specs: { orderBy: { sortOrder: "asc" } },
+        variants: { orderBy: { sortOrder: "asc" } },
+      },
+    });
 
-  return NextResponse.json(product, { status: 201 });
+    return NextResponse.json(product, { status: 201 });
+  } catch (e) {
+    const handled = prismaErrorToResponse(e);
+    if (handled) return handled;
+    console.error("Failed to create product:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
 }

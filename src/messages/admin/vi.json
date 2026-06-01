@@ -34,6 +34,8 @@
     "confirm": "Xác nhận",
     "yes": "Có",
     "no": "Không",
+    "on": "Bật",
+    "off": "Tắt",
     "backToList": "Quay lại danh sách",
     "uploadFailed": "Tải lên thất bại",
     "uploadedSuccessfully": "Tải lên thành công",
@@ -154,6 +156,7 @@
     "condition": "Tình trạng",
     "tablePrice": "Giá",
     "tableStatus": "Trạng thái",
+    "tableHome": "Trang chủ",
     "tableActions": "Hành động"
   },
   "productEdit": {
@@ -173,6 +176,7 @@
     "conditionDoiBaoHanh": "Đổi Bảo Hành",
     "statusLabel": "Trạng thái",
     "orderLabel": "Thứ tự",
+    "showOnHome": "Hiển thị ở trang chủ",
     "pricing": "Giá sản phẩm",
     "originalPrice": "Giá gốc (JPY)",
     "salePrice": "Giá bán (JPY)",
@@ -215,6 +219,7 @@
     "provider": "Nhà mạng",
     "price": "Giá",
     "status": "Trạng thái",
+    "homepage": "Trang chủ",
     "actions": "Hành động"
   },
   "simProductEdit": {
@@ -242,6 +247,7 @@
     "promoEnd": "Kết thúc KM",
     "leaveEmptyNoPromo": "Để trống nếu không khuyến mãi",
     "promoActive": "Khuyến mãi đang hoạt động",
+    "showOnHome": "Hiển thị ở trang chủ",
     "saveProduct": "Lưu sản phẩm",
     "outrightSkus": "Gói bán đứt",
     "outrightSkusHint": "Thêm các mã SKU bán đứt. Mỗi gói có thời gian riêng và lấy giá từ SKU đó.",

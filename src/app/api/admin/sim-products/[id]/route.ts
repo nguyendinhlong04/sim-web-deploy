@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { prismaErrorToResponse } from "@/lib/prisma-errors";
 
 async function isAdmin(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -9,18 +10,19 @@ async function isAdmin(req: NextRequest) {
 }
 
 const updateSchema = z.object({
-  slug: z.string().min(1).max(200).optional(),
-  sku: z.string().max(100).optional(),
-  group: z.string().min(1).optional(),
-  provider: z.string().min(1).optional(),
-  price: z.number().min(0).optional(),
-  promoPrice: z.number().min(0).nullable().optional(),
+  slug: z.string().min(1, "Slug không được để trống").max(200, "Slug quá dài (tối đa 200 ký tự)").optional(),
+  sku: z.string().max(100, "SKU quá dài (tối đa 100 ký tự)").optional(),
+  group: z.string().min(1, "Vui lòng chọn nhóm").optional(),
+  provider: z.string().min(1, "Vui lòng chọn nhà mạng").optional(),
+  price: z.number().min(0, "Giá không hợp lệ").optional(),
+  promoPrice: z.number().min(0, "Giá khuyến mãi không hợp lệ").nullable().optional(),
   promoStart: z.string().nullable().optional(),
   promoEnd: z.string().nullable().optional(),
   dataCapacity: z.string().max(100).optional(),
-  validityDays: z.number().int().min(1).optional(),
+  validityDays: z.number().int().min(1, "Thời hạn phải lớn hơn 0").optional(),
   status: z.string().optional(),
   sortOrder: z.number().int().optional(),
+  showOnHome: z.boolean().optional(),
   translations: z.array(
     z.object({
       locale: z.string().min(1),
@@ -112,6 +114,7 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
   if (promoStart !== undefined) updateData.promoStart = promoStart ? new Date(promoStart) : null;
   if (promoEnd !== undefined) updateData.promoEnd = promoEnd ? new Date(promoEnd) : null;
 
+  try {
   // Update product base fields
   await prisma.simProduct.update({
     where: { id: params.id },
@@ -182,6 +185,12 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
   });
 
   return NextResponse.json(product);
+  } catch (e) {
+    const handled = prismaErrorToResponse(e);
+    if (handled) return handled;
+    console.error("Failed to update SIM product:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteCtx) {

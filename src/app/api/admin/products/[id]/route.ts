@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { prismaErrorToResponse } from "@/lib/prisma-errors";
 
 async function isAdmin(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -9,18 +10,19 @@ async function isAdmin(req: NextRequest) {
 }
 
 const updateSchema = z.object({
-  slug: z.string().min(1).max(200).optional(),
-  sku: z.string().max(100).nullable().optional(),
-  name: z.string().min(1).optional(),
+  slug: z.string().min(1, "Slug không được để trống").max(200, "Slug quá dài (tối đa 200 ký tự)").optional(),
+  sku: z.string().max(100, "SKU quá dài (tối đa 100 ký tự)").nullable().optional(),
+  name: z.string().min(1, "Tên sản phẩm không được để trống").optional(),
   brand: z.string().nullable().optional(),
-  categoryId: z.string().min(1).optional(),
+  categoryId: z.string().min(1, "Vui lòng chọn danh mục").optional(),
   description: z.string().nullable().optional(),
   highlights: z.array(z.string()).optional(),
   condition: z.string().nullable().optional(),
-  originalPrice: z.number().min(0).optional(),
-  salePrice: z.number().min(0).nullable().optional(),
+  originalPrice: z.number().min(0, "Giá gốc không hợp lệ").optional(),
+  salePrice: z.number().min(0, "Giá bán không hợp lệ").nullable().optional(),
   status: z.string().optional(),
   sortOrder: z.number().int().optional(),
+  showOnHome: z.boolean().optional(),
   translations: z
     .array(
       z.object({
@@ -113,6 +115,7 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
 
   const { translations, media, specs, variants, ...data } = parsed.data;
 
+  try {
   await prisma.product.update({
     where: { id: params.id },
     data,
@@ -156,6 +159,12 @@ export async function PUT(request: NextRequest, { params }: RouteCtx) {
   });
 
   return NextResponse.json(product);
+  } catch (e) {
+    const handled = prismaErrorToResponse(e);
+    if (handled) return handled;
+    console.error("Failed to update product:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteCtx) {
