@@ -17,6 +17,9 @@ model User {
   posts             Post[]
   chatConversations ChatConversation[]
   createdAt         DateTime           @default(now())
+  // Updated by the admin chat page heartbeat; used for agent online presence
+  // without a persistent socket connection (works on serverless).
+  lastSeenAt        DateTime?
 }
 
 model Post {

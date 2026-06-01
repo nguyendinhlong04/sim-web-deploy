@@ -23,7 +23,7 @@ interface Message {
 }
 
 interface ChatWindowProps {
-  socket: Socket;
+  socket: Socket | null;
   visitorId: string;
   locale: string;
   onClose: () => void;
@@ -66,12 +66,23 @@ export default function ChatWindow({
   const [agentsOnline, setAgentsOnline] = useState(false);
   const [showPreChat, setShowPreChat] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
-  const [connected, setConnected] = useState(socket.connected);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasInitRef = useRef(false);
+  const startingRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  // Merge incoming messages into state, de-duplicated by id and kept in order.
+  const mergeMessages = useCallback((incoming: Message[]) => {
+    setMessages((prev) => {
+      const byId = new Map(prev.map((m) => [m.id, m]));
+      for (const m of incoming) byId.set(m.id, m);
+      return Array.from(byId.values()).sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    });
   }, []);
 
   // Initialize and load existing conversation
@@ -97,7 +108,7 @@ export default function ChatWindow({
             setMessages(conv.messages ?? []);
             setConversationStatus(conv.status);
             setShowPreChat(false);
-            socket.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
+            socket?.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
           }
         }
       } catch {
@@ -108,34 +119,21 @@ export default function ChatWindow({
     loadExisting();
   }, [visitorId, locale, socket]);
 
-  // Socket event listeners
+  // Optional socket listeners — instant delivery when a socket server is
+  // reachable (custom server.ts). Chat still works fully without it via polling.
   useEffect(() => {
+    if (!socket) return;
     const onConnect = () => {
-      setConnected(true);
-      // Re-join the conversation room after a (re)connect. Socket.io drops
-      // server-side room membership on disconnect, so without this the visitor
-      // silently stops receiving messages after any network blip.
       if (conversationIdRef.current) {
         socket.emit(CHAT_EVENTS.JOIN_ROOM, {
           conversationId: conversationIdRef.current,
         });
       }
     };
-    const onDisconnect = () => setConnected(false);
 
     const onNewMessage = (msg: Message) => {
       if (msg.conversationId === conversationIdRef.current) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, msg];
-        });
-        // Mark as read if from agent
-        if (msg.senderType === "AGENT" || msg.senderType === "SYSTEM") {
-          socket.emit(CHAT_EVENTS.MESSAGES_READ, {
-            conversationId: msg.conversationId,
-            readerType: "VISITOR",
-          });
-        }
+        mergeMessages([msg]);
       }
     };
 
@@ -149,29 +147,65 @@ export default function ChatWindow({
     };
 
     socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
     socket.on(CHAT_EVENTS.NEW_MESSAGE, onNewMessage);
     socket.on(CHAT_EVENTS.TYPING_START, onTypingStart);
     socket.on(CHAT_EVENTS.TYPING_STOP, onTypingStop);
     socket.on(CHAT_EVENTS.AGENTS_STATUS, onAgentsStatus);
     socket.on(CHAT_EVENTS.CLOSE_CONVERSATION, onConvClosed);
 
-    // Check initial agents status
-    fetch("/api/chat/online-status")
-      .then((r) => r.json())
-      .then((d) => setAgentsOnline(d.online))
-      .catch(() => {});
-
     return () => {
       socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
       socket.off(CHAT_EVENTS.NEW_MESSAGE, onNewMessage);
       socket.off(CHAT_EVENTS.TYPING_START, onTypingStart);
       socket.off(CHAT_EVENTS.TYPING_STOP, onTypingStop);
       socket.off(CHAT_EVENTS.AGENTS_STATUS, onAgentsStatus);
       socket.off(CHAT_EVENTS.CLOSE_CONVERSATION, onConvClosed);
     };
-  }, [socket]);
+  }, [socket, mergeMessages]);
+
+  // HTTP polling — the reliable transport. Fetches the conversation (messages +
+  // status) every few seconds so chat works even with no socket server (Vercel).
+  useEffect(() => {
+    if (!conversationId) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/chat/conversations/${conversationId}`);
+        if (!res.ok || cancelled) return;
+        const conv = await res.json();
+        if (cancelled) return;
+        if (Array.isArray(conv.messages)) mergeMessages(conv.messages);
+        if (conv.status) setConversationStatus(conv.status);
+      } catch {
+        /* ignore */
+      }
+    };
+    poll();
+    const interval = setInterval(poll, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [conversationId, mergeMessages]);
+
+  // Agent online status (polled; socket updates it too when connected).
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      fetch("/api/chat/online-status")
+        .then((r) => r.json())
+        .then((d) => {
+          if (!cancelled) setAgentsOnline(!!d.online);
+        })
+        .catch(() => {});
+    };
+    check();
+    const interval = setInterval(check, 20000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
 
   // Scroll on new messages
   useEffect(() => {
@@ -180,84 +214,105 @@ export default function ChatWindow({
 
   const startConversation = async (preChatData: { name?: string; email?: string }) => {
     setShowPreChat(false);
+    if (conversationId || startingRef.current) return; // Already started
+    startingRef.current = true;
 
-    if (conversationId) return; // Already started
-
-    // Get visitor info from navigator
     const ua = navigator.userAgent;
     const isMobile = /Mobile|Android|iPhone/i.test(ua);
 
-    socket.emit(
-      CHAT_EVENTS.NEW_CONVERSATION,
-      {
-        visitorId,
-        visitorName: preChatData.name,
-        visitorEmail: preChatData.email,
-        visitorLocale: locale,
-        visitorDevice: isMobile ? "mobile" : "desktop",
-        visitorBrowser: getBrowserName(ua),
-        visitorOs: getOSName(ua),
-        pageUrl: window.location.href,
-      },
-      (res: { id: string }) => {
-        setConversationId(res.id);
-        setConversationStatus("WAITING");
-
-        // Load messages
-        fetch(`/api/chat/conversations/${res.id}/messages`)
-          .then((r) => r.json())
-          .then((msgs) => setMessages(msgs))
-          .catch(() => {});
+    try {
+      // Create/resume over HTTP (works without a socket server). The server
+      // resumes by email when provided and returns the conversation + history.
+      const res = await fetch("/api/chat/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitorId,
+          visitorName: preChatData.name,
+          visitorEmail: preChatData.email,
+          visitorLocale: locale,
+          visitorDevice: isMobile ? "mobile" : "desktop",
+          visitorBrowser: getBrowserName(ua),
+          visitorOs: getOSName(ua),
+          pageUrl: window.location.href,
+        }),
+      });
+      if (res.ok) {
+        const conv = await res.json();
+        if (conv?.id) {
+          setConversationId(conv.id);
+          setConversationStatus(conv.status ?? "WAITING");
+          setMessages(conv.messages ?? []);
+          socket?.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
+        }
       }
-    );
+    } catch {
+      /* ignore */
+    } finally {
+      startingRef.current = false;
+    }
   };
 
-  const sendMessage = (content: string) => {
-    if (!conversationId) return;
-
-    socket.emit(CHAT_EVENTS.SEND_MESSAGE, {
-      conversationId,
-      senderType: "VISITOR",
-      senderId: visitorId,
-      messageType: "TEXT",
-      content,
-    });
+  const sendMessage = async (content: string) => {
+    const id = conversationId;
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/chat/conversations/${id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderType: "VISITOR",
+          senderId: visitorId,
+          messageType: "TEXT",
+          content,
+        }),
+      });
+      if (res.ok) mergeMessages([await res.json()]);
+    } catch {
+      /* ignore */
+    }
   };
 
   const sendFile = async (file: File) => {
-    if (!conversationId) return;
+    const id = conversationId;
+    if (!id) return;
 
     const formData = new FormData();
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      if (!res.ok) throw new Error("Upload failed");
-      const { url } = await res.json();
+      const upRes = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!upRes.ok) throw new Error("Upload failed");
+      const { url } = await upRes.json();
 
       const isImage = file.type.startsWith("image/");
-      socket.emit(CHAT_EVENTS.SEND_MESSAGE, {
-        conversationId,
-        senderType: "VISITOR",
-        senderId: visitorId,
-        messageType: isImage ? "IMAGE" : "FILE",
-        content: file.name,
-        metadata: JSON.stringify({
-          url,
-          fileName: file.name,
-          fileSize: file.size,
-          fileType: file.type,
+      const res = await fetch(`/api/chat/conversations/${id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderType: "VISITOR",
+          senderId: visitorId,
+          messageType: isImage ? "IMAGE" : "FILE",
+          content: file.name,
+          metadata: JSON.stringify({
+            url,
+            fileName: file.name,
+            fileSize: file.size,
+            fileType: file.type,
+          }),
         }),
       });
+      if (res.ok) mergeMessages([await res.json()]);
     } catch {
       alert("Failed to upload file. Please try again.");
     }
   };
 
-  const handleTyping = (isTyping: boolean) => {
-    if (!conversationId) return;
+  const handleTyping = (typing: boolean) => {
+    // Typing indicators are best-effort over socket only (cosmetic).
+    if (!conversationId || !socket) return;
     socket.emit(
-      isTyping ? CHAT_EVENTS.TYPING_START : CHAT_EVENTS.TYPING_STOP,
+      typing ? CHAT_EVENTS.TYPING_START : CHAT_EVENTS.TYPING_STOP,
       { conversationId, senderType: "VISITOR" }
     );
   };
@@ -290,13 +345,13 @@ export default function ChatWindow({
           <div>
             <p className="text-sm font-semibold text-white">{t.title}</p>
             <div className="flex items-center gap-1">
-              {connected ? (
+              {agentsOnline ? (
                 <Wifi size={10} className="text-green-300" />
               ) : (
-                <WifiOff size={10} className="text-red-300" />
+                <WifiOff size={10} className="text-blue-200" />
               )}
               <span className="text-[10px] text-blue-200">
-                {!connected ? t.connecting : agentsOnline ? "Online" : t.offline}
+                {agentsOnline ? "Online" : t.offline}
               </span>
             </div>
           </div>
@@ -375,7 +430,7 @@ export default function ChatWindow({
           onSendFile={sendFile}
           onTyping={handleTyping}
           placeholder={t.placeholder}
-          disabled={!connected}
+          disabled={false}
         />
       )}
     </div>

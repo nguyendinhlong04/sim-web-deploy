@@ -34,6 +34,11 @@ function getVisitorId(): string {
   return id;
 }
 
+// Only attempt a socket connection when a socket server URL is configured.
+// Without it (e.g. on Vercel) the chat runs entirely over HTTP polling, so we
+// avoid opening a doomed connection that would just retry forever.
+const SOCKET_ENABLED = !!process.env.NEXT_PUBLIC_SOCKET_URL;
+
 export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -50,9 +55,9 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Connect socket when widget opens
+  // Connect socket when widget opens — only if a socket server is configured.
   useEffect(() => {
-    if (isOpen && !socket) {
+    if (isOpen && SOCKET_ENABLED && !socket) {
       const s = getSocket();
       setSocket(s);
     }
@@ -77,11 +82,11 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
   // Clean up socket on unmount
   useEffect(() => {
     return () => {
-      disconnectSocket();
+      if (SOCKET_ENABLED) disconnectSocket();
     };
   }, []);
 
-  // Listen for new messages when widget is closed to increment unread
+  // Listen for new messages when widget is closed to increment unread (socket only)
   useEffect(() => {
     if (!socket) return;
     const handler = () => {
@@ -113,8 +118,8 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
 
   return (
     <>
-      {/* Chat Window */}
-      {isOpen && socket && (
+      {/* Chat Window — renders with or without a socket (HTTP polling fallback) */}
+      {isOpen && (
         <div
           className={
             isMobile

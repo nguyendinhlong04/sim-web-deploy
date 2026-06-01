@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { prisma } from "@/lib/prisma";
+import { emitNewMessage, emitConversationUpdated } from "@/lib/chat-emit";
 
 // GET /api/chat/conversations/[id]
 export async function GET(
@@ -34,13 +35,25 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  if (!token) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const body = await req.json();
-  const { status, assignedTo, tags, notes, rating } = body;
+  const { status, assignedTo, tags, notes, rating, systemMessage } = body;
+
+  // The post-chat rating is submitted by the (unauthenticated) visitor, so a
+  // rating-only update is allowed. Any other change requires an admin token.
+  const ratingOnly =
+    rating !== undefined &&
+    status === undefined &&
+    assignedTo === undefined &&
+    tags === undefined &&
+    notes === undefined &&
+    systemMessage === undefined;
+
+  if (!ratingOnly) {
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+  }
 
   const data: Record<string, unknown> = {};
   if (status !== undefined) data.status = status;
@@ -57,6 +70,22 @@ export async function PUT(
       agent: { select: { id: true, name: true } },
     },
   });
+
+  // Optional system message (e.g. "Agent joined" / "Conversation closed"),
+  // localized by the caller. Persisted so pollers and history pick it up.
+  if (typeof systemMessage === "string" && systemMessage.trim()) {
+    const sysMsg = await prisma.chatMessage.create({
+      data: {
+        conversationId: params.id,
+        senderType: "SYSTEM",
+        messageType: "SYSTEM",
+        content: systemMessage.trim(),
+      },
+    });
+    emitNewMessage(sysMsg);
+  }
+
+  emitConversationUpdated({ id: conversation.id, status: conversation.status });
 
   return NextResponse.json(conversation);
 }

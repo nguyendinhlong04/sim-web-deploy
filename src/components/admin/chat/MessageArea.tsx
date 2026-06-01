@@ -7,7 +7,6 @@ import ChatBubble from "@/components/chat/ChatBubble";
 import ChatInput from "@/components/chat/ChatInput";
 import ProductPicker from "./ProductPicker";
 import CannedResponsePicker from "./CannedResponsePicker";
-import { CHAT_EVENTS } from "@/lib/chat-events";
 import { Socket } from "socket.io-client";
 import type { Session } from "next-auth";
 
@@ -43,6 +42,8 @@ interface Props {
   onAssign: () => void;
   onClose: () => void;
   onReopen: () => void;
+  /** Append a message the agent just sent (product/file) for instant feedback. */
+  onMessageSent?: (msg: Message) => void;
   socket: Socket | null;
   session: Session | null;
 }
@@ -62,10 +63,38 @@ export default function MessageArea({
   onAssign,
   onClose,
   onReopen,
-  socket,
+  onMessageSent,
   session,
 }: Props) {
   const { t } = useAdminLocale();
+
+  // Persist an agent message over HTTP (works without a socket server). The
+  // reply reaches the visitor via their polling; we echo it locally too.
+  const postAgentMessage = async (payload: {
+    messageType: string;
+    content: string;
+    metadata?: string;
+  }) => {
+    if (!session?.user) return;
+    try {
+      const res = await fetch(
+        `/api/chat/conversations/${conversation.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            senderType: "AGENT",
+            senderId: session.user.id,
+            senderName: session.user.name || "Agent",
+            ...payload,
+          }),
+        }
+      );
+      if (res.ok) onMessageSent?.(await res.json());
+    } catch {
+      /* ignore */
+    }
+  };
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -85,27 +114,28 @@ export default function MessageArea({
     translations: { locale: string; name: string }[];
     media: { url: string; type: string }[];
   }) => {
-    if (!socket) return;
-
     const translation = product.translations.find(
       (t) => t.locale === conversation.visitorLocale
     ) || product.translations[0];
 
     const image = product.media.find((m) => m.type === "IMAGE");
 
-    socket.emit(CHAT_EVENTS.SHARE_PRODUCT, {
-      conversationId: conversation.id,
-      productId: product.id,
-      productName: translation?.name || "Product",
-      // Share the SKU-derived monthly rate so the customer sees the same price
-      // as the public catalog (not a manually-entered field).
-      productPrice: product.billingRate ?? 0,
-      productPromoPrice: product.promoBillingRate ?? undefined,
-      monthly: true,
-      productImage: image?.url,
-      productSlug: product.slug,
-      productGroup: product.group,
-      locale: conversation.visitorLocale,
+    void postAgentMessage({
+      messageType: "PRODUCT",
+      content: translation?.name || "Product",
+      metadata: JSON.stringify({
+        productId: product.id,
+        productName: translation?.name || "Product",
+        // Share the SKU-derived monthly rate so the customer sees the same price
+        // as the public catalog (not a manually-entered field).
+        productPrice: product.billingRate ?? 0,
+        productPromoPrice: product.promoBillingRate ?? undefined,
+        monthly: true,
+        productImage: image?.url,
+        productSlug: product.slug,
+        productGroup: product.group,
+        locale: conversation.visitorLocale,
+      }),
     });
 
     setShowProductPicker(false);
@@ -118,7 +148,7 @@ export default function MessageArea({
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !socket || !session?.user) return;
+    if (!file || !session?.user) return;
 
     const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
     if (!allowed.includes(file.type)) {
@@ -139,11 +169,7 @@ export default function MessageArea({
       const { url } = await res.json();
 
       const isImage = file.type.startsWith("image/");
-      socket.emit(CHAT_EVENTS.SEND_MESSAGE, {
-        conversationId: conversation.id,
-        senderType: "AGENT",
-        senderId: session.user.id,
-        senderName: session.user.name || "Agent",
+      await postAgentMessage({
         messageType: isImage ? "IMAGE" : "FILE",
         content: file.name,
         metadata: JSON.stringify({

@@ -1,16 +1,33 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 // GET /api/chat/online-status
-// Check if any agents are online via the Socket.io server
-export async function GET() {
-  const io = (global as any).__socketio;
+// An agent is "online" if they sent a heartbeat recently (DB-based, works on
+// serverless). Falls back to the in-process socket room when co-located.
+const ONLINE_WINDOW_MS = 60_000;
 
-  if (!io) {
-    return NextResponse.json({ online: false });
+type SocketRooms = {
+  sockets: { adapter: { rooms: Map<string, Set<string>> } };
+};
+
+export async function GET() {
+  // Prefer the live socket room when the socket server runs in this process.
+  const io = (globalThis as { __socketio?: SocketRooms }).__socketio;
+  if (io) {
+    const agentRoom = io.sockets.adapter.rooms.get("agents");
+    if (agentRoom && agentRoom.size > 0) {
+      return NextResponse.json({ online: true });
+    }
   }
 
-  const agentRoom = io.sockets.adapter.rooms.get("agents");
-  const online = agentRoom ? agentRoom.size > 0 : false;
-
-  return NextResponse.json({ online });
+  // DB heartbeat fallback (Vercel / no socket server).
+  try {
+    const since = new Date(Date.now() - ONLINE_WINDOW_MS);
+    const recent = await prisma.user.count({
+      where: { lastSeenAt: { gte: since } },
+    });
+    return NextResponse.json({ online: recent > 0 });
+  } catch {
+    return NextResponse.json({ online: false });
+  }
 }

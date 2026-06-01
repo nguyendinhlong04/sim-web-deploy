@@ -11,6 +11,10 @@ import { playNotificationSound, startTitleFlash, stopTitleFlash } from "@/lib/no
 import { Socket } from "socket.io-client";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
+// Socket is an optional accelerator; the dashboard works over HTTP polling when
+// no socket server URL is configured (e.g. on Vercel serverless).
+const SOCKET_ENABLED = !!process.env.NEXT_PUBLIC_SOCKET_URL;
+
 interface Conversation {
   id: string;
   visitorId: string;
@@ -71,7 +75,10 @@ export default function AdminChatPage() {
   const selectedConversation = conversations.find((c) => c.id === selectedId);
 
   // ── Socket initialization (mount-only) ──────────────────
+  // Only when a socket server is configured; otherwise the dashboard runs on
+  // HTTP polling (see the polling effects below) and works on serverless.
   useEffect(() => {
+    if (!SOCKET_ENABLED) return;
     const s = getSocket();
     setSocket(s);
 
@@ -278,6 +285,54 @@ export default function AdminChatPage() {
     loadConversations();
   }, [loadConversations]);
 
+  // ── HTTP polling (reliable transport; works without a socket server) ──
+  // Refresh the conversation list every few seconds.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadConversations();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [loadConversations]);
+
+  // Poll messages for the open conversation and merge new ones (dedup by id).
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/chat/conversations/${selectedId}/messages`);
+        if (!res.ok || cancelled) return;
+        const msgs: Message[] = await res.json();
+        if (cancelled) return;
+        setMessages((prev) => {
+          const byId = new Map(prev.map((m) => [m.id, m]));
+          for (const m of msgs) byId.set(m.id, m);
+          return Array.from(byId.values()).sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+        });
+      } catch {
+        /* ignore */
+      }
+    };
+    const interval = setInterval(poll, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [selectedId]);
+
+  // Presence heartbeat so visitors see "agent online" without a socket server.
+  useEffect(() => {
+    if (!session?.user) return;
+    const beat = () => {
+      fetch("/api/chat/agent-heartbeat", { method: "POST" }).catch(() => {});
+    };
+    beat();
+    const interval = setInterval(beat, 30000);
+    return () => clearInterval(interval);
+  }, [session]);
+
   // Select conversation
   const selectConversation = useCallback(
     async (id: string) => {
@@ -300,7 +355,12 @@ export default function AdminChatPage() {
         setMessages(msgs);
       }
 
-      // Mark as read
+      // Mark visitor messages as read (HTTP; works without a socket server)
+      fetch(`/api/chat/conversations/${id}/messages`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ readerType: "AGENT" }),
+      }).catch(() => {});
       if (socket) {
         socket.emit(CHAT_EVENTS.MESSAGES_READ, {
           conversationId: id,
@@ -329,43 +389,65 @@ export default function AdminChatPage() {
     [socket, conversations]
   );
 
-  // Send message
-  const sendMessage = useCallback(
-    (content: string) => {
-      if (!socket || !selectedIdRef.current || !sessionRef.current?.user) return;
-
-      socket.emit(CHAT_EVENTS.SEND_MESSAGE, {
-        conversationId: selectedIdRef.current,
-        senderType: "AGENT",
-        senderId: sessionRef.current.user.id,
-        senderName: sessionRef.current.user.name || "Agent",
-        messageType: "TEXT",
-        content,
+  // Send message (HTTP POST — persists and reaches the visitor via polling)
+  const sendMessage = useCallback(async (content: string) => {
+    const id = selectedIdRef.current;
+    const user = sessionRef.current?.user;
+    if (!id || !user) return;
+    try {
+      const res = await fetch(`/api/chat/conversations/${id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderType: "AGENT",
+          senderId: user.id,
+          senderName: user.name || "Agent",
+          messageType: "TEXT",
+          content,
+        }),
       });
-    },
-    [socket]
-  );
+      if (res.ok) {
+        const msg = await res.json();
+        setMessages((prev) =>
+          prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
-  // Assign self
+  // Assign self (HTTP PUT + system message)
   const assignSelf = useCallback(async () => {
-    if (!socket || !selectedIdRef.current || !sessionRef.current?.user) return;
-    socket.emit(CHAT_EVENTS.ASSIGN_AGENT, {
-      conversationId: selectedIdRef.current,
-      agentId: sessionRef.current.user.id,
-      agentName: sessionRef.current.user.name || "Agent",
-    });
+    const id = selectedIdRef.current;
+    const user = sessionRef.current?.user;
+    if (!id || !user) return;
+    await fetch(`/api/chat/conversations/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "ACTIVE",
+        assignedTo: user.id,
+        systemMessage: `${user.name || "Agent"} joined the conversation`,
+      }),
+    }).catch(() => {});
     loadConversations();
-  }, [socket, loadConversations]);
+  }, [loadConversations]);
 
-  // Close conversation
+  // Close conversation (HTTP PUT + system message)
   const closeConversation = useCallback(async () => {
-    if (!socket || !selectedIdRef.current) return;
-    socket.emit(CHAT_EVENTS.CLOSE_CONVERSATION, {
-      conversationId: selectedIdRef.current,
-      agentName: sessionRef.current?.user?.name || "Agent",
-    });
+    const id = selectedIdRef.current;
+    if (!id) return;
+    await fetch(`/api/chat/conversations/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "CLOSED",
+        systemMessage: `${sessionRef.current?.user?.name || "Agent"} closed the conversation`,
+      }),
+    }).catch(() => {});
     loadConversations();
-  }, [socket, loadConversations]);
+  }, [loadConversations]);
 
   // Reopen conversation
   const reopenConversation = useCallback(async () => {
@@ -465,6 +547,11 @@ export default function AdminChatPage() {
             onAssign={assignSelf}
             onClose={closeConversation}
             onReopen={reopenConversation}
+            onMessageSent={(msg) =>
+              setMessages((prev) =>
+                prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+              )
+            }
             socket={socket}
             session={session}
           />
