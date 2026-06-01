@@ -96,6 +96,7 @@ const EXPAND_LABELS: Record<string, { more: string; less: string }> = {
   hi: { more: "और देखें", less: "कम देखें" },
   my: { more: "ပိုမိုကြည့်ရန်", less: "ချုံ့ရန်" },
   id: { more: "Lihat lainnya", less: "Sembunyikan" },
+  pt: { more: "Ver mais", less: "Ver menos" },
 };
 
 const DURATION_LABELS: Record<
@@ -199,6 +200,17 @@ const DURATION_LABELS: Record<
     extra: "Lebih",
     vsMonthly: "vs bulanan",
     monthlyFeeStartFrom: "Biaya bulanan dimulai {date}",
+  },
+  pt: {
+    DAY: "dias",
+    MONTH: "meses",
+    YEAR: "anos",
+    title: "Escolha o plano",
+    monthly: "Plano mensal",
+    save: "Economize",
+    extra: "A mais",
+    vsMonthly: "vs plano mensal",
+    monthlyFeeStartFrom: "A taxa mensal começa em {date}",
   },
 };
 

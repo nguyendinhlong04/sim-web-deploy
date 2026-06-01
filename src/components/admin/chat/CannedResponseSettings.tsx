@@ -13,6 +13,7 @@ const LOCALES = [
   { code: "hi", name: "हिन्दी", flag: "🇮🇳" },
   { code: "my", name: "မြန်မာ", flag: "🇲🇲" },
   { code: "id", name: "Bahasa Indonesia", flag: "🇮🇩" },
+  { code: "pt", name: "Português", flag: "🇧🇷" },
 ];
 
 interface CannedResponse {

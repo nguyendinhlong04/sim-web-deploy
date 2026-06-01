@@ -149,6 +149,18 @@ const PRICING_LABELS: Record<string, PricingLabels> = {
     freeShippingPerk: "Gratis ongkir dan biaya aktivasi untuk paket 6 bulan atau 1 tahun",
     buybackPerk: "Dukungan buyback: Dapatkan pengembalian dana hingga {amount}/produk saat Anda berhenti menggunakan dan mengembalikan produk",
   },
+  pt: {
+    monthlyFee: "Taxa mensal",
+    firstMonthFee: "Taxa do primeiro mês",
+    nextBillingDate: "Próxima data de cobrança",
+    promoUntil: "Promoção até",
+    monthlyShort: "Mensal:",
+    nextBillShort: "Próx. cobrança:",
+    lifetimePromo: "Tenha uma tarifa com desconto vitalício, válida até {date}",
+    billingForMonth: "Cobrança referente ao mês {month} de uso",
+    freeShippingPerk: "Frete e taxa de ativação grátis ao contratar um plano de 6 meses ou 1 ano",
+    buybackPerk: "Suporte de recompra: receba o reembolso de até {amount}/produto ao parar de usar e devolver o produto",
+  },
 };
 
 export function getPricingLabels(locale: string): PricingLabels {
@@ -476,6 +488,46 @@ const CART_LABELS: Record<string, CartLabels> = {
     brandLabel: "Merek",
     buyNow: "BELI SEKARANG",
   },
+  pt: {
+    addToCart: "Adicionar ao carrinho",
+    viewCart: "Ver carrinho",
+    checkout: "Finalizar compra",
+    emptyCart: "O carrinho está vazio",
+    emptyCartDesc: "Você ainda não tem produtos no carrinho",
+    continueShopping: "Continuar comprando",
+    quantity: "Quantidade",
+    total: "Total",
+    placeOrder: "Fazer pedido",
+    orderSuccess: "Pedido realizado com sucesso!",
+    orderSuccessDesc: "Seu pedido foi enviado. Entraremos em contato em breve para confirmar.",
+    orderNumber: "Número do pedido",
+    customerName: "Nome completo",
+    customerPhone: "Telefone",
+    customerEmail: "E-mail",
+    postalCode: "CEP",
+    address1: "Endereço",
+    address2: "Complemento (prédio, apartamento...)",
+    deliveryDate: "Data de entrega",
+    deliveryTime: "Horário de entrega",
+    notes: "Observações",
+    searchingAddress: "Buscando endereço...",
+    addressNotFound: "Endereço não encontrado, digite manualmente",
+    required: "Obrigatório",
+    shoppingCart: "Carrinho de compras",
+    orderSummary: "Resumo do pedido",
+    customerInfo: "Informações do cliente",
+    shippingInfo: "Informações de entrega",
+    addedToCart: "Adicionado ao carrinho",
+    monthlyRateLabel: "Tarifa mensal",
+    nextBillLabel: "Próxima cobrança",
+    remove: "Remover",
+    items: "itens",
+    conditionLabel: "Condição",
+    variantLabel: "Versão / Cor",
+    originalPriceLabel: "Preço original (JPY)",
+    brandLabel: "Marca",
+    buyNow: "COMPRAR AGORA",
+  },
 };
 
 export function getCartLabels(locale: string): CartLabels {
@@ -628,6 +680,22 @@ const ADDRESS_LOOKUP_LABELS: Record<string, AddressLookupLabels> = {
     errorResolve: "Gagal menyelesaikan alamat.",
     searchAddress: "Cari",
   },
+  pt: {
+    title: "Buscar endereço",
+    searching: "Buscando endereço...",
+    close: "Fechar",
+    cannotResolve: "Não foi possível determinar o endereço. Digite manualmente.",
+    selectNext: "Selecione a continuação do endereço",
+    goBack: "Voltar",
+    useThisAddress: "Usar este endereço",
+    filterPlaceholder: "Digite uma palavra-chave para filtrar...",
+    noMatch: "Nenhum resultado correspondente",
+    processing: "Processando...",
+    errorSession: "Falha ao criar a sessão.",
+    errorSearch: "Falha na busca de endereço.",
+    errorResolve: "Falha ao resolver o endereço.",
+    searchAddress: "Buscar",
+  },
 };
 
 export function getAddressLookupLabels(locale: string): AddressLookupLabels {
@@ -653,6 +721,7 @@ const DATE_LOCALE_MAP: Record<string, string> = {
   hi: "hi-IN",
   my: "my-MM",
   id: "id-ID",
+  pt: "pt-BR",
 };
 
 export function formatLocalDate(date: Date | string, locale: string): string {

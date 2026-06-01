@@ -50,7 +50,7 @@ interface Props {
 
 const LOCALE_FLAGS: Record<string, string> = {
   vi: "🇻🇳", en: "🇺🇸", ja: "🇯🇵", th: "🇹🇭",
-  fil: "🇵🇭", hi: "🇮🇳", my: "🇲🇲", id: "🇮🇩",
+  fil: "🇵🇭", hi: "🇮🇳", my: "🇲🇲", id: "🇮🇩", pt: "🇧🇷",
 };
 
 export default function MessageArea({

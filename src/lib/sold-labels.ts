@@ -13,6 +13,7 @@ export const SOLD_LABELS: Record<string, string> = {
   hi: "बिके",
   my: "ရောင်းပြီး",
   id: "Terjual",
+  pt: "Vendidos",
 };
 
 export const NUMBER_LOCALE_MAP: Record<string, string> = {
@@ -24,4 +25,5 @@ export const NUMBER_LOCALE_MAP: Record<string, string> = {
   hi: "hi-IN",
   my: "my-MM",
   id: "id-ID",
+  pt: "pt-BR",
 };

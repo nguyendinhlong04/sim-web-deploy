@@ -36,6 +36,7 @@ export default function ChatBubble({
     hi: "विवरण देखें",
     my: "အသេးစိတ်ကြည့်ရန်",
     id: "Lihat detail",
+    pt: "Ver detalhes",
   };
 
   const perMonthText: Record<string, string> = {
@@ -47,6 +48,7 @@ export default function ChatBubble({
     hi: "/माह",
     my: "/လ",
     id: "/bln",
+    pt: "/mês",
   };
 
   const time = useMemo(() => {

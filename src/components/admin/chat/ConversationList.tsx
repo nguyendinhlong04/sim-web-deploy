@@ -12,6 +12,7 @@ const LOCALE_FLAGS: Record<string, string> = {
   hi: "🇮🇳",
   my: "🇲🇲",
   id: "🇮🇩",
+  pt: "🇧🇷",
 };
 
 const LOCALE_NAMES: Record<string, string> = {
@@ -23,6 +24,7 @@ const LOCALE_NAMES: Record<string, string> = {
   hi: "हिन्दी",
   my: "မြန်မာ",
   id: "Bahasa",
+  pt: "Português",
 };
 
 const STATUS_COLORS: Record<string, string> = {

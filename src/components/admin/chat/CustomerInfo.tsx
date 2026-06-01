@@ -17,12 +17,12 @@ import {
 
 const LOCALE_FLAGS: Record<string, string> = {
   vi: "🇻🇳", en: "🇺🇸", ja: "🇯🇵", th: "🇹🇭",
-  fil: "🇵🇭", hi: "🇮🇳", my: "🇲🇲", id: "🇮🇩",
+  fil: "🇵🇭", hi: "🇮🇳", my: "🇲🇲", id: "🇮🇩", pt: "🇧🇷",
 };
 
 const LOCALE_NAMES: Record<string, string> = {
   vi: "Tiếng Việt", en: "English", ja: "日本語", th: "ไทย",
-  fil: "Filipino", hi: "हिन्दी", my: "မြန်မာ", id: "Bahasa Indonesia",
+  fil: "Filipino", hi: "हिन्दी", my: "မြန်မာ", id: "Bahasa Indonesia", pt: "Português",
 };
 
 interface Conversation {

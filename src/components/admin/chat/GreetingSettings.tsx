@@ -13,6 +13,7 @@ const LOCALES = [
   { code: "hi", name: "हिन्दी", flag: "🇮🇳", defaultGreeting: "नमस्ते! हम आपकी कैसे मदद कर सकते हैं?" },
   { code: "my", name: "မြန်မာ", flag: "🇲🇲", defaultGreeting: "မင်္ဂလာပါ! ဘာကူညီပေးရမလဲ?" },
   { code: "id", name: "Bahasa Indonesia", flag: "🇮🇩", defaultGreeting: "Halo! Ada yang bisa kami bantu?" },
+  { code: "pt", name: "Português", flag: "🇧🇷", defaultGreeting: "Olá! Como podemos ajudar você hoje?" },
 ];
 
 interface Greeting {
