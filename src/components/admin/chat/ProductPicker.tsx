@@ -8,8 +8,9 @@ interface SimProduct {
   slug: string;
   group: string;
   provider: string;
-  price: number;
-  promoPrice?: number | null;
+  // SKU-based pricing from Skymobile (enriched via /api/sim-products).
+  billingRate: number | null;
+  promoBillingRate: number | null;
   dataCapacity: string;
   validityDays: number;
   translations: { locale: string; name: string; subtitle: string }[];
@@ -118,19 +119,23 @@ export default function ProductPicker({ locale, onSelect, onClose }: Props) {
                   </div>
                 </div>
                 <div className="text-right">
-                  {product.promoPrice ? (
+                  {product.promoBillingRate != null && product.billingRate != null ? (
                     <>
                       <p className="text-xs font-bold text-red-600">
-                        ¥{product.promoPrice.toLocaleString()}
+                        ¥{product.promoBillingRate.toLocaleString()}
+                        <span className="font-normal text-gray-400">/th</span>
                       </p>
                       <p className="text-[10px] text-gray-400 line-through">
-                        ¥{product.price.toLocaleString()}
+                        ¥{product.billingRate.toLocaleString()}
                       </p>
                     </>
-                  ) : (
+                  ) : product.billingRate != null ? (
                     <p className="text-xs font-bold text-blue-600">
-                      ¥{product.price.toLocaleString()}
+                      ¥{product.billingRate.toLocaleString()}
+                      <span className="font-normal text-gray-400">/th</span>
                     </p>
+                  ) : (
+                    <p className="text-[10px] text-gray-400">—</p>
                   )}
                 </div>
               </button>

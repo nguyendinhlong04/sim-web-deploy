@@ -89,6 +89,18 @@ export async function DELETE(request: NextRequest, { params }: RouteCtx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Products require a category (FK is Restrict), so deleting a category that
+  // still has products throws. Guard it and return a clear error instead of 500.
+  const productCount = await prisma.product.count({
+    where: { categoryId: params.id },
+  });
+  if (productCount > 0) {
+    return NextResponse.json(
+      { error: "CATEGORY_HAS_PRODUCTS", productCount },
+      { status: 409 }
+    );
+  }
+
   await prisma.productCategory.delete({ where: { id: params.id } });
 
   return NextResponse.json({ status: "deleted" });

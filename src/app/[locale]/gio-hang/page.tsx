@@ -16,7 +16,7 @@ import {
   User,
   Truck,
 } from "lucide-react";
-import { useCartStore, getCartTotal, getCartItemCount } from "@/lib/cart-store";
+import { useCartStore, getCartTotal, getCartItemCount, getCartLineKey } from "@/lib/cart-store";
 import {
   getCartLabels,
   getPricingLabels,
@@ -218,7 +218,7 @@ export default function CartPage() {
         <div className="min-w-0 space-y-4 lg:col-span-3">
           {items.map((item) => (
             <div
-              key={item.productId}
+              key={getCartLineKey(item)}
               className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
             >
               <div className="flex gap-3 p-3 sm:gap-4 sm:p-4">
@@ -326,7 +326,7 @@ export default function CartPage() {
                     <div className="flex items-center rounded-lg border border-gray-200">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                        onClick={() => updateQuantity(getCartLineKey(item), item.quantity - 1)}
                         className="flex h-7 w-7 items-center justify-center text-gray-500 transition hover:bg-gray-50 sm:h-8 sm:w-8"
                       >
                         <Minus className="h-3.5 w-3.5" />
@@ -336,7 +336,7 @@ export default function CartPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                        onClick={() => updateQuantity(getCartLineKey(item), item.quantity + 1)}
                         className="flex h-7 w-7 items-center justify-center text-gray-500 transition hover:bg-gray-50 sm:h-8 sm:w-8"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -349,7 +349,7 @@ export default function CartPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => removeItem(item.productId)}
+                        onClick={() => removeItem(getCartLineKey(item))}
                         className="rounded-md p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-500 sm:p-1.5"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -518,7 +518,7 @@ export default function CartPage() {
             </div>
             <div className="divide-y divide-gray-100 px-5">
               {items.map((item) => (
-                <div key={item.productId} className="flex items-center justify-between py-3">
+                <div key={getCartLineKey(item)} className="flex items-center justify-between py-3">
                   <div>
                     <p className="text-sm font-medium text-gray-900">{item.name}</p>
                     <p className="text-xs text-gray-500">

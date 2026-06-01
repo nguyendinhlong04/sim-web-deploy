@@ -345,6 +345,7 @@
     "editCategory": "Sửa danh mục",
     "noCategories": "Chưa có danh mục nào",
     "confirmDelete": "Xóa danh mục này?",
+    "cannotDeleteHasProducts": "Không thể xóa: danh mục vẫn còn sản phẩm. Hãy chuyển hoặc xóa sản phẩm trước.",
     "name": "Tên",
     "tableSlug": "Slug",
     "tableProducts": "Sản phẩm",

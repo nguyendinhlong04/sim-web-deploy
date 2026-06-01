@@ -345,6 +345,7 @@
     "editCategory": "Edit category",
     "noCategories": "No categories yet",
     "confirmDelete": "Delete this category?",
+    "cannotDeleteHasProducts": "Cannot delete: this category still has products. Move or delete the products first.",
     "name": "Name",
     "tableSlug": "Slug",
     "tableProducts": "Products",

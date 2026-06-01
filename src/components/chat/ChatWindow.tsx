@@ -55,6 +55,13 @@ export default function ChatWindow({
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  // Mirror of conversationId so socket listeners always read the latest value
+  // (the listener effect subscribes once and would otherwise close over a stale
+  // null during the create round-trip, dropping live messages).
+  const conversationIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
   const [conversationStatus, setConversationStatus] = useState<string>("WAITING");
   const [agentsOnline, setAgentsOnline] = useState(false);
   const [showPreChat, setShowPreChat] = useState(true);
@@ -74,21 +81,20 @@ export default function ChatWindow({
 
     const loadExisting = async () => {
       try {
-        const res = await fetch(
-          `/api/chat/conversations?visitorId=${visitorId}`,
-          { method: "GET" }
-        );
-        // This is admin-only endpoint; for visitor, try POST to check existing
+        // Read-only existence probe: restores an in-progress chat without
+        // creating one. A brand-new visitor gets `null` here and stays on the
+        // pre-chat form (the conversation is created via socket once they
+        // submit/skip it).
         const checkRes = await fetch("/api/chat/conversations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visitorId, visitorLocale: locale }),
+          body: JSON.stringify({ visitorId, visitorLocale: locale, checkOnly: true }),
         });
         if (checkRes.ok) {
           const conv = await checkRes.json();
-          if (conv.id && conv.messages?.length > 0) {
+          if (conv?.id) {
             setConversationId(conv.id);
-            setMessages(conv.messages);
+            setMessages(conv.messages ?? []);
             setConversationStatus(conv.status);
             setShowPreChat(false);
             socket.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
@@ -104,11 +110,21 @@ export default function ChatWindow({
 
   // Socket event listeners
   useEffect(() => {
-    const onConnect = () => setConnected(true);
+    const onConnect = () => {
+      setConnected(true);
+      // Re-join the conversation room after a (re)connect. Socket.io drops
+      // server-side room membership on disconnect, so without this the visitor
+      // silently stops receiving messages after any network blip.
+      if (conversationIdRef.current) {
+        socket.emit(CHAT_EVENTS.JOIN_ROOM, {
+          conversationId: conversationIdRef.current,
+        });
+      }
+    };
     const onDisconnect = () => setConnected(false);
 
     const onNewMessage = (msg: Message) => {
-      if (msg.conversationId === conversationId) {
+      if (msg.conversationId === conversationIdRef.current) {
         setMessages((prev) => {
           if (prev.some((m) => m.id === msg.id)) return prev;
           return [...prev, msg];
@@ -116,7 +132,7 @@ export default function ChatWindow({
         // Mark as read if from agent
         if (msg.senderType === "AGENT" || msg.senderType === "SYSTEM") {
           socket.emit(CHAT_EVENTS.MESSAGES_READ, {
-            conversationId,
+            conversationId: msg.conversationId,
             readerType: "VISITOR",
           });
         }
@@ -127,7 +143,7 @@ export default function ChatWindow({
     const onTypingStop = () => setIsTyping(false);
     const onAgentsStatus = (data: { online: boolean }) => setAgentsOnline(data.online);
     const onConvClosed = (data: { conversationId: string }) => {
-      if (data.conversationId === conversationId) {
+      if (data.conversationId === conversationIdRef.current) {
         setConversationStatus("CLOSED");
       }
     };
@@ -155,7 +171,7 @@ export default function ChatWindow({
       socket.off(CHAT_EVENTS.AGENTS_STATUS, onAgentsStatus);
       socket.off(CHAT_EVENTS.CLOSE_CONVERSATION, onConvClosed);
     };
-  }, [socket, conversationId]);
+  }, [socket]);
 
   // Scroll on new messages
   useEffect(() => {

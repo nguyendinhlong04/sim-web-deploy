@@ -600,6 +600,12 @@ export default function SimDetailContent({
               type: "sim",
               productId: product.id,
               slug: product.slug,
+              // Distinguish each outright plan as its own cart line so adding a
+              // different plan of the same SIM doesn't merge into the first one.
+              variantId: activeOutright?.id ?? undefined,
+              variantName: activeOutright
+                ? `${activeOutright.duration} ${durationLabel[activeOutright.durationUnit]}`
+                : undefined,
               name: activeOutright
                 ? `${t.name} - ${activeOutright.duration} ${durationLabel[activeOutright.durationUnit]}`
                 : t.name,

@@ -73,8 +73,11 @@ export interface ProductSharePayload {
   conversationId: string;
   productId: string;
   productName: string;
+  /** Price computed from the SKU (Skymobile pricing); monthly rate when `monthly` is true. */
   productPrice: number;
   productPromoPrice?: number;
+  /** True when productPrice is a monthly billing rate (show a "/month" label). */
+  monthly?: boolean;
   productImage?: string;
   productSlug: string;
   productGroup: string;

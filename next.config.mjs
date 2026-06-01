@@ -7,8 +7,12 @@ const nextConfig = {
   serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
   experimental: {
     serverComponentsExternalPackages: ["playwright-core", "@sparticuz/chromium"],
+    // Tree-shake large icon/UI libraries so only used exports ship to the client.
+    optimizePackageImports: ["lucide-react", "recharts"],
   },
   images: {
+    // Serve smaller modern formats; Next caches the encoded results.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

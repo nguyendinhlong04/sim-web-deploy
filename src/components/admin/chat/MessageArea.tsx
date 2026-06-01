@@ -79,8 +79,9 @@ export default function MessageArea({
     id: string;
     slug: string;
     group: string;
-    price: number;
-    promoPrice?: number | null;
+    // SKU-based pricing from Skymobile (monthly billing rate).
+    billingRate: number | null;
+    promoBillingRate: number | null;
     translations: { locale: string; name: string }[];
     media: { url: string; type: string }[];
   }) => {
@@ -96,8 +97,11 @@ export default function MessageArea({
       conversationId: conversation.id,
       productId: product.id,
       productName: translation?.name || "Product",
-      productPrice: product.price,
-      productPromoPrice: product.promoPrice,
+      // Share the SKU-derived monthly rate so the customer sees the same price
+      // as the public catalog (not a manually-entered field).
+      productPrice: product.billingRate ?? 0,
+      productPromoPrice: product.promoBillingRate ?? undefined,
+      monthly: true,
       productImage: image?.url,
       productSlug: product.slug,
       productGroup: product.group,

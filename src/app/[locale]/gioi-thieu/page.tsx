@@ -3,6 +3,11 @@ import { getAboutData } from "@/lib/about-cache";
 import { locales } from "@/i18n/routing";
 import AboutBentoGrid from "./AboutBentoGrid";
 
+// Revalidate so admin edits to the about page show up on the public site
+// (matches the other public data pages). Without this the page is frozen at
+// build time and never reflects saved changes.
+export const revalidate = 60;
+
 type Props = {
   params: { locale: string };
 };

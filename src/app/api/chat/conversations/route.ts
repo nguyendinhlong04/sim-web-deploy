@@ -52,18 +52,10 @@ export async function GET(req: NextRequest) {
 // POST /api/chat/conversations - Create conversation (visitor)
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { visitorId, visitorLocale, visitorName, visitorEmail, ...rest } = body;
+  const { visitorId, visitorLocale, visitorName, visitorEmail, checkOnly, ...rest } = body;
 
   if (!visitorId) {
     return NextResponse.json({ error: "visitorId required" }, { status: 400 });
-  }
-
-  // Resolve visitor location from IP if not provided
-  if (!rest.visitorCountry && !rest.visitorCity) {
-    const ip = getClientIp(req.headers);
-    const geo = await lookupGeo(ip);
-    if (geo.country) rest.visitorCountry = geo.country;
-    if (geo.city) rest.visitorCity = geo.city;
   }
 
   // Check for existing active conversation
@@ -80,6 +72,23 @@ export async function POST(req: NextRequest) {
 
   if (existing) {
     return NextResponse.json(existing);
+  }
+
+  // `checkOnly` is a read-only existence probe (used when the widget opens to
+  // restore an in-progress chat). It must NOT create a conversation — otherwise
+  // every widget open would spawn an empty conversation and skip the pre-chat
+  // form. Real creation happens via the socket "NEW_CONVERSATION" flow once the
+  // visitor submits/skips the pre-chat form.
+  if (checkOnly) {
+    return NextResponse.json(null);
+  }
+
+  // Resolve visitor location from IP if not provided
+  if (!rest.visitorCountry && !rest.visitorCity) {
+    const ip = getClientIp(req.headers);
+    const geo = await lookupGeo(ip);
+    if (geo.country) rest.visitorCountry = geo.country;
+    if (geo.city) rest.visitorCity = geo.city;
   }
 
   const conversation = await prisma.chatConversation.create({

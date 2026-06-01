@@ -31,6 +31,7 @@ export default function VisitorTracker() {
   const heartbeatTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const prevPathname = useRef<string | null>(null);
   const pageviewInFlight = useRef(false);
+  const pendingPath = useRef<string | null>(null);
 
   const getDuration = useCallback(() => {
     const base = accumulated.current;
@@ -111,33 +112,46 @@ export default function VisitorTracker() {
 
   const trackPageview = useCallback(
     async (urlPath: string) => {
+      // Always record the latest requested path. If a previous pageview request
+      // is still in flight, return now — the in-flight loop will pick this up
+      // when it finishes, so fast navigations aren't dropped and trackId never
+      // stays pointing at a stale page.
+      pendingPath.current = urlPath;
       if (pageviewInFlight.current) return;
       pageviewInFlight.current = true;
 
-      const sid = getSessionId();
-      await ensureSession();
-
-      accumulated.current = 0;
-      activeStart.current = performance.now();
-      lastSentDuration.current = 0;
-
       try {
-        const res = await fetch("/api/track/pageview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sessionId: sid,
-            urlPath,
-            referrer: document.referrer || null,
-          }),
-        });
-        const data = await res.json();
-        trackId.current = data.trackId ?? null;
-      } catch {
-        trackId.current = null;
+        while (pendingPath.current) {
+          const path = pendingPath.current;
+          pendingPath.current = null;
+
+          const sid = getSessionId();
+          await ensureSession();
+
+          accumulated.current = 0;
+          activeStart.current = performance.now();
+          lastSentDuration.current = 0;
+
+          try {
+            const res = await fetch("/api/track/pageview", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: sid,
+                urlPath: path,
+                referrer: document.referrer || null,
+              }),
+            });
+            const data = await res.json();
+            trackId.current = data.trackId ?? null;
+          } catch {
+            trackId.current = null;
+          }
+        }
+      } finally {
+        pageviewInFlight.current = false;
       }
 
-      pageviewInFlight.current = false;
       startHeartbeat();
     },
     [startHeartbeat, ensureSession]

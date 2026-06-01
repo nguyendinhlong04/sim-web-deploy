@@ -34,8 +34,19 @@ export default function ChatBubble({
     th: "ดูรายละเอียด",
     fil: "Tingnan ang detalye",
     hi: "विवरण देखें",
-    my: "အသေးစိတ်ကြည့်ရန်",
+    my: "အသេးစိတ်ကြည့်ရန်",
     id: "Lihat detail",
+  };
+
+  const perMonthText: Record<string, string> = {
+    vi: "/tháng",
+    en: "/mo",
+    ja: "/月",
+    th: "/เดือน",
+    fil: "/buwan",
+    hi: "/माह",
+    my: "/လ",
+    id: "/bln",
   };
 
   const time = useMemo(() => {
@@ -76,16 +87,26 @@ export default function ChatBubble({
                   <>
                     <span className="text-sm font-bold text-red-600">
                       ¥{product.productPromoPrice.toLocaleString()}
+                      {product.monthly && (
+                        <span className="text-[10px] font-normal text-gray-400">
+                          {perMonthText[locale || "vi"] || perMonthText.en}
+                        </span>
+                      )}
                     </span>
                     <span className="text-xs text-gray-400 line-through">
                       ¥{product.productPrice.toLocaleString()}
                     </span>
                   </>
-                ) : (
+                ) : product.productPrice ? (
                   <span className="text-sm font-bold text-blue-600">
                     ¥{product.productPrice.toLocaleString()}
+                    {product.monthly && (
+                      <span className="text-[10px] font-normal text-gray-400">
+                        {perMonthText[locale || "vi"] || perMonthText.en}
+                      </span>
+                    )}
                   </span>
-                )}
+                ) : null}
               </div>
               <a
                 href={`/${locale || "vi"}/sim-the/${product.productSlug}`}

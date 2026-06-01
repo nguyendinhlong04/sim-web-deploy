@@ -12,20 +12,21 @@ export default async function SimThePage({
 }) {
   const locale = params.locale;
 
-  const enriched = await prisma.simProduct
-    .findMany({
-      where: { status: "PUBLISHED" },
-      include: {
-        translations: { where: { locale } },
-        media: { orderBy: { sortOrder: "asc" } },
-      },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    })
-    .then((products) => enrichWithPricing(products));
+  const productRows = await prisma.simProduct.findMany({
+    where: { status: "PUBLISHED" },
+    include: {
+      translations: { where: { locale } },
+      media: { orderBy: { sortOrder: "asc" } },
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
 
-  const soldMap = await fetchSoldCountMap(
-    enriched.map((p) => p.sku).filter(Boolean)
-  );
+  // Pricing and sold-count both come from SQL Server and only need the SKUs we
+  // already have, so run them in parallel instead of one after the other.
+  const [enriched, soldMap] = await Promise.all([
+    enrichWithPricing(productRows),
+    fetchSoldCountMap(productRows.map((p) => p.sku).filter(Boolean)),
+  ]);
 
   const rawProducts = enriched.map((p) => ({
     ...p,

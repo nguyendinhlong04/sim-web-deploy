@@ -458,6 +458,7 @@ model ChatConversation {
   @@index([status, updatedAt(sort: Desc)])
   @@index([assignedTo])
   @@index([visitorId])
+  @@index([visitorEmail])
 }
 
 model ChatMessage {

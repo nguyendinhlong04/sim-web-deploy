@@ -3,8 +3,12 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   const days = Number(request.nextUrl.searchParams.get("days")) || 30;
+  const utmSource = request.nextUrl.searchParams.get("utm_source");
   const since = new Date(Date.now() - days * 86400000);
-  const where = { createdAt: { gte: since } };
+  const where = {
+    createdAt: { gte: since },
+    ...(utmSource ? { utmSource } : {}),
+  };
 
   const [deviceData, browserData, osData, languageData] = await Promise.all([
     prisma.webSession.groupBy({

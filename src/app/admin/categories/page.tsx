@@ -162,7 +162,16 @@ export default function AdminCategoriesPage() {
 
   async function handleDelete(id: string) {
     if (!confirm(t("categories.confirmDelete"))) return;
-    await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(
+        data.error === "CATEGORY_HAS_PRODUCTS"
+          ? t("categories.cannotDeleteHasProducts")
+          : t("categories.confirmDelete")
+      );
+      return;
+    }
     load();
   }
 

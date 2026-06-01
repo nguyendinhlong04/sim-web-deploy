@@ -559,6 +559,60 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
               </div>
             </div>
 
+            {/* Pricing */}
+            <div className="border-t border-gray-100 pt-4">
+              <h3 className="mb-3 text-sm font-semibold text-gray-700">{t("simProductEdit.pricing")}</h3>
+              <div className="grid gap-4 sm:grid-cols-4">
+                <div>
+                  <label className={labelCls}>{t("simProductEdit.priceJPY")}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className={fieldErrors.price ? inputErrorCls : inputCls}
+                    value={form.price}
+                    onChange={(e) => setForm((p) => ({ ...p, price: parseFloat(e.target.value) || 0 }))}
+                    placeholder="0"
+                  />
+                  <FieldError field="price" />
+                </div>
+                <div>
+                  <label className={labelCls}>{t("simProductEdit.promoPriceJPY")}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className={fieldErrors.promoPrice ? inputErrorCls : inputCls}
+                    value={form.promoPrice ?? ""}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        promoPrice: e.target.value === "" ? null : parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    placeholder={t("simProductEdit.leaveEmptyNoPromo")}
+                  />
+                  <FieldError field="promoPrice" />
+                </div>
+                <div>
+                  <label className={labelCls}>{t("simProductEdit.promoStart")}</label>
+                  <input
+                    type="date"
+                    className={inputCls}
+                    value={form.promoStart}
+                    onChange={(e) => setForm((p) => ({ ...p, promoStart: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>{t("simProductEdit.promoEnd")}</label>
+                  <input
+                    type="date"
+                    className={inputCls}
+                    value={form.promoEnd}
+                    onChange={(e) => setForm((p) => ({ ...p, promoEnd: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Language tabs for translations */}
             <div className="border-t border-gray-100 pt-4">
               <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />

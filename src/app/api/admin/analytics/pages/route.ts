@@ -3,11 +3,15 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   const days = Number(request.nextUrl.searchParams.get("days")) || 30;
+  const utmSource = request.nextUrl.searchParams.get("utm_source");
   const since = new Date(Date.now() - days * 86400000);
 
   const pages = await prisma.pageTrack.groupBy({
     by: ["urlPath"],
-    where: { createdAt: { gte: since } },
+    where: {
+      createdAt: { gte: since },
+      ...(utmSource ? { session: { utmSource } } : {}),
+    },
     _count: { id: true },
     _sum: { stayDuration: true },
     _avg: { stayDuration: true },

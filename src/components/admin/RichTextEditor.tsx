@@ -155,6 +155,10 @@ export default function RichTextEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
+        // StarterKit v3 bundles Link + Underline; disable them so our
+        // explicitly-configured versions below aren't registered twice.
+        link: false,
+        underline: false,
       }),
       Underline,
       Link.configure({

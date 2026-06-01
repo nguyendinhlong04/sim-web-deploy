@@ -86,8 +86,10 @@ export async function PUT(request: NextRequest) {
     }
   }
 
-  // If the private key is still masked, do not overwrite it
-  if (data.gcsPrivateKey === MASKED) {
+  // If the private key is still masked, or blank, do not overwrite it.
+  // (The form clears the masked value to "" on focus, so a save without
+  // retyping would otherwise wipe the stored key and break all uploads.)
+  if (data.gcsPrivateKey === MASKED || data.gcsPrivateKey === "") {
     delete data.gcsPrivateKey;
   }
 

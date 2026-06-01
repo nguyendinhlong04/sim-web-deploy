@@ -16,7 +16,19 @@ export async function POST(
     );
   }
 
-  const url = new URL(originalUrl.trim());
+  // Accept URLs without a scheme (e.g. "example.com/page") by defaulting to
+  // https, and return a clear 400 instead of an unhandled 500 if it's invalid.
+  const rawUrl = originalUrl.trim();
+  const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+  let url: URL;
+  try {
+    url = new URL(normalizedUrl);
+  } catch {
+    return NextResponse.json(
+      { error: "originalUrl is not a valid URL" },
+      { status: 400 }
+    );
+  }
   url.searchParams.set("utm_source", utmSource.trim());
   if (utmMedium?.trim()) url.searchParams.set("utm_medium", utmMedium.trim());
   if (utmCampaign?.trim())
@@ -28,7 +40,7 @@ export async function POST(
   const link = await prisma.campaignLink.create({
     data: {
       campaignId: params.id,
-      originalUrl: originalUrl.trim(),
+      originalUrl: normalizedUrl,
       utmSource: utmSource.trim(),
       utmMedium: utmMedium?.trim() || null,
       utmCampaign: utmCampaign?.trim() || null,

@@ -29,37 +29,40 @@ export default async function SimProductDetailPage({
     return <SimDetailContent product={null} allProducts={[]} />;
   }
 
-  const relatedRaw = await prisma.simProduct.findMany({
-    where: {
-      status: "PUBLISHED",
-      id: { not: rawProduct.id },
-      OR: [
-        { group: rawProduct.group },
-        { provider: rawProduct.provider },
-      ],
-    },
-    include: {
-      translations: { where: { locale } },
-      media: { orderBy: { sortOrder: "asc" } },
-      infoSections: {
-        include: { translations: { where: { locale } } },
-        orderBy: { sortOrder: "asc" },
-      },
-    },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-    take: 5,
-  });
-
-  const [enrichedProduct] = await enrichWithPricing([rawProduct]);
-  const enrichedRelated = await enrichWithPricing(relatedRaw);
-
-  const enrichedOutrightSkus = await enrichWithPricing(rawProduct.outrightSkus);
-
+  // SKU strings don't change through enrichment, so the sold-count lookup can
+  // run alongside the pricing enrichments instead of waiting for them.
   const soldCountSkus = [
     rawProduct.sku,
-    ...enrichedOutrightSkus.map((o) => o.sku),
+    ...rawProduct.outrightSkus.map((o) => o.sku),
   ].filter(Boolean);
-  const soldCountMap = await fetchSoldCountMap(soldCountSkus);
+
+  // Fetch related products and run all SQL-Server pricing/sold-count lookups in
+  // parallel (each is an independent round-trip) to cut first-load latency.
+  const [relatedRaw, [enrichedProduct], enrichedOutrightSkus, soldCountMap] =
+    await Promise.all([
+      prisma.simProduct.findMany({
+        where: {
+          status: "PUBLISHED",
+          id: { not: rawProduct.id },
+          OR: [{ group: rawProduct.group }, { provider: rawProduct.provider }],
+        },
+        include: {
+          translations: { where: { locale } },
+          media: { orderBy: { sortOrder: "asc" } },
+          infoSections: {
+            include: { translations: { where: { locale } } },
+            orderBy: { sortOrder: "asc" },
+          },
+        },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        take: 5,
+      }),
+      enrichWithPricing([rawProduct]),
+      enrichWithPricing(rawProduct.outrightSkus),
+      fetchSoldCountMap(soldCountSkus),
+    ]);
+
+  const enrichedRelated = await enrichWithPricing(relatedRaw);
 
   const outrightSkusWithSold = enrichedOutrightSkus.map((o) => ({
     ...o,

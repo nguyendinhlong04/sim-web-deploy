@@ -142,10 +142,11 @@ export default function AnalyticsChart() {
     const [ov, tr, pg, sr, dv, lc] = await Promise.all([
       fetch(`/api/admin/analytics/overview?${qs}`).then((r) => r.json()),
       fetch(`/api/admin/analytics/trends?${qs}`).then((r) => r.json()),
-      fetch(`/api/admin/analytics/pages?days=${days}`).then((r) => r.json()),
+      fetch(`/api/admin/analytics/pages?${qs}`).then((r) => r.json()),
+      // sources stays unfiltered so the UTM dropdown keeps every option
       fetch(`/api/admin/analytics/sources?days=${days}`).then((r) => r.json()),
-      fetch(`/api/admin/analytics/devices?days=${days}`).then((r) => r.json()),
-      fetch(`/api/admin/analytics/locations?days=${days}`).then((r) =>
+      fetch(`/api/admin/analytics/devices?${qs}`).then((r) => r.json()),
+      fetch(`/api/admin/analytics/locations?${qs}`).then((r) =>
         r.json()
       ),
     ]);

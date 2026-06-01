@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { ShoppingCart, X, Plus, Minus, Trash2 } from "lucide-react";
-import { useCartStore, getCartTotal, getCartItemCount } from "@/lib/cart-store";
+import { useCartStore, getCartTotal, getCartItemCount, getCartLineKey } from "@/lib/cart-store";
 import { getCartLabels, getPricingLabels } from "@/lib/pricing-labels";
 import { useCartDrawer } from "./CartProvider";
 
@@ -120,7 +120,7 @@ export default function CartDrawer() {
           ) : (
             <ul className="divide-y divide-gray-100 px-5">
               {items.map((item) => (
-                <li key={item.productId} className="flex gap-3 py-4">
+                <li key={getCartLineKey(item)} className="flex gap-3 py-4">
                   {/* Thumbnail */}
                   <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
                     {item.imageUrl ? (
@@ -198,7 +198,7 @@ export default function CartDrawer() {
                       <div className="flex items-center rounded-lg border border-gray-200">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                          onClick={() => updateQuantity(getCartLineKey(item), item.quantity - 1)}
                           className="flex h-8 w-8 items-center justify-center text-gray-500 transition hover:bg-gray-50"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -208,7 +208,7 @@ export default function CartDrawer() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                          onClick={() => updateQuantity(getCartLineKey(item), item.quantity + 1)}
                           className="flex h-8 w-8 items-center justify-center text-gray-500 transition hover:bg-gray-50"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ export default function CartDrawer() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => removeItem(item.productId)}
+                          onClick={() => removeItem(getCartLineKey(item))}
                           className="rounded-md p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
                         >
                           <Trash2 className="h-4 w-4" />

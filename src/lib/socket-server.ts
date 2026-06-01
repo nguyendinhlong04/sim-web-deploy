@@ -59,6 +59,10 @@ export function initSocketServer(httpServer: HTTPServer): SocketIOServer {
     // ── New conversation from visitor ───────────────────
     socket.on(CHAT_EVENTS.NEW_CONVERSATION, async (data: ConversationPayload, callback?: (res: { id: string }) => void) => {
       try {
+        // Normalize the email so it's a reliable key regardless of how the
+        // customer typed it (trailing spaces / casing) across visits.
+        const visitorEmail = data.visitorEmail?.trim().toLowerCase() || undefined;
+
         // Resolve visitor location from IP if not already provided
         let visitorCountry = data.visitorCountry;
         let visitorCity = data.visitorCity;
@@ -69,20 +73,37 @@ export function initSocketServer(httpServer: HTTPServer): SocketIOServer {
           visitorCity = geo.city;
         }
 
-        // Check for existing active conversation
-        const existing = await prisma.chatConversation.findFirst({
-          where: {
-            visitorId: data.visitorId,
-            status: { not: "CLOSED" },
-          },
-          orderBy: { createdAt: "desc" },
-        });
+        // Find an existing conversation to resume. Prefer matching by email —
+        // a returning customer's visitorId/IP changes across devices and
+        // browsers, but the email they give at the start of the chat is stable,
+        // so it's the key we use to pull back their conversation history.
+        let existing = visitorEmail
+          ? await prisma.chatConversation.findFirst({
+              where: { visitorEmail },
+              orderBy: { updatedAt: "desc" },
+            })
+          : null;
+
+        // Fall back to an in-progress conversation for this browser (visitorId)
+        // when no email was provided.
+        if (!existing) {
+          existing = await prisma.chatConversation.findFirst({
+            where: {
+              visitorId: data.visitorId,
+              status: { not: "CLOSED" },
+            },
+            orderBy: { createdAt: "desc" },
+          });
+        }
 
         if (existing) {
           // Update conversation with visitor info from pre-chat form
           const updateData: Record<string, string> = {};
+          // Re-bind the conversation to the current browser/visitorId so this
+          // session's messages and presence map to it.
+          if (existing.visitorId !== data.visitorId) updateData.visitorId = data.visitorId;
           if (data.visitorName) updateData.visitorName = data.visitorName;
-          if (data.visitorEmail) updateData.visitorEmail = data.visitorEmail;
+          if (visitorEmail) updateData.visitorEmail = visitorEmail;
           if (data.visitorDevice) updateData.visitorDevice = data.visitorDevice;
           if (data.visitorBrowser) updateData.visitorBrowser = data.visitorBrowser;
           if (data.visitorOs) updateData.visitorOs = data.visitorOs;
@@ -90,13 +111,18 @@ export function initSocketServer(httpServer: HTTPServer): SocketIOServer {
           // Fill in location if previously empty
           if (!existing.visitorCountry && visitorCountry) updateData.visitorCountry = visitorCountry;
           if (!existing.visitorCity && visitorCity) updateData.visitorCity = visitorCity;
+          // Reopen a previously-closed conversation matched by email so the
+          // customer continues the same thread (and the agent sees it again).
+          if (existing.status === "CLOSED") {
+            updateData.status = "WAITING";
+          }
 
           if (Object.keys(updateData).length > 0) {
             const updated = await prisma.chatConversation.update({
               where: { id: existing.id },
               data: updateData,
             });
-            // Notify agents of the update
+            // Notify agents of the update (reopened/updated conversation)
             io.to("agents").emit(CHAT_EVENTS.CONVERSATION_UPDATED, updated);
           }
 
@@ -109,7 +135,7 @@ export function initSocketServer(httpServer: HTTPServer): SocketIOServer {
           data: {
             visitorId: data.visitorId,
             visitorName: data.visitorName,
-            visitorEmail: data.visitorEmail,
+            visitorEmail,
             visitorLocale: data.visitorLocale,
             visitorCountry,
             visitorCity,
@@ -302,6 +328,7 @@ export function initSocketServer(httpServer: HTTPServer): SocketIOServer {
               productName: data.productName,
               productPrice: data.productPrice,
               productPromoPrice: data.productPromoPrice,
+              monthly: data.monthly ?? false,
               productImage: data.productImage,
               productSlug: data.productSlug,
               productGroup: data.productGroup,

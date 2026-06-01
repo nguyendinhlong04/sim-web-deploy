@@ -99,11 +99,16 @@ export default function CampaignsPage() {
   const createLink = async () => {
     if (!linkForm.originalUrl || !linkForm.utmSource || !linkForm.campaignId)
       return;
-    await fetch(`/api/admin/campaigns/${linkForm.campaignId}/links`, {
+    const res = await fetch(`/api/admin/campaigns/${linkForm.campaignId}/links`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(linkForm),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || "Failed to create link");
+      return;
+    }
     setLinkForm({
       campaignId: "",
       originalUrl: "",

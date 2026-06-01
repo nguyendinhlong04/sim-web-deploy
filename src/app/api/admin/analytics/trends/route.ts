@@ -4,7 +4,11 @@ import { prisma } from "@/lib/prisma";
 export async function GET(request: NextRequest) {
   const days = Number(request.nextUrl.searchParams.get("days")) || 30;
   const utmSource = request.nextUrl.searchParams.get("utm_source");
-  const since = new Date(Date.now() - days * 86400000);
+  // Start the window at midnight (UTC) of the oldest bucket day so every fetched
+  // row lands in a bucket. Using `now - days*86400000` pulls in part of an extra
+  // older calendar day whose key has no bucket, silently dropping that data.
+  const since = new Date(Date.now() - (days - 1) * 86400000);
+  since.setUTCHours(0, 0, 0, 0);
 
   const sessionWhere = {
     createdAt: { gte: since },
