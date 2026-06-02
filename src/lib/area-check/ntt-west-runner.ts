@@ -1,4 +1,5 @@
 import { AreaCheckError } from "./errors";
+import { cacheGet, cacheSet, CACHE_TTL } from "./area-cache";
 import { normalizePostalCode, normalizeText } from "./normalizers";
 import { FLETS_WEST_URL } from "./postal-router";
 import type {
@@ -241,6 +242,18 @@ async function applyRoom(up: AreaCheckUpstream, room: string): Promise<StepResul
 
 async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
   const sel = up.sel as Record<string, string>;
+  up.level = "done";
+
+  // Verdict cache: availability is building-level and very stable, so the
+  // heaviest part of the flow (searchResult + the /area/result polls, ~10
+  // requests) is skipped entirely on a repeat check of the same building.
+  const addr = resolvedAddr(sel);
+  const verdictKey = `west:verdict:v1:${sel.accommodationBuildingCode || addr}`;
+  const cached = await cacheGet<AreaCheckResult>(verdictKey);
+  if (cached) {
+    return { result: cached, resolvedAddress: addr, rawTextSnippet: "(cached)", rawHtmlSnippet: "" };
+  }
+
   const full = {
     postNo: sel.postNo, addressCode: sel.addressCode, tdfk: sel.tdfk, skgc: sel.skgc, ohaz: sel.ohaz,
     chme: sel.chme || "", addressStr1: sel.addressStr1 || "", addressStr2: "", addressStr3: "", buildingType: "0",
@@ -268,7 +281,7 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
     const ol = await fetch(BASE + "/area/result/openLoading", { headers: headers(up) });
     up.cookies = mergeSetCookie(up.cookies, ol);
     await ol.text().catch(() => "");
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       await sleep(1000);
       text = await readResult();
       if (ready(text)) break;
@@ -278,11 +291,13 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
     await sleep(2500);
   }
 
-  up.level = "done";
   if (!ready(text)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
+
+  const result = parseWestResultText(text);
+  await cacheSet(verdictKey, result, CACHE_TTL.VERDICT);
   return {
-    result: parseWestResultText(text),
-    resolvedAddress: extractResolvedFromText(text) || resolvedAddr(sel),
+    result,
+    resolvedAddress: extractResolvedFromText(text) || addr,
     rawTextSnippet: normalizeText(text).slice(0, 4000),
     rawHtmlSnippet: "",
   };
