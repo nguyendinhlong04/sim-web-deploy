@@ -139,7 +139,7 @@ const busyOf = (j: any): boolean => !!(j && j.hasError && /busy|sessionTimeout/.
 
 function resolvedAddr(sel: Record<string, string>): string {
   const banchiGo = [sel.addressStr1, sel.addressStr2].filter(Boolean).join("-");
-  return norm([sel.tdfk, sel.skgc, sel.ohaz, sel.chme, banchiGo, sel.buildingName1, sel.buildingName2].filter(Boolean).join(" "));
+  return norm([sel.tdfk, sel.skgc, sel.ohaz, sel.chme, banchiGo, sel.buildingName1, sel.buildingName2, sel.buildingName3].filter(Boolean).join(" "));
 }
 function mergeAccom(sel: Record<string, string>, info: any) {
   if (!info) return;
@@ -202,6 +202,7 @@ export async function westStep(up: AreaCheckUpstream, candidateId: string): Prom
   if (level === "go") return applyGo(up, candidateId);
   if (level === "building") return applyBuilding(up, candidateId);
   if (level === "room") return applyRoom(up, candidateId);
+  if (level === "room3") return applyRoom3(up, candidateId);
   throw new AreaCheckError("UPSTREAM_CHANGED", `West bad level: ${level}`, { retryable: true });
 }
 
@@ -262,6 +263,8 @@ async function confirmBanchi(up: AreaCheckUpstream): Promise<StepResult> {
 async function applyBuilding(up: AreaCheckUpstream, name: string): Promise<StepResult> {
   const sel = up.sel as Record<string, string>;
   sel.buildingName1 = name;
+  delete sel.buildingName2;
+  delete sel.buildingName3;
   const j = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "8" }, addressInfo: { ...sel, buildingType: "0", bantiConfirmFlg: true } } });
   if (busyOf(j)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
   mergeAccom(sel, infoLst(j)[0]);
@@ -275,7 +278,24 @@ async function applyBuilding(up: AreaCheckUpstream, name: string): Promise<StepR
 async function applyRoom(up: AreaCheckUpstream, room: string): Promise<StepResult> {
   const sel = up.sel as Record<string, string>;
   sel.buildingName2 = room;
+  delete sel.buildingName3;
   const j = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "9" }, addressInfo: { ...sel, buildingType: "0", bantiConfirmFlg: true } } });
+  if (busyOf(j)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
+  mergeAccom(sel, infoLst(j)[0]);
+  // Some buildings have a 3rd level (e.g. building → 階/floor → 号/room): mode9's
+  // response carries the next list. Drill it (buildingName3, mode10) before
+  // finalizing — otherwise we'd confirm at the floor and resolve nothing.
+  const more = namesOf(j);
+  if (more.length === 0) return finalize(up);
+  up.level = "room3";
+  if (more.length === 1) return applyRoom3(up, more[0]);
+  return out(up, more.map((r) => ({ id: r, label: r })));
+}
+
+async function applyRoom3(up: AreaCheckUpstream, name: string): Promise<StepResult> {
+  const sel = up.sel as Record<string, string>;
+  sel.buildingName3 = name;
+  const j = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "10" }, addressInfo: { ...sel, buildingType: "0", bantiConfirmFlg: true } } });
   if (busyOf(j)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
   mergeAccom(sel, infoLst(j)[0]);
   return finalize(up);
@@ -298,7 +318,7 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
   const full = {
     postNo: sel.postNo, addressCode: sel.addressCode, tdfk: sel.tdfk, skgc: sel.skgc, ohaz: sel.ohaz,
     chme: sel.chme || "", addressStr1: sel.addressStr1 || "", addressStr2: sel.addressStr2 || "", addressStr3: "", buildingType: "0",
-    buildingName1: sel.buildingName1 || "", buildingName2: sel.buildingName2 || "", buildingName3: "",
+    buildingName1: sel.buildingName1 || "", buildingName2: sel.buildingName2 || "", buildingName3: sel.buildingName3 || "",
     contractorTelNo: "", buildingId: "", accomAreaCode: sel.accomAreaCode || "", accommodationBuildingCode: sel.accommodationBuildingCode || "",
     iruPicPattern: "", noApplicableFlag: "0", searchMode: "0",
   };
