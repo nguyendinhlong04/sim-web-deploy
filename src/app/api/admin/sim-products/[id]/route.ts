@@ -72,24 +72,29 @@ export async function GET(request: NextRequest, { params }: RouteCtx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const product = await prisma.simProduct.findUnique({
-    where: { id: params.id },
-    include: {
-      translations: true,
-      media: { orderBy: { sortOrder: "asc" } },
-      infoSections: {
-        include: { translations: true },
-        orderBy: { sortOrder: "asc" },
+  try {
+    const product = await prisma.simProduct.findUnique({
+      where: { id: params.id },
+      include: {
+        translations: true,
+        media: { orderBy: { sortOrder: "asc" } },
+        infoSections: {
+          include: { translations: true },
+          orderBy: { sortOrder: "asc" },
+        },
+        outrightSkus: { orderBy: { sortOrder: "asc" } },
       },
-      outrightSkus: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+    });
 
-  if (!product) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!product) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(product);
+  } catch (e) {
+    console.error("Failed to fetch SIM product:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
-
-  return NextResponse.json(product);
 }
 
 export async function PUT(request: NextRequest, { params }: RouteCtx) {

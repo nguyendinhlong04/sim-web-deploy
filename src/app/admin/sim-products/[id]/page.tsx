@@ -124,14 +124,19 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Load existing product
   useEffect(() => {
     if (isNew) return;
+    setLoadFailed(false);
+    setStatus("loading");
     fetch(`/api/admin/sim-products/${params.id}`)
       .then((r) => {
         if (r.status === 401) { router.push("/admin/login"); return null; }
         if (r.status === 404) { router.push("/admin/sim-products"); return null; }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
       .then((data) => {
@@ -177,8 +182,11 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
         });
         setStatus("idle");
       })
-      .catch(() => setStatus("error"));
-  }, [isNew, params.id, router]);
+      .catch(() => {
+        setLoadFailed(true);
+        setStatus("error");
+      });
+  }, [isNew, params.id, router, retryCount]);
 
   const currentTranslation = form.translations.find((tr) => tr.locale === activeLocale)!;
 
@@ -388,6 +396,33 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
     return (
       <section className="space-y-4">
         <h1 className="text-2xl font-semibold text-gray-900">{t("common.loading")}</h1>
+      </section>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <section className="space-y-4">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+          <p className="text-base font-medium text-red-700">Không thể tải dữ liệu sản phẩm</p>
+          <p className="mt-1 text-sm text-red-600">Máy chủ đang bận hoặc quá tải. Vui lòng thử lại — dữ liệu hiện tại vẫn an toàn.</p>
+          <div className="mt-4 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Thử lại
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/admin/sim-products")}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+            >
+              {t("common.backToList")}
+            </button>
+          </div>
+        </div>
       </section>
     );
   }
@@ -802,7 +837,7 @@ export default function AdminSimProductEditPage({ params }: PageProps) {
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              disabled={status === "saving"}
+              disabled={status === "saving" || loadFailed}
               className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {status === "saving" ? t("common.saving") : t("simProductEdit.saveProduct")}

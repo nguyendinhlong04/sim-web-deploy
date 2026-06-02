@@ -63,15 +63,18 @@ export async function getSqlServerPool(): Promise<sql.ConnectionPool | null> {
       user: config.user,
       password: config.password,
       port: config.port,
+      connectionTimeout: 8000,
+      requestTimeout: 12000,
       options: {
         encrypt: config.encrypt,
         trustServerCertificate: config.trustServerCertificate ?? true,
         enableArithAbort: true,
       },
       pool: {
-        max: 5,
+        max: 3,
         min: 0,
-        idleTimeoutMillis: 30000,
+        idleTimeoutMillis: 20000,
+        acquireTimeoutMillis: 8000,
       },
     });
     return pool;
