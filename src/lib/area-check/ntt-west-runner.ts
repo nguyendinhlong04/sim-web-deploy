@@ -12,6 +12,18 @@ import type {
 const BASE = "https://flets.ntt-west.co.jp";
 const RESULT_SOURCE_URL = "https://flets-w.com/cart/";
 const PAGE_TIMEOUT = 25_000;
+
+// /area/searchResult rejects an incomplete addressSearchInput with /cmn/busy
+// (this was NOT a rate-limit — verified: the candidate lists may be empty, but
+// these flags must all be present, matching what the SPA sends).
+const SEARCH_RESULT_INPUT = {
+  addressList: [], addressNumber1List: [], addressNumber2List: [], addressNumber3List: [],
+  buildingNameList: [], buildingNumber1List: [], buildingNumber2List: [],
+  cityTownList: [], countryAliasList: [], chomeList: [],
+  searchResultHiddenFlag: false, openPreSearchFlag: false, openPhonSearchFlag: false, openAddressListFlag: true,
+  addressNumber1DisableFlag: true, addressNumber2DisableFlag: false, addressNumber3DisableFlag: false,
+  bantiConfirmFlg: true, buildingConfirmFlg: true, preCode: "", isNotApplicable: false, logType: "",
+};
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -300,7 +312,7 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
     const sr = await fetch(BASE + "/area/searchResult", {
       method: "POST",
       headers: headers(up, { "content-type": "application/json", "x-csrf-token": up.csrf || "" }),
-      body: JSON.stringify({ addressUserSelect: full, addressSearchConf: full, addressSearchInput: { searchResultHiddenFlag: false, bantiConfirmFlg: true, buildingConfirmFlg: true, isNotApplicable: false } }),
+      body: JSON.stringify({ addressUserSelect: full, addressSearchConf: full, addressSearchInput: SEARCH_RESULT_INPUT }),
     });
     up.cookies = mergeSetCookie(up.cookies, sr);
     await sr.text().catch(() => "");
