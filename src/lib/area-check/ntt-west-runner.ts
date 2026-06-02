@@ -126,7 +126,8 @@ const namesOf = (j: any): string[] => (j?.IfEachSctn?.ifEachSctn?.addrInfo?.addr
 const busyOf = (j: any): boolean => !!(j && j.hasError && /busy|sessionTimeout/.test(j.tranTo || ""));
 
 function resolvedAddr(sel: Record<string, string>): string {
-  return norm([sel.tdfk, sel.skgc, sel.ohaz, sel.chme, sel.addressStr1, sel.buildingName1, sel.buildingName2].filter(Boolean).join(" "));
+  const banchiGo = [sel.addressStr1, sel.addressStr2].filter(Boolean).join("-");
+  return norm([sel.tdfk, sel.skgc, sel.ohaz, sel.chme, banchiGo, sel.buildingName1, sel.buildingName2].filter(Boolean).join(" "));
 }
 function mergeAccom(sel: Record<string, string>, info: any) {
   if (!info) return;
@@ -183,6 +184,7 @@ export async function westStep(up: AreaCheckUpstream, candidateId: string): Prom
     return advanceBanchi(up, namesOf(j));
   }
   if (level === "banchi") return applyBanchi(up, candidateId);
+  if (level === "go") return applyGo(up, candidateId);
   if (level === "building") return applyBuilding(up, candidateId);
   if (level === "room") return applyRoom(up, candidateId);
   throw new AreaCheckError("UPSTREAM_CHANGED", `West bad level: ${level}`, { retryable: true });
@@ -207,7 +209,31 @@ async function advanceBanchi(up: AreaCheckUpstream, banchi: string[]): Promise<S
 async function applyBanchi(up: AreaCheckUpstream, banti: string): Promise<StepResult> {
   const sel = up.sel as Record<string, string>;
   sel.addressStr1 = banti;
-  await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "5" }, addressInfo: { ...sel } } });
+  delete sel.addressStr2;
+  // mode5's response IS the 号 (go) list for this 番地, e.g. ["番地確定","1"] or
+  // ["1","2","3"]. The old code discarded it and confirmed at 番地 level, which
+  // mis-resolved every address that has a 号 (e.g. 87-1, 8-3). Surface it.
+  const j5 = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "5" }, addressInfo: { ...sel } } });
+  if (busyOf(j5)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
+  const goAll = namesOf(j5);
+  const goNumbers = goAll.filter((n) => /^[0-9０-９]/.test(n));
+  if (goNumbers.length > 0) {
+    up.level = "go";
+    if (goAll.length === 1) return applyGo(up, goAll[0]);
+    return out(up, goAll.map((g) => ({ id: g, label: g })));
+  }
+  return confirmBanchi(up); // 番地 has no 号 level
+}
+
+// "番地確定" means "confirm 番地, no 号"; a number is the 号 (addressStr2).
+async function applyGo(up: AreaCheckUpstream, go: string): Promise<StepResult> {
+  const sel = up.sel as Record<string, string>;
+  if (go && go !== "番地確定") sel.addressStr2 = go;
+  return confirmBanchi(up);
+}
+
+async function confirmBanchi(up: AreaCheckUpstream): Promise<StepResult> {
+  const sel = up.sel as Record<string, string>;
   const j = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "7" }, addressInfo: { ...sel, buildingType: "0", bantiConfirmFlg: true } } });
   if (busyOf(j)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
   mergeAccom(sel, infoLst(j)[0]);
@@ -256,7 +282,7 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
 
   const full = {
     postNo: sel.postNo, addressCode: sel.addressCode, tdfk: sel.tdfk, skgc: sel.skgc, ohaz: sel.ohaz,
-    chme: sel.chme || "", addressStr1: sel.addressStr1 || "", addressStr2: "", addressStr3: "", buildingType: "0",
+    chme: sel.chme || "", addressStr1: sel.addressStr1 || "", addressStr2: sel.addressStr2 || "", addressStr3: "", buildingType: "0",
     buildingName1: sel.buildingName1 || "", buildingName2: sel.buildingName2 || "", buildingName3: "",
     contractorTelNo: "", buildingId: "", accomAreaCode: sel.accomAreaCode || "", accommodationBuildingCode: sel.accommodationBuildingCode || "",
     iruPicPattern: "", noApplicableFlag: "0", searchMode: "0",
