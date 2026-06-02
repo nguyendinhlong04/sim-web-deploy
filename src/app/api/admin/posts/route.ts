@@ -49,7 +49,8 @@ export async function GET(request: NextRequest) {
   const posts = await prisma.post.findMany({
     where,
     include: {
-      translations: true,
+      // List view only needs title + featured image; skip the huge content Text.
+      translations: { select: { locale: true, title: true, featuredImg: true } },
       author: { select: { id: true, name: true, email: true } },
       _count: { select: { comments: true } },
     },

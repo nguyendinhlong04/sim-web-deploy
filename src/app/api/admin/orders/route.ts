@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 async function isAdmin(req: NextRequest) {
@@ -14,8 +15,12 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status") || undefined;
   const search = searchParams.get("search") || undefined;
+  // Pagination: orders accumulate without bound, so never return the whole
+  // table. Defaults keep old callers (no page param) on the first page.
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get("pageSize") || "30", 10) || 30));
 
-  const where: Record<string, unknown> = {};
+  const where: Prisma.OrderWhereInput = {};
   if (status) where.status = status;
   if (search) {
     where.OR = [
@@ -26,11 +31,29 @@ export async function GET(req: NextRequest) {
     ];
   }
 
-  const orders = await prisma.order.findMany({
-    where,
-    include: { items: true },
-    orderBy: { createdAt: "desc" },
-  });
+  const [orders, total, grouped] = await prisma.$transaction([
+    prisma.order.findMany({
+      where,
+      include: { items: true },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.order.count({ where }),
+    // Status counts over the whole filtered set so the header badges stay
+    // accurate even though only one page of rows is returned.
+    prisma.order.groupBy({
+      by: ["status"],
+      where,
+      _count: true,
+      orderBy: { status: "asc" },
+    }),
+  ]);
+
+  const statusCounts: Record<string, number> = {};
+  for (const g of grouped) {
+    statusCounts[g.status] = typeof g._count === "number" ? g._count : 0;
+  }
 
   const simItems = orders
     .flatMap((o) => o.items)
@@ -54,7 +77,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ items: orders });
+  return NextResponse.json({ items: orders, total, page, pageSize, statusCounts });
 }
 
 export async function PUT(req: NextRequest) {

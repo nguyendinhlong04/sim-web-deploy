@@ -74,6 +74,9 @@ model PostComment {
 
   @@index([postId, status, createdAt(sort: Desc)])
   @@index([parentId])
+  // Admin comments list filters by status globally (no postId), so the
+  // postId-led composite above doesn't cover it.
+  @@index([status, createdAt(sort: Desc)])
 }
 
 model PostProduct {
@@ -344,6 +347,8 @@ model Order {
   updatedAt     DateTime    @updatedAt
 
   @@index([status, createdAt(sort: Desc)])
+  // Default admin list has no status filter; sorts by createdAt desc.
+  @@index([createdAt(sort: Desc)])
 }
 
 model OrderItem {

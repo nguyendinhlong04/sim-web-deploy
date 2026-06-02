@@ -96,7 +96,8 @@ export async function GET(request: NextRequest) {
     where,
     include: {
       category: true,
-      translations: true,
+      // List view only renders the name; skip the heavy description Text.
+      translations: { select: { locale: true, name: true } },
       media: { orderBy: { sortOrder: "asc" }, take: 1 },
       _count: { select: { variants: true } },
     },

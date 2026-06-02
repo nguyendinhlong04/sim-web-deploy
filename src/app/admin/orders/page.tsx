@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DELIVERY_TIME_OPTIONS } from "@/lib/pricing-labels";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
+import Pagination from "@/components/admin/Pagination";
+
+const PAGE_SIZE = 30;
 
 const STATUSES = ["", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 
@@ -96,26 +99,40 @@ export default function AdminOrdersPage() {
   const [selected, setSelected] = useState<Order | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (targetPage = page) => {
     setLoading(true);
     const params = new URLSearchParams();
     if (filterStatus) params.set("status", filterStatus);
     if (search.trim()) params.set("search", search.trim());
+    params.set("page", String(targetPage));
+    params.set("pageSize", String(PAGE_SIZE));
     try {
       const res = await fetch(`/api/admin/orders?${params}`);
       if (res.status === 401) { router.push("/admin/login"); return; }
       const data = await res.json();
       setOrders(data.items ?? []);
+      setTotal(data.total ?? 0);
+      setStatusCounts(data.statusCounts ?? {});
     } catch { /* ignore */ }
     setLoading(false);
   };
 
-  useEffect(() => { fetchOrders(); }, [filterStatus]);
+  // Refetch when the filter or page changes. Status buttons reset page to 1.
+  useEffect(() => { fetchOrders(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [filterStatus, page]);
+
+  const selectStatus = (s: string) => {
+    setFilterStatus(s);
+    setPage(1);
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchOrders();
+    if (page !== 1) setPage(1); // triggers refetch via effect
+    else fetchOrders(1);
   };
 
   const updateStatus = async (order: Order, newStatus: string) => {
@@ -150,11 +167,13 @@ export default function AdminOrdersPage() {
     setNotesDraft(order.notes ?? "");
   };
 
+  // Counts come from the API (over the full filtered set), not the current
+  // page, so the header badges stay accurate with pagination.
   const counts = {
-    all: orders.length,
-    PENDING: orders.filter((o) => o.status === "PENDING").length,
-    CONFIRMED: orders.filter((o) => o.status === "CONFIRMED").length,
-    SHIPPED: orders.filter((o) => o.status === "SHIPPED").length,
+    all: total,
+    PENDING: statusCounts.PENDING ?? 0,
+    CONFIRMED: statusCounts.CONFIRMED ?? 0,
+    SHIPPED: statusCounts.SHIPPED ?? 0,
   };
 
   return (
@@ -193,7 +212,7 @@ export default function AdminOrdersPage() {
             <button
               key={s}
               type="button"
-              onClick={() => setFilterStatus(s)}
+              onClick={() => selectStatus(s)}
               className={`px-3 py-2 transition first:rounded-l-md last:rounded-r-md ${
                 filterStatus === s
                   ? "bg-blue-600 text-white"
@@ -311,6 +330,10 @@ export default function AdminOrdersPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!loading && orders.length > 0 && (
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
       )}
 
       {/* Detail Modal */}

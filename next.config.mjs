@@ -8,7 +8,7 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ["playwright-core", "@sparticuz/chromium"],
     // Tree-shake large icon/UI libraries so only used exports ship to the client.
-    optimizePackageImports: ["lucide-react", "recharts"],
+    optimizePackageImports: ["lucide-react", "recharts", "@tiptap/react", "@tiptap/starter-kit"],
   },
   images: {
     // Serve smaller modern formats; Next caches the encoded results.
