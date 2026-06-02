@@ -203,23 +203,34 @@ export async function searchAddressCandidates(
   const provider = resolveProvider(postal);
 
   // West: transient browser bootstrap → pure-node search (stateless after this).
+  // The bootstrap (datacenter IP → flets-w.com behind an F5 WAF) is flaky on
+  // serverless: a single attempt often lands on /cmn/busy or times out. Retry the
+  // whole bootstrap+search a few times before surfacing the fallback.
   if (provider === "ntt_west") {
-    try {
-      const { cookies, csrf } = await withBootstrapPage((page) => bootstrapWest(page));
-      const upstream: AreaCheckUpstream = { cookies, csrf, sel: {}, level: "", chomeList: [] };
-      const { candidates } = await westSearch(upstream, postal);
-      return {
-        candidates,
-        rawTextSnippet: candidates.map((c) => c.label).join(" / ").slice(0, 4000),
-        rawHtmlSnippet: "",
-        upstream,
-      };
-    } catch (error) {
-      if (error instanceof AreaCheckError) throw error;
-      const msg = (error as any)?.message ?? String(error);
-      console.error("[area-check] west search failed:", msg);
-      throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 1200 + attempt * 1200));
+      try {
+        const { cookies, csrf } = await withBootstrapPage((page) => bootstrapWest(page));
+        const upstream: AreaCheckUpstream = { cookies, csrf, sel: {}, level: "", chomeList: [] };
+        const { candidates } = await westSearch(upstream, postal);
+        return {
+          candidates,
+          rawTextSnippet: candidates.map((c) => c.label).join(" / ").slice(0, 4000),
+          rawHtmlSnippet: "",
+          upstream,
+        };
+      } catch (error) {
+        lastError = error;
+        // A genuine "no address for this postal" is final — don't retry it.
+        if (error instanceof AreaCheckError && error.code === "NO_ADDRESS_FOUND") throw error;
+        console.warn(`[area-check] west search attempt ${attempt} failed:`, (error as any)?.message);
+      }
     }
+    if (lastError instanceof AreaCheckError) throw lastError;
+    const msg = (lastError as any)?.message ?? String(lastError);
+    console.error("[area-check] west search failed after retries:", msg);
+    throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
   }
 
   // East: keep a live browser page for the duration of the flow.
