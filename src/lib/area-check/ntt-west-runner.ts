@@ -189,7 +189,10 @@ export async function westStep(up: AreaCheckUpstream, candidateId: string): Prom
   if (level === "chome") {
     const c = (up.chomeList || []).find((x) => x.addressCode === candidateId) || (up.chomeList || [])[0];
     if (!c) throw new AreaCheckError("UPSTREAM_CHANGED", "West chome not found", { retryable: true });
-    Object.assign(sel, { postNo: c.postNo, addressCode: c.addressCode, tdfk: c.tdfk, skgc: c.skgc, ohaz: c.ohaz, chme: c.chme });
+    Object.assign(sel, { postNo: c.postNo, addressCode: c.addressCode, tdfk: c.tdfk, skgc: c.skgc, ohaz: c.ohaz });
+    // Town-level addresses (no 丁目) have an empty chme. The official site OMITS
+    // the chme key entirely in that case; sending chme:"" is rejected (/cmn/busy).
+    if (c.chme) sel.chme = c.chme;
     up.chomeList = []; // consumed — drop it so the state token stays small
     const j = await apiPost(up, { addressSearchParam: { searchMode: { mode: "0", addrSearchMode: "4" }, addressInfo: { ...sel } } });
     if (busyOf(j)) throw new AreaCheckError("UPSTREAM_TIMEOUT", "NTT West is busy", { retryable: true });
