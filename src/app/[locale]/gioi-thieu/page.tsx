@@ -6,7 +6,7 @@ import AboutBentoGrid from "./AboutBentoGrid";
 // Revalidate so admin edits to the about page show up on the public site
 // (matches the other public data pages). Without this the page is frozen at
 // build time and never reflects saved changes.
-export const revalidate = 60;
+export const revalidate = 300;
 
 type Props = {
   params: { locale: string };

@@ -7,7 +7,7 @@ import CatalogProductCard from "@/components/products/CatalogProductCard";
 import StructuredData from "@/components/seo/StructuredData";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

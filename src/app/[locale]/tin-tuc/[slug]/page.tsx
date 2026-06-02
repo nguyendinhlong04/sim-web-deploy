@@ -8,7 +8,7 @@ import ShareButtons from "@/components/posts/ShareButtons";
 import PostProductCard from "@/components/posts/PostProductCard";
 import CommentSection from "@/components/posts/CommentSection";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

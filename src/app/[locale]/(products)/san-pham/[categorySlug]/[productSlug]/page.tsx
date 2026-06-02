@@ -4,7 +4,7 @@ import ProductDetailContent from "./ProductDetailContent";
 import StructuredData from "@/components/seo/StructuredData";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 /** Strip HTML tags and collapse whitespace for use in meta descriptions. */
 function plainText(input: string | null | undefined): string | undefined {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Prisma } from "@prisma/client";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

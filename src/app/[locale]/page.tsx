@@ -7,7 +7,7 @@ import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 import StructuredData from "@/components/seo/StructuredData";
 import HomeContent from "./HomeContent";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export function generateMetadata({ params }: { params: { locale: string } }) {
   return { alternates: localizedAlternates(params.locale, "") };
