@@ -1,7 +1,53 @@
 import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
 import ProductDetailContent from "./ProductDetailContent";
+import StructuredData from "@/components/seo/StructuredData";
+import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 export const revalidate = 60;
+
+/** Strip HTML tags and collapse whitespace for use in meta descriptions. */
+function plainText(input: string | null | undefined): string | undefined {
+  if (!input) return undefined;
+  const text = input.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return text ? text.slice(0, 200) : undefined;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { locale: string; categorySlug: string; productSlug: string };
+}) {
+  const { locale, categorySlug, productSlug } = params;
+  const raw = await prisma.product.findUnique({
+    where: { slug: productSlug },
+    include: {
+      translations: { where: { locale } },
+      media: { orderBy: { sortOrder: "asc" }, take: 1 },
+    },
+  });
+
+  if (!raw || raw.status !== "PUBLISHED") return { title: productSlug };
+
+  const name = raw.translations[0]?.name || raw.name;
+  const description = plainText(raw.translations[0]?.description ?? raw.description);
+  const image = raw.media[0]?.url;
+
+  return {
+    title: name,
+    description,
+    alternates: localizedAlternates(
+      locale,
+      `/san-pham/${categorySlug}/${productSlug}`
+    ),
+    openGraph: {
+      title: name,
+      description,
+      type: "website",
+      ...(image ? { images: [image] } : {}),
+    },
+  };
+}
 
 export default async function ProductDetailPage({
   params,
@@ -100,5 +146,76 @@ export default async function ProductDetailPage({
     }),
   };
 
-  return <ProductDetailContent product={product} categorySlug={categorySlug} />;
+  const tp = await getTranslations({ locale, namespace: "Products" });
+  const productUrl = absoluteUrl(
+    `/${locale}/san-pham/${categorySlug}/${product.slug}`
+  );
+  const desc = plainText(product.description);
+  const price = product.salePrice ?? product.originalPrice;
+
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    ...(product.media.length ? { image: product.media.map((m) => m.url) } : {}),
+    ...(desc ? { description: desc } : {}),
+    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...(product.sku ? { sku: product.sku } : {}),
+    category: product.category.name,
+    offers: {
+      "@type": "Offer",
+      price,
+      priceCurrency: "JPY",
+      availability: "https://schema.org/InStock",
+      url: productUrl,
+    },
+    ...(product.ratingCount > 0 && product.rating > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: product.rating,
+            reviewCount: product.ratingCount,
+          },
+        }
+      : {}),
+  };
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: tp("home"),
+        item: absoluteUrl(`/${locale}`),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: tp("title"),
+        item: absoluteUrl(`/${locale}/san-pham`),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: product.category.name,
+        item: absoluteUrl(`/${locale}/san-pham/${categorySlug}`),
+      },
+      {
+        "@type": "ListItem",
+        position: 4,
+        name: product.name,
+        item: productUrl,
+      },
+    ],
+  };
+
+  return (
+    <>
+      <StructuredData data={productLd} />
+      <StructuredData data={breadcrumbLd} />
+      <ProductDetailContent product={product} categorySlug={categorySlug} />
+    </>
+  );
 }

@@ -4,8 +4,31 @@ import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight, Sparkles, LayoutGrid } from "lucide-react";
 import CatalogProductCard from "@/components/products/CatalogProductCard";
+import StructuredData from "@/components/seo/StructuredData";
+import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const t = await getTranslations({
+    locale: params.locale,
+    namespace: "Products",
+  });
+  return {
+    title: t("title"),
+    description: t("catalogSubtitle"),
+    alternates: localizedAlternates(params.locale, "/san-pham"),
+    openGraph: {
+      title: t("title"),
+      description: t("catalogSubtitle"),
+      type: "website",
+    },
+  };
+}
 
 function mapProduct(
   p: {
@@ -124,8 +147,46 @@ export default async function ProductCatalogPage({
     }
   }
 
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: t("home"),
+        item: absoluteUrl(`/${locale}`),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: t("title"),
+        item: absoluteUrl(`/${locale}/san-pham`),
+      },
+    ],
+  };
+
+  const collectionLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: t("title"),
+    description: t("catalogSubtitle"),
+    url: absoluteUrl(`/${locale}/san-pham`),
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: cats.map((cat, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: cat.name,
+        url: absoluteUrl(`/${locale}/san-pham/${cat.slug}`),
+      })),
+    },
+  };
+
   return (
     <div className="space-y-10">
+      <StructuredData data={breadcrumbLd} />
+      <StructuredData data={collectionLd} />
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 px-6 py-10 text-white md:px-10 md:py-14">
         <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
         <div className="absolute -bottom-12 -left-12 h-56 w-56 rounded-full bg-white/5" />

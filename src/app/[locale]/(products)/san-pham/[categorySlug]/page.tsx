@@ -1,7 +1,32 @@
 import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
 import CategoryListingContent from "./CategoryListingContent";
+import StructuredData from "@/components/seo/StructuredData";
+import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { locale: string; categorySlug: string };
+}) {
+  const { locale, categorySlug } = params;
+  const category = await prisma.productCategory.findFirst({
+    where: { slug: categorySlug, status: "PUBLISHED" },
+    include: { translations: { where: { locale } } },
+  });
+
+  const name = category?.translations[0]?.name || category?.name || categorySlug;
+  const description = category?.translations[0]?.description ?? undefined;
+
+  return {
+    title: name,
+    description,
+    alternates: localizedAlternates(locale, `/san-pham/${categorySlug}`),
+    openGraph: { title: name, description, type: "website" },
+  };
+}
 
 export default async function CategoryListingPage({
   params,
@@ -70,14 +95,60 @@ export default async function CategoryListingPage({
     };
   });
 
+  const t = await getTranslations({ locale, namespace: "Products" });
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: t("home"),
+        item: absoluteUrl(`/${locale}`),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: t("title"),
+        item: absoluteUrl(`/${locale}/san-pham`),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: categoryName,
+        item: absoluteUrl(`/${locale}/san-pham/${categorySlug}`),
+      },
+    ],
+  };
+
+  const itemListLd = products.length
+    ? {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: categoryName,
+        numberOfItems: totalCount,
+        itemListElement: products.map((p, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: p.name,
+          url: absoluteUrl(`/${locale}/san-pham/${categorySlug}/${p.slug}`),
+        })),
+      }
+    : null;
+
   return (
-    <CategoryListingContent
-      categorySlug={categorySlug}
-      initialCategoryName={categoryName}
-      initialProducts={products}
-      initialBrands={brandsRaw.map((b) => b.brand).filter(Boolean) as string[]}
-      initialTotal={totalCount}
-      initialTotalPages={Math.ceil(totalCount / 20)}
-    />
+    <>
+      <StructuredData data={breadcrumbLd} />
+      {itemListLd && <StructuredData data={itemListLd} />}
+      <CategoryListingContent
+        categorySlug={categorySlug}
+        initialCategoryName={categoryName}
+        initialProducts={products}
+        initialBrands={brandsRaw.map((b) => b.brand).filter(Boolean) as string[]}
+        initialTotal={totalCount}
+        initialTotalPages={Math.ceil(totalCount / 20)}
+      />
+    </>
   );
 }

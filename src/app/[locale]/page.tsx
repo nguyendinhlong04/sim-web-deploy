@@ -2,9 +2,16 @@ import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
 import { fetchSoldCountMap, boostSoldCount } from "@/lib/sold-count";
 import { getLandingData } from "@/lib/landing-cache";
+import { getNavCategories, localizedName } from "@/lib/nav-data";
+import { absoluteUrl, localizedAlternates } from "@/lib/seo";
+import StructuredData from "@/components/seo/StructuredData";
 import HomeContent from "./HomeContent";
 
 export const revalidate = 60;
+
+export function generateMetadata({ params }: { params: { locale: string } }) {
+  return { alternates: localizedAlternates(params.locale, "") };
+}
 
 export default async function HomePage({
   params,
@@ -13,8 +20,13 @@ export default async function HomePage({
 }) {
   const locale = params.locale;
 
-  const [enrichedSimProducts, landingData, rawCatalogProducts, rawPosts] =
-    await Promise.all([
+  const [
+    enrichedSimProducts,
+    landingData,
+    rawCatalogProducts,
+    rawPosts,
+    navCategories,
+  ] = await Promise.all([
       prisma.simProduct
         .findMany({
           where: { status: "PUBLISHED", showOnHome: true },
@@ -50,7 +62,23 @@ export default async function HomePage({
         orderBy: { publishedAt: "desc" },
         take: 3,
       }),
+
+      getNavCategories(),
     ]);
+
+  const categoryItemList = navCategories.length
+    ? {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Product categories",
+        itemListElement: navCategories.map((cat, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: localizedName(cat, locale),
+          url: absoluteUrl(`/${locale}/san-pham/${cat.slug}`),
+        })),
+      }
+    : null;
 
   const soldMap = await fetchSoldCountMap(
     enrichedSimProducts.map((p) => p.sku).filter(Boolean)
@@ -104,11 +132,14 @@ export default async function HomePage({
   }));
 
   return (
-    <HomeContent
-      simProducts={simProducts}
-      landing={landingData}
-      catalogProducts={catalogProducts}
-      posts={posts}
-    />
+    <>
+      {categoryItemList && <StructuredData data={categoryItemList} />}
+      <HomeContent
+        simProducts={simProducts}
+        landing={landingData}
+        catalogProducts={catalogProducts}
+        posts={posts}
+      />
+    </>
   );
 }

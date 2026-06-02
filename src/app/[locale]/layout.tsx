@@ -7,7 +7,10 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import VisitorTracker from "@/components/visitor/VisitorTracker";
 import CartProvider from "@/components/cart/CartProvider";
+import SiteStructuredData from "@/components/seo/SiteStructuredData";
 import { getSiteConfig } from "@/lib/site-config";
+import { getNavCategories } from "@/lib/nav-data";
+import { SITE_URL, ogLocale } from "@/lib/seo";
 
 const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), {
   ssr: false,
@@ -30,15 +33,20 @@ export async function generateMetadata({
   const siteName = config.companyName || "Company Website";
 
   return {
-    title: siteName,
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: siteName,
+      template: `%s | ${siteName}`,
+    },
     description: t("heroSubtitle"),
     icons: config.logoUrl
       ? { icon: config.logoUrl, apple: config.logoUrl }
       : undefined,
     openGraph: {
+      siteName,
       title: siteName,
       description: t("heroSubtitle"),
-      locale: params.locale,
+      locale: ogLocale(params.locale),
       type: "website",
     },
   };
@@ -59,10 +67,18 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, config] = await Promise.all([
+  const [messages, config, navCategories] = await Promise.all([
     getMessages(),
     getSiteConfig(),
+    getNavCategories(),
   ]);
+
+  const footerCategories = navCategories.map((cat) => ({
+    slug: cat.slug,
+    name:
+      cat.translations.find((t) => t.locale === params.locale)?.name ??
+      cat.name,
+  }));
 
   const siteConfig = {
     companyName: config.companyName,
@@ -77,11 +93,16 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={params.locale} messages={messages}>
+      <SiteStructuredData locale={params.locale} siteConfig={siteConfig} />
       <CartProvider>
         <Header locale={params.locale} siteConfig={siteConfig} />
         <VisitorTracker />
         <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6">{children}</main>
-        <Footer siteConfig={siteConfig} />
+        <Footer
+          siteConfig={siteConfig}
+          locale={params.locale}
+          categories={footerCategories}
+        />
         <CartDrawer />
       </CartProvider>
       <ChatWidget
