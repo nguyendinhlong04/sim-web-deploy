@@ -12,6 +12,7 @@ import {
   markProxyResult,
   type ProxyRec,
 } from "@/lib/area-check/proxy-pool";
+import { workerEnabled, callWorker } from "@/lib/area-check/worker-client";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
@@ -220,6 +221,14 @@ export async function searchAddressCandidates(
   _housingType: AreaCheckHousingType,
   postalCode: string,
 ): Promise<SearchByPostalOutput> {
+  if (workerEnabled()) {
+    return callWorker<SearchByPostalOutput>("search", {
+      sessionId,
+      service: _service,
+      housingType: _housingType,
+      postalCode,
+    });
+  }
   const postal = normalizePostalCode(postalCode);
   const provider = resolveProvider(postal);
 
@@ -304,6 +313,16 @@ export async function resolveAddressResult(
   candidateId: string,
   upstream?: AreaCheckUpstream,
 ): Promise<ResolveByCandidateOutput> {
+  if (workerEnabled()) {
+    return callWorker<ResolveByCandidateOutput>("resolve", {
+      sessionId,
+      service: _service,
+      housingType: _housingType,
+      postalCode: _postalCode,
+      candidateId,
+      upstream,
+    });
+  }
   // West: pure-node using the serializable upstream blob — any instance, no page.
   if (upstream && upstream.cookies) {
     try {
@@ -342,6 +361,9 @@ export async function resolveBanchiInput(
   banchi: { num1: string; num2?: string; num3?: string },
   buildingType: "1" | "2",
 ): Promise<ResolveByCandidateOutput> {
+  if (workerEnabled()) {
+    return callWorker<ResolveByCandidateOutput>("banchi", { sessionId, banchi, buildingType });
+  }
   const lp = getLivePage(sessionId);
   if (!lp) {
     throw new AreaCheckError("SESSION_EXPIRED", "Browser page expired, please search again", {
