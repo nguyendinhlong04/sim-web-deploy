@@ -4,6 +4,14 @@ import { normalizePostalCode } from "@/lib/area-check/normalizers";
 import { resolveProvider, getUpstreamUrl, type FletsProvider } from "@/lib/area-check/postal-router";
 import { searchEast, stepEast, stepEastBanchi } from "@/lib/area-check/ntt-east-runner";
 import { bootstrapWest, westSearch, westStep } from "@/lib/area-check/ntt-west-runner";
+import {
+  pickProxy,
+  proxyCount,
+  proxyUrl,
+  playwrightProxy,
+  markProxyResult,
+  type ProxyRec,
+} from "@/lib/area-check/proxy-pool";
 import type {
   AddressCandidate,
   AreaCheckHousingType,
@@ -13,7 +21,9 @@ import type {
 } from "@/lib/area-check/types";
 
 const IS_VERCEL = !!process.env.VERCEL;
-let sharedBrowserPromise: Promise<Browser> | null = null;
+// One browser per proxy (key = proxy id, "direct" for no proxy). Reused across
+// sessions so we don't relaunch chromium per request.
+const browsers = new Map<string, Promise<Browser>>();
 
 export { getUpstreamUrl };
 
@@ -51,48 +61,55 @@ async function setupPage(context: any) {
   return page;
 }
 
-async function getSharedBrowser(): Promise<Browser> {
-  if (!sharedBrowserPromise) {
-    sharedBrowserPromise = (async () => {
-      if (IS_VERCEL) {
-        const chromiumBinary = (await import("@sparticuz/chromium")).default as any;
-        chromiumBinary.setHeadlessMode = true;
-        chromiumBinary.setGraphicsMode = false;
-        const execPath = await chromiumBinary.executablePath();
-        console.info("[area-check] chromium binary resolved:", execPath);
+async function launchBrowser(proxy: ProxyRec | null): Promise<Browser> {
+  const proxyCfg = proxy ? (playwrightProxy(proxy) as any) : undefined;
+  if (IS_VERCEL) {
+    const chromiumBinary = (await import("@sparticuz/chromium")).default as any;
+    chromiumBinary.setHeadlessMode = true;
+    chromiumBinary.setGraphicsMode = false;
+    const execPath = await chromiumBinary.executablePath();
+    console.info("[area-check] chromium binary resolved:", execPath, "proxy:", proxy?.host ?? "direct");
 
-        const { chromium } = await import("playwright-core");
-        return chromium.launch({
-          args: [
-            ...chromiumBinary.args,
-            "--disable-dev-shm-usage",
-            "--disable-gpu",
-            "--single-process",
-          ],
-          executablePath: execPath,
-          headless: true,
-        });
-      }
-
-      const { chromium } = await import("playwright-core");
-      try {
-        return await chromium.launch({ headless: true });
-      } catch {
-        try {
-          return await chromium.launch({ channel: "msedge", headless: true });
-        } catch {
-          return await chromium.launch({ channel: "chrome", headless: true });
-        }
-      }
-    })().catch((err) => {
-      sharedBrowserPromise = null;
-      throw new AreaCheckError(
-        "INTERNAL_ERROR",
-        `Browser launch failed: ${err?.message ?? err}`,
-      );
+    const { chromium } = await import("playwright-core");
+    return chromium.launch({
+      args: [...chromiumBinary.args, "--disable-dev-shm-usage", "--disable-gpu", "--single-process"],
+      executablePath: execPath,
+      headless: true,
+      ...(proxyCfg ? { proxy: proxyCfg } : {}),
     });
   }
-  return sharedBrowserPromise;
+
+  const { chromium } = await import("playwright-core");
+  const base = { headless: true, ...(proxyCfg ? { proxy: proxyCfg } : {}) };
+  try {
+    return await chromium.launch(base);
+  } catch {
+    try {
+      return await chromium.launch({ ...base, channel: "msedge" });
+    } catch {
+      return await chromium.launch({ ...base, channel: "chrome" });
+    }
+  }
+}
+
+function getBrowserForProxy(proxy: ProxyRec | null): Promise<Browser> {
+  const key = proxy?.id ?? "direct";
+  let p = browsers.get(key);
+  if (!p) {
+    p = launchBrowser(proxy).catch((err) => {
+      browsers.delete(key);
+      throw new AreaCheckError("INTERNAL_ERROR", `Browser launch failed: ${err?.message ?? err}`);
+    });
+    browsers.set(key, p);
+  }
+  return p;
+}
+
+function dropBrowser(proxy: ProxyRec | null): void {
+  const key = proxy?.id ?? "direct";
+  const p = browsers.get(key);
+  browsers.delete(key);
+  p?.then((b) => b.close().catch(() => {})).catch(() => {});
 }
 
 // --------------- Live page pool ---------------
@@ -120,7 +137,11 @@ function cleanExpiredPages() {
   }
 }
 
-async function createLivePage(sessionId: string, provider: FletsProvider): Promise<LivePage> {
+async function createLivePage(
+  sessionId: string,
+  provider: FletsProvider,
+  proxy: ProxyRec | null,
+): Promise<LivePage> {
   cleanExpiredPages();
 
   // Close existing page for this session if any
@@ -131,12 +152,12 @@ async function createLivePage(sessionId: string, provider: FletsProvider): Promi
     livePages.delete(sessionId);
   }
 
-  const browser = await getSharedBrowser();
+  const browser = await getBrowserForProxy(proxy);
   let context;
   try {
     context = await browser.newContext();
   } catch (err) {
-    sharedBrowserPromise = null;
+    dropBrowser(proxy);
     throw new AreaCheckError("INTERNAL_ERROR", `Browser context failed: ${(err as any)?.message}`);
   }
   const page = await setupPage(context);
@@ -169,13 +190,13 @@ export function disposeLiveRunnerSession(sessionId: string) {
 
 // Run a throwaway browser page just long enough to mint valid upstream cookies,
 // then close it. West never keeps a live page — its steps are pure-node.
-async function withBootstrapPage<T>(fn: (page: any) => Promise<T>): Promise<T> {
-  const browser = await getSharedBrowser();
+async function withBootstrapPage<T>(proxy: ProxyRec | null, fn: (page: any) => Promise<T>): Promise<T> {
+  const browser = await getBrowserForProxy(proxy);
   let context;
   try {
     context = await browser.newContext();
   } catch (err) {
-    sharedBrowserPromise = null;
+    dropBrowser(proxy);
     throw new AreaCheckError("INTERNAL_ERROR", `Browser context failed: ${(err as any)?.message}`);
   }
   const page = await setupPage(context);
@@ -202,18 +223,25 @@ export async function searchAddressCandidates(
   const postal = normalizePostalCode(postalCode);
   const provider = resolveProvider(postal);
 
-  // West: transient browser bootstrap → pure-node search (stateless after this).
-  // The bootstrap (datacenter IP → flets-w.com behind an F5 WAF) is flaky on
-  // serverless: a single attempt often lands on /cmn/busy or times out. Retry the
-  // whole bootstrap+search a few times before surfacing the fallback.
+  // West: transient browser bootstrap → pure-node search. NTT's F5 WAF blocks
+  // datacenter IPs intermittently, so we rotate across residential proxies and
+  // fail over: pick a proxy → bootstrap+search → on /cmn/busy etc. mark it failed
+  // and try the next. With no proxies configured it falls back to direct.
   if (provider === "ntt_west") {
+    const tried = new Set<string>();
+    const nProxies = await proxyCount();
+    const maxAttempts = nProxies > 0 ? Math.min(nProxies + 1, 5) : 3;
     let lastError: unknown;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) await new Promise((r) => setTimeout(r, 1200 + attempt * 1200));
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 800 + attempt * 600));
+      const proxy = await pickProxy(tried);
+      if (proxy) tried.add(proxy.id);
+      const pUrl = proxy ? proxyUrl(proxy) : undefined;
       try {
-        const { cookies, csrf } = await withBootstrapPage((page) => bootstrapWest(page));
-        const upstream: AreaCheckUpstream = { cookies, csrf, sel: {}, level: "", chomeList: [] };
+        const { cookies, csrf } = await withBootstrapPage(proxy, (page) => bootstrapWest(page));
+        const upstream: AreaCheckUpstream = { cookies, csrf, sel: {}, level: "", chomeList: [], proxyUrl: pUrl };
         const { candidates } = await westSearch(upstream, postal);
+        if (proxy) markProxyResult(proxy.id, true);
         return {
           candidates,
           rawTextSnippet: candidates.map((c) => c.label).join(" / ").slice(0, 4000),
@@ -222,9 +250,12 @@ export async function searchAddressCandidates(
         };
       } catch (error) {
         lastError = error;
-        // A genuine "no address for this postal" is final — don't retry it.
-        if (error instanceof AreaCheckError && error.code === "NO_ADDRESS_FOUND") throw error;
-        console.warn(`[area-check] west search attempt ${attempt} failed:`, (error as any)?.message);
+        // "No address for this postal" means the proxy WORKED (NTT answered) — it's
+        // final, not a proxy fault.
+        const isNoAddr = error instanceof AreaCheckError && error.code === "NO_ADDRESS_FOUND";
+        if (proxy) markProxyResult(proxy.id, isNoAddr, (error as any)?.message);
+        if (isNoAddr) throw error;
+        console.warn(`[area-check] west search attempt ${attempt} (proxy ${proxy?.host ?? "direct"}) failed:`, (error as any)?.message);
       }
     }
     if (lastError instanceof AreaCheckError) throw lastError;
@@ -233,14 +264,33 @@ export async function searchAddressCandidates(
     throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
   }
 
-  // East: keep a live browser page for the duration of the flow.
-  const lp = await createLivePage(sessionId, provider);
-  try {
-    return await searchEast(lp.page, postal);
-  } catch (error) {
-    disposeLiveRunnerSession(sessionId);
-    if (error instanceof AreaCheckError) throw error;
-    const msg = (error as any)?.message ?? String(error);
+  // East: keep a live browser page (bound to the chosen proxy) for the flow;
+  // rotate proxy on failure.
+  {
+    const tried = new Set<string>();
+    const nProxies = await proxyCount();
+    const maxAttempts = nProxies > 0 ? Math.min(nProxies + 1, 3) : 1;
+    let lastError: unknown;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 800));
+      const proxy = await pickProxy(tried);
+      if (proxy) tried.add(proxy.id);
+      try {
+        const lp = await createLivePage(sessionId, provider, proxy);
+        const r = await searchEast(lp.page, postal);
+        if (proxy) markProxyResult(proxy.id, true);
+        return r;
+      } catch (error) {
+        lastError = error;
+        const isNoAddr = error instanceof AreaCheckError && error.code === "NO_ADDRESS_FOUND";
+        if (proxy) markProxyResult(proxy.id, isNoAddr, (error as any)?.message);
+        disposeLiveRunnerSession(sessionId);
+        if (isNoAddr) throw error;
+        console.warn(`[area-check] east search attempt ${attempt} (proxy ${proxy?.host ?? "direct"}) failed:`, (error as any)?.message);
+      }
+    }
+    if (lastError instanceof AreaCheckError) throw lastError;
+    const msg = (lastError as any)?.message ?? String(lastError);
     console.error("[area-check] east search failed:", msg);
     throw new AreaCheckError("UPSTREAM_TIMEOUT", `Search failed: ${msg}`, { retryable: true });
   }

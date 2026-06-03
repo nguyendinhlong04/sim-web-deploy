@@ -618,3 +618,28 @@ model SiteConfig {
   // Timestamps
   updatedAt      DateTime @updatedAt
 }
+
+// ── Area-check residential proxies ───────────────────────
+// Outbound proxies for the /home-wifi NTT area check. NTT's F5 WAF intermittently
+// blocks datacenter IPs (Vercel), so requests are routed through residential
+// proxies. The runner rotates across enabled proxies and fails over on /cmn/busy.
+model AreaProxy {
+  id         String    @id @default(cuid())
+  label      String
+  protocol   String    @default("http") // http | https (socks not supported)
+  host       String
+  port       Int
+  username   String?
+  password   String?
+  enabled    Boolean   @default(true)
+  priority   Int       @default(100) // lower = tried first
+  failCount  Int       @default(0)
+  lastOkAt   DateTime?
+  lastFailAt DateTime?
+  lastError  String?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([enabled, priority])
+}

@@ -158,6 +158,7 @@ export default function AdminNav() {
   ];
 
   const isSettingsActive = pathname?.startsWith("/admin/settings");
+  const isProxyActive = pathname?.startsWith("/admin/proxies");
 
   return (
     <>
@@ -168,6 +169,14 @@ export default function AdminNav() {
         {groups.map((group) => (
           <DropdownGroup key={group.key} group={group} pathname={pathname} />
         ))}
+        <Link
+          href="/admin/proxies"
+          className={`rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 hover:text-gray-900 ${
+            isProxyActive ? "font-semibold text-blue-600" : "text-gray-600"
+          }`}
+        >
+          Proxy
+        </Link>
         <Link
           href="/admin/settings"
           className={`rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 hover:text-gray-900 ${

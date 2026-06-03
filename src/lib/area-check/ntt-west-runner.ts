@@ -1,5 +1,6 @@
 import { AreaCheckError } from "./errors";
 import { cacheGet, cacheSet, CACHE_TTL } from "./area-cache";
+import { nodeFetch } from "./proxy-fetch";
 import { normalizePostalCode, normalizeText } from "./normalizers";
 import { FLETS_WEST_URL } from "./postal-router";
 import type {
@@ -122,11 +123,11 @@ function headers(up: AreaCheckUpstream, extra?: Record<string, string>) {
 }
 
 async function apiPost(up: AreaCheckUpstream, body: unknown): Promise<any> {
-  const res = await fetch(BASE + "/area/addressSearch", {
+  const res = await nodeFetch(BASE + "/area/addressSearch", {
     method: "POST",
     headers: headers(up, { "content-type": "application/json", "x-csrf-token": up.csrf || "" }),
     body: JSON.stringify(body),
-  });
+  }, up.proxyUrl);
   up.cookies = mergeSetCookie(up.cookies, res);
   const j = await res.json().catch(() => ({}));
   if (j && j.csrfToken) up.csrf = j.csrfToken;
@@ -324,7 +325,7 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
   };
   const sleep = (m: number) => new Promise((r) => setTimeout(r, m));
   const readResult = async (): Promise<string> => {
-    const r = await fetch(BASE + "/area/result", { headers: headers(up) });
+    const r = await nodeFetch(BASE + "/area/result", { headers: headers(up) }, up.proxyUrl);
     up.cookies = mergeSetCookie(up.cookies, r);
     return (await r.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   };
@@ -332,14 +333,14 @@ async function finalize(up: AreaCheckUpstream): Promise<StepResult> {
 
   let text = "";
   for (let attempt = 0; attempt < 2; attempt++) {
-    const sr = await fetch(BASE + "/area/searchResult", {
+    const sr = await nodeFetch(BASE + "/area/searchResult", {
       method: "POST",
       headers: headers(up, { "content-type": "application/json", "x-csrf-token": up.csrf || "" }),
       body: JSON.stringify({ addressUserSelect: full, addressSearchConf: full, addressSearchInput: SEARCH_RESULT_INPUT }),
-    });
+    }, up.proxyUrl);
     up.cookies = mergeSetCookie(up.cookies, sr);
     await sr.text().catch(() => "");
-    const ol = await fetch(BASE + "/area/result/openLoading", { headers: headers(up) });
+    const ol = await nodeFetch(BASE + "/area/result/openLoading", { headers: headers(up) }, up.proxyUrl);
     up.cookies = mergeSetCookie(up.cookies, ol);
     await ol.text().catch(() => "");
     for (let i = 0; i < 6; i++) {

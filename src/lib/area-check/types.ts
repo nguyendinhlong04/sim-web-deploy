@@ -66,6 +66,9 @@ export type AreaCheckUpstream = {
   level?: string;
   chomeList?: Array<Record<string, string>>;
   eastPath?: string[];
+  // Residential proxy URL (with creds) this session's NTT traffic routes through.
+  // Carried in the encrypted state token so every pure-node step uses the same IP.
+  proxyUrl?: string;
 };
 
 export type ServiceResult = {
