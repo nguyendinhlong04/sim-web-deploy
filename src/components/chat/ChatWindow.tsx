@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Socket } from "socket.io-client";
-import { CHAT_EVENTS } from "@/lib/chat-events";
 import ChatBubble from "./ChatBubble";
 import ChatInput from "./ChatInput";
 import ChatRating from "./ChatRating";
 import PreChatForm from "./PreChatForm";
-import { X, Minus, Wifi, WifiOff } from "lucide-react";
+import { X, Minus } from "lucide-react";
+
+// Chat backend is SimCard (ASP.NET Core) — endpoints are public/anonymous
+// (WebChatController), CORS-whitelisted for this site's origin. visitorId acts
+// as the "auth": a random UUID nobody else can guess.
+const SIMCARD_API = process.env.NEXT_PUBLIC_SIMCARD_API_URL || "http://localhost:5002";
 
 interface Message {
   id: string;
@@ -22,8 +25,63 @@ interface Message {
   createdAt: string;
 }
 
+interface SimCardMessage {
+  id: number;
+  direction: "in" | "out";
+  contentType: string;
+  text?: string | null;
+  attachmentsJson?: string | null;
+  sentAt?: string | null;
+}
+
+function mapMessage(m: SimCardMessage, conversationId: string): Message {
+  let metadata: string | undefined;
+  let content = m.text || "";
+  let messageType = "TEXT";
+
+  if (m.contentType === "image" || m.contentType === "file" || m.contentType === "product") {
+    let first: Record<string, unknown> | null = null;
+    try {
+      const atts = m.attachmentsJson ? JSON.parse(m.attachmentsJson) : [];
+      first = Array.isArray(atts) ? atts[0] : null;
+    } catch {
+      first = null;
+    }
+    if (first) {
+      if (m.contentType === "product") {
+        messageType = "PRODUCT";
+        metadata = JSON.stringify({
+          productName: first.productName,
+          productSlug: first.productSlug,
+          productPrice: first.productPrice,
+          productPromoPrice: first.productPromoPrice,
+          productImage: first.productImage,
+        });
+      } else {
+        messageType = m.contentType === "image" ? "IMAGE" : "FILE";
+        metadata = JSON.stringify({
+          url: first.url,
+          fileName: first.fileName,
+          fileSize: first.size,
+        });
+        content = content || (first.fileName as string) || "";
+      }
+    }
+  }
+
+  return {
+    id: String(m.id),
+    conversationId,
+    senderType: m.direction === "in" ? "VISITOR" : "AGENT",
+    messageType,
+    content,
+    metadata,
+    isRead: true,
+    createdAt: m.sentAt || new Date().toISOString(),
+  };
+}
+
 interface ChatWindowProps {
-  socket: Socket | null;
   visitorId: string;
   locale: string;
   onClose: () => void;
@@ -45,7 +103,6 @@ interface ChatWindowProps {
 }
 
 export default function ChatWindow({
-  socket,
   visitorId,
   locale,
   onClose,
@@ -55,17 +112,8 @@ export default function ChatWindow({
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  // Mirror of conversationId so socket listeners always read the latest value
-  // (the listener effect subscribes once and would otherwise close over a stale
-  // null during the create round-trip, dropping live messages).
-  const conversationIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    conversationIdRef.current = conversationId;
-  }, [conversationId]);
   const [conversationStatus, setConversationStatus] = useState<string>("WAITING");
-  const [agentsOnline, setAgentsOnline] = useState(false);
   const [showPreChat, setShowPreChat] = useState(true);
-  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasInitRef = useRef(false);
   const startingRef = useRef(false);
@@ -112,22 +160,21 @@ export default function ChatWindow({
     const loadExisting = async () => {
       try {
         // Read-only existence probe: restores an in-progress chat without
-        // creating one. A brand-new visitor gets `null` here and stays on the
-        // pre-chat form (the conversation is created via socket once they
-        // submit/skip it).
-        const checkRes = await fetch("/api/chat/conversations", {
+        // creating one. A brand-new visitor gets 404 here and stays on the
+        // pre-chat form (the conversation is created when they submit/skip it).
+        const checkRes = await fetch(`${SIMCARD_API}/api/webchat/conversations`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ visitorId, visitorLocale: locale, checkOnly: true }),
         });
         if (checkRes.ok) {
           const conv = await checkRes.json();
-          if (conv?.id) {
-            setConversationId(conv.id);
-            setMessages(conv.messages ?? []);
-            setConversationStatus(conv.status);
+          if (conv?.conversationId) {
+            const id = String(conv.conversationId);
+            setConversationId(id);
+            setMessages((conv.messages || []).map((m: SimCardMessage) => mapMessage(m, id)));
+            setConversationStatus(conv.status === "resolved" ? "CLOSED" : "ACTIVE");
             setShowPreChat(false);
-            socket?.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
           }
         }
       } catch {
@@ -136,67 +183,26 @@ export default function ChatWindow({
     };
 
     loadExisting();
-  }, [visitorId, locale, socket]);
+  }, [visitorId, locale]);
 
-  // Optional socket listeners — instant delivery when a socket server is
-  // reachable (custom server.ts). Chat still works fully without it via polling.
-  useEffect(() => {
-    if (!socket) return;
-    const onConnect = () => {
-      if (conversationIdRef.current) {
-        socket.emit(CHAT_EVENTS.JOIN_ROOM, {
-          conversationId: conversationIdRef.current,
-        });
-      }
-    };
-
-    const onNewMessage = (msg: Message) => {
-      if (msg.conversationId === conversationIdRef.current) {
-        mergeMessages([msg]);
-      }
-    };
-
-    const onTypingStart = () => setIsTyping(true);
-    const onTypingStop = () => setIsTyping(false);
-    const onAgentsStatus = (data: { online: boolean }) => setAgentsOnline(data.online);
-    const onConvClosed = (data: { conversationId: string }) => {
-      if (data.conversationId === conversationIdRef.current) {
-        setConversationStatus("CLOSED");
-      }
-    };
-
-    socket.on("connect", onConnect);
-    socket.on(CHAT_EVENTS.NEW_MESSAGE, onNewMessage);
-    socket.on(CHAT_EVENTS.TYPING_START, onTypingStart);
-    socket.on(CHAT_EVENTS.TYPING_STOP, onTypingStop);
-    socket.on(CHAT_EVENTS.AGENTS_STATUS, onAgentsStatus);
-    socket.on(CHAT_EVENTS.CLOSE_CONVERSATION, onConvClosed);
-
-    return () => {
-      socket.off("connect", onConnect);
-      socket.off(CHAT_EVENTS.NEW_MESSAGE, onNewMessage);
-      socket.off(CHAT_EVENTS.TYPING_START, onTypingStart);
-      socket.off(CHAT_EVENTS.TYPING_STOP, onTypingStop);
-      socket.off(CHAT_EVENTS.AGENTS_STATUS, onAgentsStatus);
-      socket.off(CHAT_EVENTS.CLOSE_CONVERSATION, onConvClosed);
-    };
-  }, [socket, mergeMessages]);
-
-  // HTTP polling — the reliable transport. Fetches the conversation (messages +
-  // status) every few seconds so chat works even with no socket server (Vercel).
+  // HTTP polling — the only transport (SimCard exposes no anonymous realtime
+  // channel to visitors; staff replies are picked up here within ~3s).
   useEffect(() => {
     if (!conversationId) return;
     let cancelled = false;
     const poll = async () => {
       try {
-        const res = await fetch(`/api/chat/conversations/${conversationId}`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `${SIMCARD_API}/api/webchat/conversations/${conversationId}/messages?visitorId=${encodeURIComponent(visitorId)}`,
+          { cache: "no-store" }
+        );
         if (!res.ok || cancelled) return;
-        const conv = await res.json();
+        const data = await res.json();
         if (cancelled) return;
-        if (Array.isArray(conv.messages)) mergeMessages(conv.messages);
-        if (conv.status) setConversationStatus(conv.status);
+        if (Array.isArray(data.messages)) {
+          mergeMessages(data.messages.map((m: SimCardMessage) => mapMessage(m, conversationId)));
+        }
+        if (data.status) setConversationStatus(data.status === "resolved" ? "CLOSED" : "ACTIVE");
       } catch {
         /* ignore */
       }
@@ -207,31 +213,12 @@ export default function ChatWindow({
       cancelled = true;
       clearInterval(interval);
     };
-  }, [conversationId, mergeMessages]);
-
-  // Agent online status (polled; socket updates it too when connected).
-  useEffect(() => {
-    let cancelled = false;
-    const check = () => {
-      fetch("/api/chat/online-status", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((d) => {
-          if (!cancelled) setAgentsOnline(!!d.online);
-        })
-        .catch(() => {});
-    };
-    check();
-    const interval = setInterval(check, 20000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
+  }, [conversationId, visitorId, mergeMessages]);
 
   // Scroll on new messages
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isTyping, scrollToBottom]);
+  }, [messages, scrollToBottom]);
 
   const startConversation = async (preChatData: { name?: string; email?: string }) => {
     setShowPreChat(false);
@@ -242,9 +229,7 @@ export default function ChatWindow({
     const isMobile = /Mobile|Android|iPhone/i.test(ua);
 
     try {
-      // Create/resume over HTTP (works without a socket server). The server
-      // resumes by email when provided and returns the conversation + history.
-      const res = await fetch("/api/chat/conversations", {
+      const res = await fetch(`${SIMCARD_API}/api/webchat/conversations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -254,17 +239,16 @@ export default function ChatWindow({
           visitorLocale: locale,
           visitorDevice: isMobile ? "mobile" : "desktop",
           visitorBrowser: getBrowserName(ua),
-          visitorOs: getOSName(ua),
           pageUrl: window.location.href,
         }),
       });
       if (res.ok) {
         const conv = await res.json();
-        if (conv?.id) {
-          setConversationId(conv.id);
-          setConversationStatus(conv.status ?? "WAITING");
-          setMessages(conv.messages ?? []);
-          socket?.emit(CHAT_EVENTS.JOIN_ROOM, { conversationId: conv.id });
+        if (conv?.conversationId) {
+          const id = String(conv.conversationId);
+          setConversationId(id);
+          setConversationStatus(conv.status === "resolved" ? "CLOSED" : "ACTIVE");
+          setMessages((conv.messages || []).map((m: SimCardMessage) => mapMessage(m, id)));
         }
       }
     } catch {
@@ -278,17 +262,12 @@ export default function ChatWindow({
     const id = conversationId;
     if (!id) return;
     try {
-      const res = await fetch(`/api/chat/conversations/${id}/messages`, {
+      const res = await fetch(`${SIMCARD_API}/api/webchat/conversations/${id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          senderType: "VISITOR",
-          senderId: visitorId,
-          messageType: "TEXT",
-          content,
-        }),
+        body: JSON.stringify({ visitorId, contentType: "text", text: content }),
       });
-      if (res.ok) mergeMessages([await res.json()]);
+      if (res.ok) mergeMessages([mapMessage(await res.json(), id)]);
     } catch {
       /* ignore */
     }
@@ -302,48 +281,34 @@ export default function ChatWindow({
     formData.append("file", file);
 
     try {
-      const upRes = await fetch("/api/upload", { method: "POST", body: formData });
+      const upRes = await fetch(`${SIMCARD_API}/api/webchat/attachments/upload`, {
+        method: "POST",
+        body: formData,
+      });
       if (!upRes.ok) throw new Error("Upload failed");
       const { url } = await upRes.json();
 
-      const isImage = file.type.startsWith("image/");
-      const res = await fetch(`/api/chat/conversations/${id}/messages`, {
+      const res = await fetch(`${SIMCARD_API}/api/webchat/conversations/${id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          senderType: "VISITOR",
-          senderId: visitorId,
-          messageType: isImage ? "IMAGE" : "FILE",
-          content: file.name,
-          metadata: JSON.stringify({
-            url,
-            fileName: file.name,
-            fileSize: file.size,
-            fileType: file.type,
-          }),
+          visitorId,
+          contentType: "image",
+          attachmentsJson: JSON.stringify([{ url, fileName: file.name, size: file.size }]),
         }),
       });
-      if (res.ok) mergeMessages([await res.json()]);
+      if (res.ok) mergeMessages([mapMessage(await res.json(), id)]);
     } catch {
       alert("Failed to upload file. Please try again.");
     }
   };
 
-  const handleTyping = (typing: boolean) => {
-    // Typing indicators are best-effort over socket only (cosmetic).
-    if (!conversationId || !socket) return;
-    socket.emit(
-      typing ? CHAT_EVENTS.TYPING_START : CHAT_EVENTS.TYPING_STOP,
-      { conversationId, senderType: "VISITOR" }
-    );
-  };
-
   const handleRate = async (rating: number) => {
     if (!conversationId) return;
-    await fetch(`/api/chat/conversations/${conversationId}`, {
+    await fetch(`${SIMCARD_API}/api/webchat/conversations/${conversationId}/rating`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rating }),
+      body: JSON.stringify({ visitorId, rating }),
     }).catch(() => {});
   };
 
@@ -363,26 +328,14 @@ export default function ChatWindow({
       }
     >
       {/* Header */}
-      <div className="flex items-center justify-between bg-blue-600 px-4 py-3">
+      <div className="flex items-center justify-between bg-accent px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
             <svg className="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
               <path d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7z" />
             </svg>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-white">{t.title}</p>
-            <div className="flex items-center gap-1">
-              {agentsOnline ? (
-                <Wifi size={10} className="text-green-300" />
-              ) : (
-                <WifiOff size={10} className="text-blue-200" />
-              )}
-              <span className="text-[10px] text-blue-200">
-                {agentsOnline ? "Online" : t.offline}
-              </span>
-            </div>
-          </div>
+          <p className="text-sm font-semibold text-white">{t.title}</p>
         </div>
         <div className="flex items-center gap-1">
           {!isFullScreen && (
@@ -428,17 +381,6 @@ export default function ChatWindow({
                 locale={locale}
               />
             ))}
-            {isTyping && (
-              <div className="my-1 flex justify-start">
-                <div className="rounded-2xl rounded-bl-md bg-gray-100 px-4 py-2">
-                  <div className="flex gap-1">
-                    <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-gray-400" style={{ animationDelay: "0ms" }} />
-                    <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-gray-400" style={{ animationDelay: "150ms" }} />
-                    <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-gray-400" style={{ animationDelay: "300ms" }} />
-                  </div>
-                </div>
-              </div>
-            )}
             {conversationStatus === "CLOSED" && (
               <ChatRating
                 onRate={handleRate}
@@ -456,7 +398,7 @@ export default function ChatWindow({
         <ChatInput
           onSend={sendMessage}
           onSendFile={sendFile}
-          onTyping={handleTyping}
+          onTyping={() => {}}
           placeholder={t.placeholder}
           disabled={false}
         />
@@ -471,14 +413,5 @@ function getBrowserName(ua: string): string {
   if (ua.includes("Edg")) return "Edge";
   if (ua.includes("Chrome")) return "Chrome";
   if (ua.includes("Safari")) return "Safari";
-  return "Other";
-}
-
-function getOSName(ua: string): string {
-  if (ua.includes("Windows")) return "Windows";
-  if (ua.includes("Mac")) return "macOS";
-  if (ua.includes("Linux")) return "Linux";
-  if (ua.includes("Android")) return "Android";
-  if (ua.includes("iPhone") || ua.includes("iPad")) return "iOS";
   return "Other";
 }

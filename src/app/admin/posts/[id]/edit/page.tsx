@@ -17,7 +17,7 @@ export default function AdminPostEditPage({ params }: AdminPostEditPageProps) {
 
   return (
     <section className="space-y-4">
-      <p className="text-sm text-gray-500">Redirecting...</p>
+      <p className="text-[13.5px] text-ink-3">Redirecting...</p>
     </section>
   );
 }

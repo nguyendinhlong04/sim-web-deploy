@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
 const STATUS_OPTIONS = ["", "DRAFT", "PUBLISHED"] as const;
@@ -98,22 +99,29 @@ export default function AdminPostsPage() {
     });
   };
 
+  const thCls =
+    "px-[18px] py-[13px] font-mono text-[10.5px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]";
+  const tdCls = "px-[18px] py-[13px]";
+
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">{t("posts.title")}</h1>
+    <section className="mx-auto w-full max-w-[1200px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-.02em]">
+          {t("posts.title")}
+        </h1>
         <Link
           href="/admin/posts/new"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          className="flex items-center gap-2 rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition hover:bg-accent-dark"
         >
+          <Plus size={15} strokeWidth={2.2} />
           {t("posts.newPost")}
         </Link>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-[22px] flex flex-wrap gap-3">
         <select
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+          className="h-[42px] rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#3F4754] focus:border-accent focus:outline-none"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
         >
@@ -127,98 +135,103 @@ export default function AdminPostsPage() {
 
       {/* Posts Table */}
       {loading ? (
-        <p className="text-sm text-gray-500">{t("common.loading")}</p>
+        <p className="mt-5 text-[13.5px] text-ink-3">{t("common.loading")}</p>
       ) : posts.length === 0 ? (
-        <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+        <div className="mt-5 rounded-[18px] border border-dashed border-[#D6DAE2] bg-white p-12 text-center text-[13.5px] text-ink-3">
           {t("posts.noPostsFound")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3">{t("posts.post")}</th>
-                <th className="px-4 py-3">{t("posts.category")}</th>
-                <th className="px-4 py-3">{t("posts.author")}</th>
-                <th className="px-4 py-3">{t("posts.publishedDate")}</th>
-                <th className="px-4 py-3">{t("common.status")}</th>
-                <th className="px-4 py-3 text-right">{t("common.actions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {posts.map((p) => (
-                <tr key={p.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {getFeaturedImg(p) ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={getFeaturedImg(p)!}
-                          alt=""
-                          className="h-10 w-10 rounded object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded bg-gray-100 text-xs text-gray-400">
-                          IMG
+        <div className="mt-5 overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#ECEEF2] bg-[#FAFBFC]">
+                  <th className={thCls}>{t("posts.post")}</th>
+                  <th className={thCls}>{t("posts.category")}</th>
+                  <th className={thCls}>{t("posts.author")}</th>
+                  <th className={thCls}>{t("posts.publishedDate")}</th>
+                  <th className={thCls}>{t("common.status")}</th>
+                  <th className={`${thCls} text-right`}>{t("common.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="border-t border-[#F2F3F6] transition-colors hover:bg-[#FAFBFC]"
+                  >
+                    <td className={tdCls}>
+                      <div className="flex items-center gap-3">
+                        {getFeaturedImg(p) ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={getFeaturedImg(p)!}
+                            alt=""
+                            className="h-11 w-11 shrink-0 rounded-[11px] object-cover"
+                          />
+                        ) : (
+                          <div className="h-11 w-11 shrink-0 rounded-[11px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_7px,#F7F9FC_7px_14px)]" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="max-w-[320px] text-[13.5px] font-semibold text-[#0E1116]">
+                            {getTitle(p)}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11px] text-[#9AA3B2]">
+                            /{p.slug}
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <div className="font-medium text-gray-900">
-                          {getTitle(p)}
-                        </div>
-                        <div className="text-xs text-gray-400">/{p.slug}</div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    {p.category ? (
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-                        {p.category}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">
-                    {p.author?.name ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">
-                    {formatDate(p.publishedAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => toggleStatus(p)}
-                      className={`rounded px-2 py-0.5 text-xs font-medium ${
-                        p.status === "PUBLISHED"
-                          ? "bg-green-50 text-green-700"
-                          : "bg-yellow-50 text-yellow-700"
-                      }`}
-                    >
-                      {p.status}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        href={`/admin/posts/${p.id}`}
-                        className="rounded border border-gray-200 px-3 py-1 text-xs hover:bg-gray-50"
-                      >
-                        {t("common.edit")}
-                      </Link>
+                    </td>
+                    <td className={tdCls}>
+                      {p.category ? (
+                        <span className="rounded-md bg-[#EFF6FF] px-2 py-[3px] font-mono text-[10.5px] font-semibold text-accent">
+                          {p.category}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-[#9AA3B2]">—</span>
+                      )}
+                    </td>
+                    <td className={`${tdCls} text-[13px] text-ink-2`}>
+                      {p.author?.name ?? "—"}
+                    </td>
+                    <td className={`${tdCls} text-[13px] text-ink-2`}>
+                      {formatDate(p.publishedAt)}
+                    </td>
+                    <td className={tdCls}>
                       <button
                         type="button"
-                        onClick={() => handleDelete(p.id)}
-                        className="rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+                        onClick={() => toggleStatus(p)}
+                        className={`rounded-badge px-[9px] py-[3px] font-mono text-[10px] font-semibold ${
+                          p.status === "PUBLISHED"
+                            ? "bg-[#EAFBF2] text-ok"
+                            : "bg-[#FFF6E8] text-warn"
+                        }`}
                       >
-                        {t("common.delete")}
+                        {p.status}
                       </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td className={tdCls}>
+                      <div className="flex items-center justify-end gap-[7px]">
+                        <Link
+                          href={`/admin/posts/${p.id}`}
+                          className="rounded-[9px] border border-[#E6E9EE] px-3 py-1.5 text-xs font-semibold text-[#3F4754] transition-colors hover:bg-[#F5F6F9]"
+                        >
+                          {t("common.edit")}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p.id)}
+                          className="rounded-[9px] border border-[#FADADA] px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
+                        >
+                          {t("common.delete")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>

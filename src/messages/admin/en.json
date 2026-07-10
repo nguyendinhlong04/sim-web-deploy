@@ -43,6 +43,7 @@
     "saved": "Saved",
     "orEnterUrlDirectly": "Or enter URL directly",
     "dragDropOrBrowse": "Drag & drop an image here, or",
+    "dragDropOrSelect": "Drag & drop or choose an image",
     "browse": "browse",
     "noImage": "No image",
     "words": "words",
@@ -54,7 +55,7 @@
     "shop": "Shop",
     "content": "Content",
     "marketing": "Marketing",
-    "landing": "Electronics",
+    "landing": "Landing",
     "about": "About",
     "orders": "Orders",
     "simProducts": "SIM Products",
@@ -70,13 +71,35 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "subtitle": "Overview of visitors and recent content updates."
+    "subtitle": "Overview of visitors and recent content updates.",
+    "eyebrow": "Overview",
+    "quickAccess": "Quick access",
+    "cards": {
+      "products": "Manage tech products",
+      "simProducts": "SIM & data plans",
+      "orders": "Track & process",
+      "categories": "Product groups",
+      "posts": "News & guides",
+      "comments": "Moderate feedback",
+      "marketing": "Campaigns & analytics",
+      "settings": "Company info",
+      "media": "Image library",
+      "landing": "Homepage content",
+      "about": "About page content",
+      "campaigns": "UTM links & click tracking",
+      "analytics": "Traffic & user behavior",
+      "proxies": "Coverage-check proxies"
+    },
+    "groupSystem": "System"
   },
   "login": {
     "title": "Admin Login",
+    "subtitle": "Access the SkyMobile admin panel",
     "email": "Email",
+    "emailPlaceholder": "you@skymobile.jp",
     "password": "Password",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "footer": "© 2026 SkyMobile · Internal"
   },
   "settings": {
     "title": "Settings",
@@ -92,6 +115,8 @@
     "email": "Email",
     "logo": "Logo",
     "uploadLogo": "Upload Logo",
+    "uploadNewLogo": "Upload new logo",
+    "removeLogo": "Remove current logo",
     "orEnterLogoUrl": "Or enter logo URL directly",
     "storageConfig": "Storage Configuration (Google Cloud Storage)",
     "projectId": "Project ID",
@@ -143,7 +168,7 @@
     "empty": "empty"
   },
   "products": {
-    "title": "Products",
+    "title": "Tech Products",
     "addProduct": "Add product",
     "manageProducts": "Manage products",
     "searchPlaceholder": "Search by name, SKU...",
@@ -218,6 +243,7 @@
     "group": "Group",
     "provider": "Provider",
     "price": "Price",
+    "firstMonth": "first month",
     "status": "Status",
     "homepage": "Homepage",
     "actions": "Actions"
@@ -226,6 +252,7 @@
     "newProduct": "New SIM Product",
     "editProduct": "Edit SIM Product",
     "mediaSection": "Images & Videos",
+    "uploadMedia": "Upload image / video",
     "orAddVideoUrl": "Or add video URL",
     "productInfo": "Product Information",
     "dataCapacity": "Data Capacity",
@@ -307,7 +334,7 @@
     "deleteLink": "Delete link"
   },
   "landing": {
-    "title": "Electronics Page Design",
+    "title": "Homepage (Landing)",
     "saveAll": "Save All",
     "hero": "Hero",
     "features": "Features",
@@ -342,6 +369,7 @@
     "galleryImages": "Gallery Images",
     "captionOptional": "Caption (optional)",
     "uploadImage": "Upload Image",
+    "addImage": "Add image",
     "orPasteImageUrl": "Or paste image URL..."
   },
   "categories": {
@@ -371,6 +399,14 @@
     "pending": "pending",
     "confirmed": "confirmed",
     "shipped": "shipped",
+    "statusPending": "Pending",
+    "statusConfirmed": "Confirmed",
+    "statusShipped": "Shipped",
+    "statusDelivered": "Delivered",
+    "statusCancelled": "Cancelled",
+    "productsUnit": "products",
+    "qtyUnit": "qty",
+    "grandTotal": "Grand total",
     "searchPlaceholder": "Search order, name, phone...",
     "noOrders": "No orders found.",
     "order": "Order",
@@ -379,7 +415,7 @@
     "total": "Total",
     "delivery": "Delivery",
     "date": "Date",
-    "orderDetail": "Order",
+    "orderDetail": "Order detail",
     "customerSection": "Customer",
     "shippingSection": "Shipping",
     "nameLabel": "Name:",
@@ -400,7 +436,7 @@
     "validityDays": "days",
     "monthlyLabel": "Monthly:",
     "nextBillLabel": "Next bill:",
-    "adminNotes": "Admin Notes",
+    "adminNotes": "Internal notes",
     "notesPlaceholder": "Internal notes about this order...",
     "saveNotes": "Save Notes",
     "changeStatus": "Change status:",
@@ -412,7 +448,10 @@
     "reply": "(reply)",
     "approve": "Approve",
     "reject": "Reject",
-    "confirmDelete": "Delete this comment permanently?"
+    "confirmDelete": "Delete this comment permanently?",
+    "filterPending": "Pending",
+    "filterApproved": "Approved",
+    "filterRejected": "Rejected"
   },
   "chat": {
     "selectConversation": "Select a conversation to start chatting",
@@ -482,9 +521,15 @@
   },
   "media": {
     "title": "Media Library",
+    "subtitle": "Upload shared images for products, posts and static pages.",
     "uploadImages": "Upload images to cloud storage",
     "uploaded": "Uploaded",
-    "uploadComplete": "Upload complete"
+    "uploadComplete": "Upload complete",
+    "recentUploads": "Recently uploaded",
+    "copyUrl": "Copy URL",
+    "copied": "Copied",
+    "deleteConfirm": "Delete this file from the library? Content still using it will lose the image.",
+    "deleteFile": "Delete file"
   },
   "richTextEditor": {
     "undo": "Undo",

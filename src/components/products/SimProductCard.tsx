@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { getPricingLabels } from "@/lib/pricing-labels";
+import { Smartphone } from "lucide-react";
 import { SOLD_LABELS, NUMBER_LOCALE_MAP } from "@/lib/sold-labels";
 
 type SimProductCardProps = {
@@ -31,7 +31,6 @@ export default function SimProductCard({
   slug,
   locale,
   name,
-  subtitle,
   imageUrl,
   provider,
   group,
@@ -39,106 +38,76 @@ export default function SimProductCard({
   validityDays,
   billingRate,
   promoBillingRate,
-  nextBillingDate,
   soldCount,
 }: SimProductCardProps) {
   const common = useTranslations("Common");
   const hasBillingPromo = promoBillingRate != null && billingRate != null;
-  const pl = getPricingLabels(locale);
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
 
-  const discountPercent =
-    hasBillingPromo && billingRate > 0
-      ? Math.round((1 - promoBillingRate / billingRate) * 100)
-      : 0;
-
   return (
     <Link
       href={`/${locale}/sim-the/${slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300"
+      className="group flex flex-col overflow-hidden rounded-card border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
     >
       {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-white">
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]">
         {imageUrl ? (
           <Image
             src={imageUrl}
             alt={name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-gray-400">
-            {common("noImage")}
-          </div>
+          <Smartphone className="h-[42px] w-[42px] text-[#C2CAD6]" strokeWidth={1.3} />
         )}
-        {hasBillingPromo && (
-          <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm lg:text-[9px]">
-            {common("sale")}
-          </span>
-        )}
+        <span
+          className={`absolute left-3 top-3 rounded-md px-2 py-[3px] font-mono text-[10px] font-semibold tracking-[.04em] text-white ${
+            hasBillingPromo ? "bg-accent" : "bg-[#0B0F1A]"
+          }`}
+        >
+          {hasBillingPromo ? common("sale") : common("bestSeller")}
+        </span>
+        <span className="absolute bottom-[11px] right-[11px] rounded-md bg-white/[.88] px-[7px] py-[3px] font-mono text-[9.5px] font-medium text-ink-2">
+          {dataCapacity || group}
+        </span>
       </div>
 
       {/* Content */}
-      <div className="p-3 lg:p-2.5">
-        <div className="mb-1.5 flex flex-wrap items-center gap-1">
-          <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700 lg:text-[9px]">
-            {provider}
-          </span>
-          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 lg:text-[9px]">
-            {dataCapacity || group}
-          </span>
-          <span className="text-[10px] text-gray-400 lg:text-[9px]">{validityDays}d</span>
-        </div>
-        <h3 className="text-sm font-semibold leading-snug text-gray-900 lg:text-xs">{name}</h3>
-        {(subtitle || soldCount != null) && (
-          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
-            {subtitle ? (
-              <p className="text-xs text-gray-500 lg:text-[11px]">{subtitle}</p>
-            ) : (
-              <span />
-            )}
-            {soldCount != null && (
-              <span className="inline-flex items-center whitespace-nowrap text-[10px] font-semibold text-amber-700 lg:text-[9px]">
-                {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
-                {new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(soldCount)}
-              </span>
-            )}
+      <div className="p-4">
+        <span className="font-mono text-[9.5px] uppercase tracking-[.05em] text-accent">
+          {provider} · {validityDays}d
+        </span>
+        <h3 className="mt-[7px] text-sm font-semibold leading-[1.3] text-ink">{name}</h3>
+        {soldCount != null && (
+          <div className="mt-1.5 font-mono text-[10px] text-[#9AA3B2]">
+            {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
+            {new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(soldCount)}
           </div>
         )}
-
-        {/* Monthly fee (billing rate) */}
         {billingRate != null && (
-          <div className="mt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500 lg:text-[9px]">
-              {pl.monthlyShort}
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-              {hasBillingPromo ? (
-                <>
-                  <span className="text-base font-bold text-indigo-700 lg:text-sm">
-                    {formatPrice(promoBillingRate)}
-                  </span>
-                  <span className="text-xs text-gray-400 line-through lg:text-[11px]">
-                    {formatPrice(billingRate)}
-                  </span>
-                  {discountPercent > 0 && (
-                    <span className="rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold text-red-600 lg:text-[9px]">
-                      -{discountPercent}%
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="text-base font-bold text-gray-900 lg:text-sm">
+          <div className="mt-[11px] flex flex-wrap items-baseline gap-[5px]">
+            {hasBillingPromo ? (
+              <>
+                <span className="text-[17px] font-semibold tracking-[-.02em] text-ink">
+                  {formatPrice(promoBillingRate!)}
+                </span>
+                <span className="text-[11px] text-[#A6AEBB]">{common("perMonth")}</span>
+                <span className="text-[11px] text-[#A6AEBB] line-through">{formatPrice(billingRate)}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-[17px] font-semibold tracking-[-.02em] text-ink">
                   {formatPrice(billingRate)}
                 </span>
-              )}
-            </div>
+                <span className="text-[11px] text-[#A6AEBB]">{common("perMonth")}</span>
+              </>
+            )}
           </div>
         )}
-
       </div>
     </Link>
   );

@@ -4,21 +4,9 @@ import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import FadeIn from "@/components/ui/FadeIn";
-import {
-  Zap,
-  Smartphone,
-  Laptop,
-  Wifi,
-  ArrowRight,
-  Users,
-  Package,
-  Headphones,
-  ChevronRight,
-  Clock,
-  Newspaper,
-} from "lucide-react";
-import SimProductCard from "@/components/products/SimProductCard";
+import { Zap, Smartphone, Laptop, Wifi, ArrowRight } from "lucide-react";
 import CatalogProductCard from "@/components/products/CatalogProductCard";
+import { SOLD_LABELS, NUMBER_LOCALE_MAP } from "@/lib/sold-labels";
 
 type SimProduct = {
   id: string;
@@ -87,6 +75,12 @@ export type HomeContentProps = {
   landing: LandingData | null;
 };
 
+/* SkyMobile design tokens (see design-reference/CONVENTIONS.md) */
+const STRIPES =
+  "bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]";
+const CARD_HOVER =
+  "transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]";
+
 function FadeInSection({
   children,
   className = "",
@@ -115,67 +109,76 @@ function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-1 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-8 flex flex-col gap-4 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow && (
-          <span className="mb-1 inline-block text-[10px] font-bold uppercase tracking-widest text-blue-600 sm:mb-1.5 sm:text-xs">
+          <span className="font-mono text-xs font-medium uppercase tracking-[.16em] text-[#9AA3B2]">
             {eyebrow}
           </span>
         )}
-        <h2 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl md:text-3xl">
+        <h2
+          className={`text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[34px] ${
+            eyebrow ? "mt-3" : ""
+          }`}
+        >
           {title}
         </h2>
         {description && (
-          <p className="mt-1 max-w-xl text-xs text-gray-500 sm:mt-1.5 sm:text-sm md:text-base">
+          <p className="mt-3 max-w-xl text-[15px] leading-[1.6] text-ink-2">
             {description}
           </p>
         )}
       </div>
-      {action && <div className="mt-2 sm:mt-0">{action}</div>}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
 
+function ViewAllLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="group inline-flex items-center gap-1.5 text-[15px] font-semibold text-accent transition-colors hover:text-accent-dark"
+    >
+      {label}
+      <ArrowRight
+        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+        strokeWidth={2}
+      />
+    </Link>
+  );
+}
+
 const SERVICES = [
-  { key: "electric", icon: Zap, color: "orange", href: "/dien" },
-  { key: "sim", icon: Smartphone, color: "blue", href: "/sim-the" },
-  { key: "products", icon: Laptop, color: "red", href: "/san-pham" },
-  { key: "homeWifi", icon: Wifi, color: "teal", href: "/home-wifi" },
+  {
+    key: "electric",
+    icon: Zap,
+    href: "/dien",
+    descKey: "electricServiceDesc",
+    tagKey: "serviceTagElectric",
+  },
+  {
+    key: "sim",
+    icon: Smartphone,
+    href: "/sim-the",
+    descKey: "simServiceDesc",
+    tagKey: "serviceTagSim",
+  },
+  {
+    key: "products",
+    icon: Laptop,
+    href: "/san-pham",
+    descKey: "techServiceDesc",
+    tagKey: "serviceTagProducts",
+  },
+  {
+    key: "homeWifi",
+    icon: Wifi,
+    href: "/home-wifi",
+    descKey: "wifiServiceDesc",
+    tagKey: "serviceTagWifi",
+  },
 ] as const;
-
-const COLOR_MAP: Record<string, { bg: string; text: string; border: string; iconBg: string }> = {
-  orange: {
-    bg: "bg-orange-50",
-    text: "text-orange-600",
-    border: "hover:border-orange-300",
-    iconBg: "bg-orange-100",
-  },
-  blue: {
-    bg: "bg-blue-50",
-    text: "text-blue-600",
-    border: "hover:border-blue-300",
-    iconBg: "bg-blue-100",
-  },
-  red: {
-    bg: "bg-red-50",
-    text: "text-red-600",
-    border: "hover:border-red-300",
-    iconBg: "bg-red-100",
-  },
-  teal: {
-    bg: "bg-teal-50",
-    text: "text-teal-600",
-    border: "hover:border-teal-300",
-    iconBg: "bg-teal-100",
-  },
-};
-
-const SERVICE_DESC_MAP: Record<string, string> = {
-  electric: "electricServiceDesc",
-  sim: "simServiceDesc",
-  products: "techServiceDesc",
-  homeWifi: "wifiServiceDesc",
-};
 
 export default function HomeContent({
   simProducts,
@@ -192,6 +195,34 @@ export default function HomeContent({
   const getSimSubtitle = (p: SimProduct) => p.translations[0]?.subtitle ?? "";
   const getSimThumb = (p: SimProduct) =>
     p.media.find((m) => m.type === "IMAGE")?.url;
+
+  const formatPrice = (n: number) =>
+    new Intl.NumberFormat("ja-JP", {
+      style: "currency",
+      currency: "JPY",
+    }).format(n);
+
+  const formatCount = (n: number) =>
+    new Intl.NumberFormat(NUMBER_LOCALE_MAP[locale] ?? "en-US").format(n);
+
+  const getSimPricing = (p: SimProduct) => {
+    const monthly = p.billingRate != null;
+    const price = monthly
+      ? p.promoBillingRate ?? p.billingRate
+      : p.promoSellingPrice ?? p.sellingPrice;
+    const original = monthly
+      ? p.promoBillingRate != null
+        ? p.billingRate
+        : null
+      : p.promoSellingPrice != null
+        ? p.sellingPrice
+        : null;
+    const discount =
+      price != null && original != null && original > 0
+        ? Math.round((1 - price / original) * 100)
+        : 0;
+    return { monthly, price, original, discount };
+  };
 
   const getPostTitle = (p: Post) => p.translations[0]?.title ?? p.slug;
   const getPostExcerpt = (p: Post) => p.translations[0]?.excerpt ?? "";
@@ -212,95 +243,171 @@ export default function HomeContent({
   const heroUrl =
     landing?.hero?.translation?.buttonUrl || `/${locale}/lien-he`;
 
-  return (
-    <div className="flex flex-col gap-12 md:gap-20">
-      {/* ====== 1. HERO SECTION ====== */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 px-6 py-12 text-white shadow-xl md:px-12 md:py-16">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
-          <div className="absolute -bottom-20 -left-12 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl" />
-          <div className="absolute right-1/4 top-1/3 h-32 w-32 rounded-full bg-blue-400/10 blur-2xl" />
-          <div
-            className="absolute inset-0 opacity-[0.04]"
-            style={{
-              backgroundImage:
-                "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
-            }}
-          />
-        </div>
+  const heroStats = [
+    { value: "15,000+", label: t("statsCustomers") },
+    { value: "100+", label: t("statsProducts") },
+    { value: "24/7", label: t("trustSupport") },
+  ];
 
-        <div className="relative z-10 text-center">
-          <h1 className="hero-animate mx-auto max-w-3xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
+  const aboutStats = [
+    { value: "15K+", label: t("statsCustomers") },
+    { value: "8", label: t("statsYears") },
+    { value: "24/7", label: t("trustSupport") },
+  ];
+
+  return (
+    <div className="flex flex-col gap-14 md:gap-20">
+      {/* ====== 1. HERO ====== */}
+      <section className="grid items-center gap-10 pt-2 md:pt-6 lg:grid-cols-[1.05fr_.95fr] lg:gap-16">
+        <div>
+          <div className="hero-animate font-mono text-xs font-medium uppercase tracking-[.18em] text-accent">
+            {t("heroEyebrow")}
+          </div>
+          <h1
+            className="hero-animate mt-5 text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-ink [text-wrap:balance] sm:text-[44px] lg:text-[56px] lg:leading-[1.04]"
+            style={{ animationDelay: "0.1s" }}
+          >
             {heroTitle}
           </h1>
-          <p className="hero-animate mx-auto mt-4 max-w-2xl text-sm text-blue-100/90 md:text-base" style={{ animationDelay: "0.15s" }}>
+          <p
+            className="hero-animate mt-5 max-w-[520px] text-base leading-[1.6] text-ink-2 sm:text-lg"
+            style={{ animationDelay: "0.2s" }}
+          >
             {heroSubtitle}
           </p>
-          <div className="hero-animate" style={{ animationDelay: "0.3s" }}>
+          <div
+            className="hero-animate mt-8 flex flex-wrap gap-3"
+            style={{ animationDelay: "0.3s" }}
+          >
             <Link
               href={heroUrl}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-lg shadow-blue-900/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl md:mt-8 md:px-8 md:py-3.5"
+              className="inline-flex items-center gap-2 rounded-[14px] bg-accent px-6 py-3.5 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-[1px] hover:bg-accent-dark sm:px-7 sm:py-4 sm:text-base"
             >
               {heroCta}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />
+            </Link>
+            <Link
+              href="#services"
+              className="inline-flex items-center rounded-[14px] border border-[#E2E5EA] bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:border-ink sm:px-[26px] sm:py-4 sm:text-base"
+            >
+              {t("heroSecondaryCta")}
             </Link>
           </div>
+          <div
+            className="hero-animate mt-10 flex items-center gap-6 sm:gap-[34px]"
+            style={{ animationDelay: "0.4s" }}
+          >
+            {heroStats.map((s, i) => (
+              <div key={i} className="flex items-center gap-6 sm:gap-[34px]">
+                {i > 0 && <div className="h-[38px] w-px bg-line" />}
+                <div>
+                  <div className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[30px]">
+                    {s.value}
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] tracking-[.04em] text-ink-3">
+                    {s.label}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-          <div className="hero-animate mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-blue-200/80 sm:text-xs md:mt-10 md:gap-x-8 md:text-sm" style={{ animationDelay: "0.5s" }}>
-            <span className="flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5" />
-              15000+ {t("trustClients")}
-            </span>
-            <span className="h-3 w-px bg-blue-400/30 sm:h-4" />
-            <span className="flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5" />
-              100+ {t("statsProducts")}
-            </span>
-            <span className="h-3 w-px bg-blue-400/30 sm:h-4" />
-            <span className="flex items-center gap-1.5">
-              <Headphones className="h-3.5 w-3.5" />
-              {t("trustSupport")}
-            </span>
+        {/* hero visual */}
+        <div
+          className="hero-animate relative h-[340px] sm:h-[440px]"
+          style={{ animationDelay: "0.25s" }}
+        >
+          <div className="absolute inset-0 rounded-[28px] border border-[#ECEEF2] bg-[linear-gradient(150deg,#E3EAFC_0%,#F4F6FA_100%)]" />
+          {/* floating SIM card */}
+          <div className="absolute left-4 top-7 w-[200px] overflow-hidden rounded-card border border-[#ECEEF2] bg-white shadow-[0_24px_50px_-24px_rgba(16,24,40,.28)] sm:left-[52px] sm:top-[42px] sm:w-[230px]">
+            <div
+              className={`flex aspect-[5/3] items-center justify-center ${STRIPES}`}
+            >
+              <Smartphone
+                className="h-11 w-11 text-[#C2CAD6]"
+                strokeWidth={1.3}
+              />
+            </div>
+            <div className="px-4 py-[15px]">
+              <div className="font-mono text-[9.5px] uppercase tracking-[.06em] text-accent">
+                SkyMobile · SIM
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-ink">
+                {t("heroCardPlan")}
+              </div>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-[19px] font-semibold tracking-[-0.02em] text-ink">
+                  ¥1,980
+                </span>
+                <span className="text-[11px] text-[#A6AEBB]">
+                  {t("perMonth")}
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* floating electricity card */}
+          <div className="absolute bottom-7 right-4 w-[210px] overflow-hidden rounded-card bg-[#0B0F1A] p-5 shadow-[0_24px_50px_-24px_rgba(16,24,40,.4)] sm:bottom-[46px] sm:right-[46px] sm:w-[248px]">
+            <div
+              aria-hidden="true"
+              className="absolute -right-[26px] -top-[30px] h-[120px] w-[120px] rounded-full bg-[radial-gradient(circle,#6689ED_0%,transparent_70%)] opacity-50"
+            />
+            <div className="relative">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[.08em] text-[#87A3F1]">
+                <Zap className="h-3 w-3" strokeWidth={1.9} />
+                {t("heroCardElec")}
+              </div>
+              <div className="mt-3 text-[11px] text-[#9AA3B2]">
+                {t("heroCardSaveYear")}
+              </div>
+              <div className="mt-1 text-[27px] font-semibold tracking-[-0.02em] text-white">
+                ¥33,600
+              </div>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-[3px] bg-white/10">
+                <div className="h-full w-[70%] rounded-[3px] bg-accent" />
+              </div>
+              <div className="mt-2 font-mono text-[9.5px] text-ink-3">
+                −30% {t("perMonth")}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ====== 2. SERVICES OVERVIEW ====== */}
+      {/* ====== 2. SERVICES ====== */}
       <FadeInSection>
-        <section>
-          <SectionHeader
-            title={t("servicesTitle")}
-            description={t("servicesDesc")}
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section
+          id="services"
+          className="scroll-mt-24 rounded-[28px] border border-line-soft bg-white p-6 sm:p-10 lg:p-14"
+        >
+          <div className="font-mono text-xs font-medium uppercase tracking-[.16em] text-[#9AA3B2]">
+            {t("servicesTitle")}
+          </div>
+          <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[34px]">
+            {t("servicesDesc")}
+          </h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-5">
             {SERVICES.map((svc) => {
-              const colors = COLOR_MAP[svc.color];
               const Icon = svc.icon;
               return (
-                <div key={svc.key}>
-                  <Link
-                    href={`/${locale}${svc.href}`}
-                    className={`group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300 sm:p-5`}
-                  >
-                    <div
-                      className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl sm:mb-4 sm:h-11 sm:w-11 ${colors.iconBg} transition-transform duration-300 group-hover:scale-110`}
-                    >
-                      <Icon className={`h-4.5 w-4.5 sm:h-5 sm:w-5 ${colors.text}`} />
-                    </div>
-                    <h3 className="text-sm font-bold text-gray-900 sm:text-base">
-                      {nav(svc.key)}
-                    </h3>
-                    <p className="mt-1 flex-1 text-xs leading-relaxed text-gray-500 sm:mt-1.5 sm:text-sm">
-                      {t(SERVICE_DESC_MAP[svc.key])}
-                    </p>
-                    <span
-                      className={`mt-4 inline-flex items-center gap-1 text-xs font-semibold ${colors.text}`}
-                    >
-                      {common("learnMore")}
-                      <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                </div>
+                <Link
+                  key={svc.key}
+                  href={`/${locale}${svc.href}`}
+                  className={`flex flex-col rounded-card border border-[#ECEEF2] bg-page p-6 sm:p-7 ${CARD_HOVER}`}
+                >
+                  <div className="flex h-[50px] w-[50px] items-center justify-center rounded-[14px] bg-accent/[0.08] text-accent">
+                    <Icon className="h-6 w-6" strokeWidth={1.7} />
+                  </div>
+                  <h3 className="mt-5 text-[17px] font-semibold text-ink sm:text-[19px]">
+                    {nav(svc.key)}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-[1.55] text-[#697186]">
+                    {t(svc.descKey)}
+                  </p>
+                  <span className="mt-4 self-start rounded-[7px] bg-accent/[0.09] px-[9px] py-1 font-mono text-[11px] text-accent">
+                    {t(svc.tagKey)}
+                  </span>
+                </Link>
               );
             })}
           </div>
@@ -311,48 +418,98 @@ export default function HomeContent({
       <FadeInSection>
         <section>
           <SectionHeader
-            title={t("featuredSim")}
-            description={t("featuredSimDesc")}
+            eyebrow={t("featuredSim")}
+            title={t("simSectionTitle")}
             action={
-              <Link
+              <ViewAllLink
                 href={`/${locale}/sim-the`}
-                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 sm:gap-1.5 sm:px-5 sm:py-2 sm:text-sm"
-              >
-                {t("viewAllSim")}
-                <ChevronRight className="h-4 w-4" />
-              </Link>
+                label={t("viewAllSim")}
+              />
             }
           />
-
           {simProducts.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-              {simProducts.map((p) => (
-                <div key={p.id}>
-                  <SimProductCard
-                    slug={p.slug}
-                    locale={locale}
-                    name={getSimName(p)}
-                    subtitle={getSimSubtitle(p)}
-                    imageUrl={getSimThumb(p)}
-                    provider={p.provider}
-                    group={p.group}
-                    dataCapacity={p.dataCapacity}
-                    validityDays={p.validityDays}
-                    sellingPrice={p.sellingPrice}
-                    promoSellingPrice={p.promoSellingPrice}
-                    billingRate={p.billingRate}
-                    promoBillingRate={p.promoBillingRate}
-                    nextBillingDate={p.nextBillingDate}
-                    soldCount={p.soldCount}
-                    daysLabel={t("days")}
-                    promoLabel={t("promo")}
-                    ctaLabel={common("learnMore")}
-                  />
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-[22px]">
+              {simProducts.map((p) => {
+                const pricing = getSimPricing(p);
+                const thumb = getSimThumb(p);
+                const subtitle = getSimSubtitle(p);
+                const onSale = pricing.original != null;
+                return (
+                  <Link
+                    key={p.id}
+                    href={`/${locale}/sim-the/${p.slug}`}
+                    title={subtitle || undefined}
+                    className={`group flex flex-col overflow-hidden rounded-card border border-[#ECEEF2] bg-white ${CARD_HOVER}`}
+                  >
+                    <div
+                      className={`relative aspect-[4/3] overflow-hidden ${STRIPES}`}
+                    >
+                      {thumb ? (
+                        <Image
+                          src={thumb}
+                          alt={getSimName(p)}
+                          fill
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <Smartphone
+                            className="h-11 w-11 text-[#C2CAD6]"
+                            strokeWidth={1.3}
+                          />
+                        </div>
+                      )}
+                      <span
+                        className={`absolute left-3 top-3 rounded-md px-2 py-[3px] font-mono text-[10px] font-semibold tracking-[.04em] text-white ${
+                          onSale ? "bg-accent" : "bg-[#0B0F1A]"
+                        }`}
+                      >
+                        {onSale ? common("sale") : common("bestSeller")}
+                      </span>
+                      {(p.dataCapacity || p.group) && (
+                        <span className="absolute bottom-3 right-3 rounded-md bg-white/[.88] px-2 py-[3px] font-mono text-[10px] font-medium text-ink-2">
+                          {p.dataCapacity || p.group}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col p-[18px]">
+                      <span className="font-mono text-[10px] uppercase tracking-[.05em] text-accent">
+                        {p.provider} · {p.validityDays}d
+                      </span>
+                      <h3 className="mt-2 text-[15.5px] font-semibold leading-[1.3] text-ink">
+                        {getSimName(p)}
+                      </h3>
+                      {p.soldCount != null && p.soldCount > 0 && (
+                        <div className="mt-[7px] font-mono text-[10.5px] text-[#9AA3B2]">
+                          {SOLD_LABELS[locale] ?? SOLD_LABELS.en}:{" "}
+                          {formatCount(p.soldCount)}
+                        </div>
+                      )}
+                      {pricing.price != null && (
+                        <div className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-[13px]">
+                          <span className="text-xl font-semibold tracking-[-0.02em] text-ink">
+                            {formatPrice(pricing.price)}
+                          </span>
+                          {pricing.monthly && (
+                            <span className="text-xs text-[#A6AEBB]">
+                              {t("perMonth")}
+                            </span>
+                          )}
+                          {pricing.original != null && (
+                            <span className="text-xs text-[#A6AEBB] line-through">
+                              {formatPrice(pricing.original)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
-            <p className="text-sm text-gray-400">{t("noProducts")}</p>
+            <p className="text-sm text-ink-3">{t("noProducts")}</p>
           )}
         </section>
       </FadeInSection>
@@ -361,21 +518,17 @@ export default function HomeContent({
       <FadeInSection>
         <section>
           <SectionHeader
+            eyebrow={t("techEyebrow")}
             title={t("featuredProducts")}
-            description={t("featuredProductsDesc")}
             action={
-              <Link
+              <ViewAllLink
                 href={`/${locale}/san-pham`}
-                className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 sm:gap-1.5 sm:px-5 sm:py-2 sm:text-sm"
-              >
-                {t("viewAllProducts")}
-                <ChevronRight className="h-4 w-4" />
-              </Link>
+                label={t("viewAllProducts")}
+              />
             }
           />
-
           {catalogProducts.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4 lg:gap-[22px]">
               {catalogProducts.map((p) => (
                 <div key={p.id}>
                   <CatalogProductCard
@@ -400,170 +553,124 @@ export default function HomeContent({
         </section>
       </FadeInSection>
 
-      {/* ====== 5. NEWS / TIN TUC ====== */}
+      {/* ====== 5. NEWS ====== */}
       <FadeInSection>
         <section>
           <SectionHeader
             eyebrow={nav("news")}
             title={t("newsTitle")}
-            description={t("newsDesc")}
             action={
-              <Link
+              <ViewAllLink
                 href={`/${locale}/tin-tuc`}
-                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-1.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-100 sm:gap-1.5 sm:px-5 sm:py-2 sm:text-sm"
-              >
-                {t("viewAllNews")}
-                <ChevronRight className="h-4 w-4" />
-              </Link>
+                label={t("viewAllNews")}
+              />
             }
           />
-
           {posts.length > 0 ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((post) => (
-                <div key={post.id}>
+            <div className="grid gap-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+              {posts.map((post) => {
+                const img = getPostImg(post);
+                const excerpt = getPostExcerpt(post);
+                const meta = [post.category, formatDate(post.publishedAt)]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
                   <Link
+                    key={post.id}
                     href={`/${locale}/tin-tuc/${post.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300"
+                    className="group block"
                   >
-                    <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
-                      {getPostImg(post) ? (
+                    <div
+                      className={`relative aspect-[16/10] overflow-hidden rounded-[18px] ${STRIPES}`}
+                    >
+                      {img ? (
                         <Image
-                          src={getPostImg(post)!}
+                          src={img}
                           alt={getPostTitle(post)}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center">
-                          <Newspaper className="h-10 w-10 text-gray-200" />
-                        </div>
+                        <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-[.12em] text-[#AAB2C0]">
+                          image
+                        </span>
                       )}
                     </div>
-                    <div className="flex flex-1 flex-col p-3 sm:p-4">
-                      <div className="mb-1.5 flex items-center gap-2 text-[10px] text-gray-400 sm:mb-2 sm:text-xs">
-                        {post.category && (
-                          <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-600 sm:px-2.5">
-                            {post.category}
-                          </span>
-                        )}
-                        {post.publishedAt && (
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {formatDate(post.publishedAt)}
-                          </span>
-                        )}
+                    {meta && (
+                      <div className="mt-4 font-mono text-[10.5px] uppercase tracking-[.06em] text-accent">
+                        {meta}
                       </div>
-                      <h3 className="line-clamp-2 text-sm font-bold text-gray-900 transition-colors group-hover:text-blue-600 sm:text-base">
-                        {getPostTitle(post)}
-                      </h3>
-                      {getPostExcerpt(post) && (
-                        <p className="mt-1 line-clamp-2 flex-1 text-xs text-gray-500 sm:mt-1.5 sm:text-sm">
-                          {getPostExcerpt(post)}
-                        </p>
-                      )}
-                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 sm:mt-3">
-                        {t("readMore")}
-                        <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
+                    )}
+                    <h3 className="mt-2 line-clamp-2 text-[17px] font-semibold leading-[1.32] tracking-[-0.01em] text-ink transition-colors group-hover:text-accent sm:text-lg">
+                      {getPostTitle(post)}
+                    </h3>
+                    {excerpt && (
+                      <p className="mt-2 line-clamp-2 text-[13.5px] leading-[1.55] text-[#697186]">
+                        {excerpt}
+                      </p>
+                    )}
                   </Link>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <p className="text-sm text-gray-400">{t("noNews")}</p>
+            <p className="text-sm text-ink-3">{t("noNews")}</p>
           )}
         </section>
       </FadeInSection>
 
-      {/* ====== 6. ABOUT + STATS ====== */}
+      {/* ====== 6. ABOUT + CTA (dark panel) ====== */}
       <FadeInSection>
-        <section className="overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-white via-gray-50/50 to-blue-50/30">
-          <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-2 md:gap-8 md:p-10">
-            <div className="flex flex-col justify-center">
-              <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                {[
-                  {
-                    icon: Package,
-                    value: "1000+",
-                    label: t("statsProducts"),
-                    color: "text-blue-600 bg-blue-50",
-                  },
-                  {
-                    icon: Users,
-                    value: "500+",
-                    label: t("statsCustomers"),
-                    color: "text-purple-600 bg-purple-50",
-                  },
-                  {
-                    icon: Headphones,
-                    value: "24/7",
-                    label: t("statsSupport"),
-                    color: "text-teal-600 bg-teal-50",
-                  },
-                ].map((stat, i) => (
-                  <div
-                    key={i}
-                    className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-3 text-center shadow-sm sm:p-4"
-                  >
-                    <div
-                      className={`mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl sm:mb-2 sm:h-10 sm:w-10 ${stat.color}`}
-                    >
-                      <stat.icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <span className="text-lg font-extrabold text-gray-900 sm:text-xl md:text-2xl">
-                      {stat.value}
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-gray-500 sm:text-xs">
-                      {stat.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-center">
-              <h2 className="text-xl font-extrabold text-gray-900 sm:text-2xl">
+        <section className="relative overflow-hidden rounded-[28px] bg-[#0B0F1A] px-6 py-12 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-[50px] -top-[70px] h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,#6689ED_0%,transparent_68%)] opacity-[0.34]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[90px] -left-10 h-[260px] w-[260px] rounded-full bg-[radial-gradient(circle,#4F2FD0_0%,transparent_70%)] opacity-[0.26]"
+          />
+          <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-14">
+            <div>
+              <div className="font-mono text-[11.5px] uppercase tracking-[.16em] text-[#87A3F1]">
                 {t("aboutTitle")}
+              </div>
+              <h2 className="mt-4 text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-white sm:text-4xl">
+                {t("aboutHeadline")}
               </h2>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
+              <p className="mt-4 max-w-[480px] text-[15px] leading-[1.62] text-[#AEB6C6] sm:text-base">
                 {t("aboutDesc")}
               </p>
-              <Link
-                href={`/${locale}/gioi-thieu`}
-                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 transition-colors hover:text-blue-800 sm:mt-5"
-              >
-                {common("learnMore")}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link
+                  href={`/${locale}/lien-he`}
+                  className="inline-flex items-center gap-2 rounded-[13px] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0B0F1A] transition-transform duration-200 hover:-translate-y-[1px]"
+                >
+                  {t("ctaButton")}
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                </Link>
+                <Link
+                  href={`/${locale}/gioi-thieu`}
+                  className="inline-flex items-center rounded-[13px] border border-white/15 px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:border-white/40"
+                >
+                  {common("learnMore")}
+                </Link>
+              </div>
             </div>
-          </div>
-        </section>
-      </FadeInSection>
-
-      {/* ====== 7. CTA BANNER ====== */}
-      <FadeInSection>
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-10 text-center text-white shadow-xl sm:px-8 sm:py-12 md:px-16 md:py-14">
-          <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-3xl sm:h-56 sm:w-56" />
-            <div className="absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-purple-400/20 blur-3xl sm:h-48 sm:w-48" />
-          </div>
-          <div className="relative z-10">
-            <h2 className="text-xl font-extrabold sm:text-2xl md:text-3xl">
-              {t("ctaTitle")}
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-blue-100/90 sm:mt-3 md:text-base">
-              {t("ctaDesc")}
-            </p>
-            <Link
-              href={`/${locale}/lien-he`}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl sm:mt-8 sm:px-8 sm:py-3.5"
-            >
-              {t("ctaButton")}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="flex flex-col gap-4">
+              {aboutStats.map((s, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-[18px] rounded-[18px] border border-white/10 bg-white/5 px-6 py-5"
+                >
+                  <div className="min-w-[86px] text-[32px] font-semibold tracking-[-0.02em] text-white sm:text-[38px]">
+                    {s.value}
+                  </div>
+                  <div className="text-sm text-[#AEB6C6]">{s.label}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </FadeInSection>

@@ -5,16 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  Star,
-  ShoppingCart,
   Check,
-  Truck,
   ChevronDown,
   ChevronUp,
-  ChevronRight,
-  Shield,
-  RefreshCw,
+  ArrowRight,
   Package,
+  Smartphone,
 } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useCartDrawer } from "@/components/cart/CartProvider";
@@ -105,13 +101,13 @@ export default function ProductDetailContent({
   if (!product) {
     return (
       <div className="flex flex-col items-center py-20 text-center">
-        <Package className="mb-4 h-16 w-16 text-gray-200" />
-        <p className="text-lg font-medium text-gray-900">
+        <Package className="mb-4 h-16 w-16 text-[#C2CAD6]" strokeWidth={1.2} />
+        <p className="text-lg font-semibold text-ink">
           {t("productNotFound")}
         </p>
         <Link
           href={`/${locale}/san-pham`}
-          className="mt-4 rounded-lg bg-red-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-600"
+          className="mt-5 rounded-[12px] bg-accent px-[22px] py-3 text-sm font-semibold text-white transition hover:bg-accent-dark"
         >
           {t("backToProducts")}
         </Link>
@@ -156,143 +152,142 @@ export default function ProductDetailContent({
   const specsToShow = showAllSpecs ? product.specs : product.specs.slice(0, 6);
 
   const descriptionSection = product.description && (
-    <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
-      <div className="border-b border-gray-100 px-5 py-3">
-        <h2 className="text-base font-bold text-gray-900">{t("description")}</h2>
+    <section className="overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+      <div className="border-b border-line-soft px-5 py-4">
+        <h2 className="text-lg font-semibold tracking-[-.02em] text-ink">{t("description")}</h2>
       </div>
       <div className="relative">
         <div className={`px-5 py-4 ${!showFullDesc ? "max-h-80 overflow-hidden" : ""}`}>
-          <div className="prose prose-sm max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: product.description }} />
+          <div className="prose prose-sm max-w-none text-ink-2" dangerouslySetInnerHTML={{ __html: product.description }} />
         </div>
         {!showFullDesc && (
           <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-white to-transparent" />
         )}
-        <button onClick={() => setShowFullDesc(!showFullDesc)} className="flex w-full items-center justify-center gap-1 border-t border-gray-100 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50">
-          {showFullDesc ? (<>{t("collapse")} <ChevronUp className="h-4 w-4" /></>) : (<>{t("readMore")} <ChevronDown className="h-4 w-4" /></>)}
+        <button onClick={() => setShowFullDesc(!showFullDesc)} className="flex w-full items-center justify-center gap-1 border-t border-line-soft py-3 text-sm font-semibold text-accent transition hover:bg-accent/5">
+          {showFullDesc ? (<>{t("collapse")} <ChevronUp className="h-4 w-4" strokeWidth={2} /></>) : (<>{t("readMore")} <ChevronDown className="h-4 w-4" strokeWidth={2} /></>)}
         </button>
       </div>
-    </section>
-  );
-
-  const specsSection = product.specs.length > 0 && (
-    <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
-      <div className="border-b border-gray-100 px-5 py-3">
-        <h2 className="text-base font-bold text-gray-900">{t("specs")}</h2>
-      </div>
-      <table className="w-full text-sm">
-        <tbody>
-          {specsToShow.map((s, i) => (
-            <tr key={i} className={i % 2 === 0 ? "bg-gray-50/50" : "bg-white"}>
-              <td className="w-2/5 px-5 py-2.5 font-medium text-gray-500">{s.key}</td>
-              <td className="px-5 py-2.5 text-gray-900">{s.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {product.specs.length > 6 && (
-        <button onClick={() => setShowAllSpecs(!showAllSpecs)} className="flex w-full items-center justify-center gap-1 border-t border-gray-100 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50">
-          {showAllSpecs ? (<>{t("collapse")} <ChevronUp className="h-4 w-4" /></>) : (<>{t("viewAllSpecs")} ({product.specs.length}) <ChevronDown className="h-4 w-4" /></>)}
-        </button>
-      )}
     </section>
   );
 
   return (
-    <div className="space-y-8">
-      <nav className="flex items-center gap-1.5 text-sm text-gray-400">
-        <Link href={`/${locale}`} className="transition hover:text-red-500">{t("home")}</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={`/${locale}/san-pham`} className="transition hover:text-red-500">{t("title")}</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={`/${locale}/san-pham/${categorySlug}`} className="transition hover:text-red-500">{product.category.name}</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="line-clamp-1 font-medium text-gray-700">{product.name}</span>
+    <div>
+      <nav className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[#A6AEBB]">
+        <Link href={`/${locale}`} className="transition hover:text-ink-2">{t("home")}</Link>
+        <span>/</span>
+        <Link href={`/${locale}/san-pham`} className="transition hover:text-ink-2">{t("title")}</Link>
+        <span>/</span>
+        <Link href={`/${locale}/san-pham/${categorySlug}`} className="transition hover:text-ink-2">{product.category.name}</Link>
+        <span>/</span>
+        <span className="line-clamp-1 text-ink-2">{product.name}</span>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
-        <div className="space-y-3">
-          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+      {/* Gallery + buy box */}
+      <div className="mt-7 grid gap-10 lg:grid-cols-[1.15fr_.85fr] lg:items-start lg:gap-12">
+        <div>
+          <div className="relative aspect-square overflow-hidden rounded-[24px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)]">
             {allMedia.length > 0 ? (
               allMedia[selectedImage]?.type === "VIDEO" ? (
-                <div className="aspect-square">
-                  <iframe src={getEmbedUrl(allMedia[selectedImage].url)} className="h-full w-full" allowFullScreen allow="autoplay; encrypted-media" />
-                </div>
+                <iframe src={getEmbedUrl(allMedia[selectedImage].url)} className="absolute inset-0 h-full w-full" allowFullScreen allow="autoplay; encrypted-media" />
               ) : (
-                <div className="relative aspect-square">
-                  <Image src={allMedia[selectedImage]?.url} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain p-6" priority />
-                </div>
+                <Image src={allMedia[selectedImage]?.url} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="bg-white object-contain p-8" priority />
               )
             ) : (
-              <div className="flex aspect-square items-center justify-center bg-gray-50">
-                <Package className="h-20 w-20 text-gray-200" />
+              <div className="flex h-full w-full items-center justify-center">
+                <Smartphone className="h-[84px] w-[84px] text-[#C2CAD6]" strokeWidth={1.2} />
               </div>
+            )}
+            {activeDiscount && activeDiscount > 0 && (
+              <span className="absolute left-4 top-4 rounded-lg bg-accent px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
+                -{activeDiscount}%
+              </span>
             )}
           </div>
 
           {allMedia.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="mt-4 flex gap-3.5 overflow-x-auto pb-1">
               {allMedia.map((m, i) => (
-                <button key={i} onClick={() => setSelectedImage(i)} className={`relative flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${i === selectedImage ? "border-red-500 shadow-sm" : "border-transparent hover:border-gray-300"}`}>
+                <button
+                  key={i}
+                  onClick={() => setSelectedImage(i)}
+                  className={`relative h-[76px] w-[76px] flex-shrink-0 overflow-hidden rounded-[14px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_9px,#F7F9FC_9px_18px)] transition ${
+                    i === selectedImage
+                      ? "border-[1.6px] border-accent"
+                      : "border border-[#ECEEF2] hover:border-ink-3"
+                  }`}
+                >
                   {m.type === "VIDEO" ? (
-                    <div className="flex h-16 w-16 items-center justify-center bg-gray-100 text-gray-400"><span className="text-xl">▶</span></div>
+                    <span className="flex h-full w-full items-center justify-center text-lg text-ink-3">▶</span>
                   ) : (
-                    <Image src={m.url} alt="" width={64} height={64} className="h-16 w-16 object-cover" />
+                    <Image src={m.url} alt="" fill sizes="76px" className="object-cover" />
                   )}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="hidden lg:block">{descriptionSection}</div>
+          <div className="mt-10 hidden lg:block">{descriptionSection}</div>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {product.brand && <span className="text-sm font-medium uppercase tracking-wide text-gray-400">{product.brand}</span>}
-            {product.condition && (
-              <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-600">
-                {CONDITION_KEYS[product.condition] ? t(CONDITION_KEYS[product.condition]) : product.condition}
+        {/* Buy box */}
+        <div className="lg:sticky lg:top-24">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-[.08em] text-[#9AA3B2]">
+              {product.brand || product.category.name}
+            </span>
+            {product.rating > 0 && (
+              <span className="text-[13px] text-ink-2">
+                <span className="text-accent">★</span> {product.rating.toFixed(1)} · {product.ratingCount} {t("reviews")}
               </span>
             )}
           </div>
 
-          <h1 className="text-xl font-extrabold leading-tight text-gray-900 lg:text-2xl">{product.name}</h1>
+          <h1 className="mt-3 text-[28px] font-semibold leading-[1.15] tracking-[-.025em] text-ink md:text-[34px]">
+            {product.name}
+          </h1>
 
-          {product.rating > 0 && (
-            <div className="flex items-center gap-2">
-              <div className="flex">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className={`h-4 w-4 ${s <= Math.round(product.rating) ? "fill-yellow-400 text-yellow-400" : "text-gray-200"}`} />
-                ))}
+          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            <span className="text-4xl font-semibold tracking-[-.025em] text-ink">{formatPrice(activePrice)}</span>
+            {activeDiscount && (
+              <>
+                <span className="text-[17px] text-[#A6AEBB] line-through">{formatPrice(activeOriginal)}</span>
+                <span className="rounded-lg bg-accent/[.09] px-2.5 py-1 font-mono text-xs font-semibold text-accent">
+                  {t("savingsAmount", { amount: formatPrice(activeOriginal - activePrice) })}
+                </span>
+              </>
+            )}
+          </div>
+
+          {product.condition && (
+            <div className="mt-[26px]">
+              <div className="font-mono text-[11px] uppercase tracking-[.08em] text-[#9AA3B2]">{t("condition")}</div>
+              <div className="mt-[11px] flex flex-wrap gap-[9px]">
+                <span className="rounded-[11px] border-[1.4px] border-accent px-4 py-[9px] text-[13.5px] font-semibold text-accent">
+                  {CONDITION_KEYS[product.condition] ? t(CONDITION_KEYS[product.condition]) : product.condition}
+                </span>
               </div>
-              <span className="text-sm text-gray-500">{product.rating.toFixed(1)} ({product.ratingCount} {t("reviews")})</span>
             </div>
           )}
 
-          <div className="rounded-xl bg-gradient-to-r from-red-50 to-orange-50 p-4">
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-red-600">{formatPrice(activePrice)}</span>
-              {activeDiscount && (
-                <>
-                  <span className="text-base text-gray-400 line-through">{formatPrice(activeOriginal)}</span>
-                  <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">-{activeDiscount}%</span>
-                </>
-              )}
-            </div>
-            {activeDiscount && <p className="mt-1 text-xs text-red-500">{t("savingsAmount", { amount: formatPrice(activeOriginal - activePrice) })}</p>}
-          </div>
-
           {product.variants.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-gray-900">{t("color")}</h3>
-              <div className="flex flex-wrap gap-2">
+            <div className="mt-6">
+              <div className="font-mono text-[11px] uppercase tracking-[.08em] text-[#9AA3B2]">{t("color")}</div>
+              <div className="mt-[11px] flex flex-wrap gap-[9px]">
                 {product.variants.map((v) => (
-                  <button key={v.id} onClick={() => setSelectedVariant(v)} className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm transition-all ${selectedVariant?.id === v.id ? "border-red-500 bg-red-50 shadow-sm" : "border-gray-200 hover:border-gray-300"}`}>
-                    {v.color && <span className="inline-block h-5 w-5 rounded-full border border-gray-200 shadow-inner" style={{ backgroundColor: v.color }} />}
-                    <div className="text-left">
-                      <span className="block text-sm font-medium text-gray-900">{v.name}</span>
-                      <span className="block text-[11px] text-gray-500">{formatPrice(v.salePrice ?? v.originalPrice)}</span>
-                    </div>
+                  <button
+                    key={v.id}
+                    onClick={() => setSelectedVariant(v)}
+                    className={`inline-flex items-center gap-2 rounded-[11px] px-4 py-[9px] text-[13.5px] transition ${
+                      selectedVariant?.id === v.id
+                        ? "border-[1.4px] border-accent font-semibold text-accent"
+                        : "border border-line font-medium text-ink-2 hover:border-ink"
+                    }`}
+                  >
+                    {v.color && (
+                      <span className="inline-block h-3.5 w-3.5 rounded-full border border-line" style={{ backgroundColor: v.color }} />
+                    )}
+                    {v.name}
+                    <span className="font-mono text-[10.5px] opacity-70">{formatPrice(v.salePrice ?? v.originalPrice)}</span>
                   </button>
                 ))}
               </div>
@@ -300,36 +295,102 @@ export default function ProductDetailContent({
           )}
 
           {product.highlights.length > 0 && (
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-              <h3 className="mb-2.5 text-sm font-bold text-gray-900">{t("highlights")}</h3>
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {product.highlights.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-gray-700"><Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-500" />{h}</li>
-                ))}
-              </ul>
+            <div className="mt-6 flex flex-col gap-3">
+              {product.highlights.slice(0, 3).map((h, i) => (
+                <div key={i} className="flex items-start gap-2.5">
+                  <Check className="mt-[1px] h-[18px] w-[18px] flex-shrink-0 text-accent" strokeWidth={2} />
+                  <span className="text-[14.5px] leading-[1.5] text-[#3F4754]">{h}</span>
+                </div>
+              ))}
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
-            <div className="flex flex-col items-center gap-1 rounded-xl bg-green-50 p-3 text-center"><Truck className="h-5 w-5 text-green-600" /><span className="text-[11px] font-medium text-green-700">{t("freeShipping")}</span></div>
-            <div className="flex flex-col items-center gap-1 rounded-xl bg-blue-50 p-3 text-center"><Shield className="h-5 w-5 text-blue-600" /><span className="text-[11px] font-medium text-blue-700">{t("warranty")}</span></div>
-            <div className="flex flex-col items-center gap-1 rounded-xl bg-orange-50 p-3 text-center"><RefreshCw className="h-5 w-5 text-orange-600" /><span className="text-[11px] font-medium text-orange-700">{t("returns")}</span></div>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <button
+              onClick={handleAddToCart}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-[13px] border p-4 text-[15px] font-semibold transition-all duration-200 ${
+                added
+                  ? "border-ok/30 bg-ok/10 text-ok"
+                  : "border-[#E2E5EA] bg-white text-ink hover:border-ink"
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="h-[18px] w-[18px]" strokeWidth={2} />
+                  {t("addedToCart")}
+                </>
+              ) : (
+                t("addToCart")
+              )}
+            </button>
+            <button
+              onClick={handleAddToCart}
+              className="flex flex-1 items-center justify-center gap-2 rounded-[13px] bg-accent p-4 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-[1px] hover:bg-accent-dark"
+            >
+              {t("buyNow")}
+              <ArrowRight className="h-4 w-4" strokeWidth={2} />
+            </button>
           </div>
 
-          <button onClick={handleAddToCart} className={`flex w-full items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition-all duration-200 ${added ? "bg-green-500 text-white" : "bg-red-600 text-white shadow-lg shadow-red-200 hover:bg-red-700 hover:shadow-xl hover:shadow-red-300"}`}>
-            {added ? (<><Check className="h-5 w-5" /> {t("addedToCart")}</>) : (<><ShoppingCart className="h-5 w-5" /> {t("buyNow")}</>)}
-          </button>
-
-          <div className="hidden lg:block">{specsSection}</div>
+          <div className="mt-[22px] flex flex-wrap gap-x-[22px] gap-y-2 border-t border-line-soft pt-[22px]">
+            <span className="font-mono text-[11px] text-ink-3">✓ {t("freeShipping")}</span>
+            <span className="font-mono text-[11px] text-ink-3">✓ {t("warranty")}</span>
+            <span className="font-mono text-[11px] text-ink-3">✓ {t("returns")}</span>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-6 lg:hidden">{specsSection}{descriptionSection}</div>
+      {/* Specs + highlights */}
+      {(product.specs.length > 0 || product.highlights.length > 0) && (
+        <div className="mt-14 grid gap-10 lg:mt-16 lg:grid-cols-[1.15fr_.85fr] lg:items-start lg:gap-12">
+          {product.specs.length > 0 && (
+            <section>
+              <h2 className="text-2xl font-semibold tracking-[-.02em] text-ink">{t("specs")}</h2>
+              <div className="mt-5 overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+                {specsToShow.map((s, i) => (
+                  <div
+                    key={i}
+                    className={`flex items-baseline justify-between gap-6 px-5 py-4 ${
+                      i < specsToShow.length - 1 ? "border-b border-[#F4F5F8]" : ""
+                    }`}
+                  >
+                    <span className="text-sm text-ink-3">{s.key}</span>
+                    <span className="text-right text-sm font-medium text-ink">{s.value}</span>
+                  </div>
+                ))}
+                {product.specs.length > 6 && (
+                  <button onClick={() => setShowAllSpecs(!showAllSpecs)} className="flex w-full items-center justify-center gap-1 border-t border-[#F4F5F8] py-3 text-sm font-semibold text-accent transition hover:bg-accent/5">
+                    {showAllSpecs ? (<>{t("collapse")} <ChevronUp className="h-4 w-4" strokeWidth={2} /></>) : (<>{t("viewAllSpecs")} ({product.specs.length}) <ChevronDown className="h-4 w-4" strokeWidth={2} /></>)}
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
 
+          {product.highlights.length > 0 && (
+            <section>
+              <h2 className="text-2xl font-semibold tracking-[-.02em] text-ink">{t("highlights")}</h2>
+              <div className="mt-5 flex flex-col gap-3.5 rounded-[18px] border border-accent/[.14] bg-accent/5 p-6">
+                {product.highlights.map((h, i) => (
+                  <div key={i} className="flex items-start gap-[11px]">
+                    <Check className="mt-[1px] h-[18px] w-[18px] flex-shrink-0 text-accent" strokeWidth={2} />
+                    <span className="text-[14.5px] leading-[1.5] text-[#3F4754]">{h}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Description (mobile) */}
+      <div className="mt-10 lg:hidden">{descriptionSection}</div>
+
+      {/* Related products */}
       {product.related.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-lg font-bold text-gray-900">{t("relatedProducts")}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <section className="mt-14 lg:mt-16">
+          <h2 className="text-[26px] font-semibold tracking-[-.02em] text-ink">{t("relatedProducts")}</h2>
+          <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-[22px]">
             {product.related.map((r) => (
               <CatalogProductCard key={r.id} {...r} categorySlug={categorySlug} locale={locale} />
             ))}

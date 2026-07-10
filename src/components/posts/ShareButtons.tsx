@@ -31,26 +31,26 @@ export default function ShareButtons({ url, title }: ShareButtonsProps) {
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(fullUrl)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition hover:border-gray-400 hover:text-gray-700"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E5EA] bg-white text-ink-2 transition-colors hover:border-ink hover:text-ink"
         title={t("shareOnFacebook")}
       >
-        <Facebook size={16} />
+        <Facebook size={15} strokeWidth={1.7} />
       </a>
       <a
         href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(fullUrl)}&text=${encodeURIComponent(title)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition hover:border-gray-400 hover:text-gray-700"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E5EA] bg-white text-ink-2 transition-colors hover:border-ink hover:text-ink"
         title={t("shareOnX")}
       >
-        <Twitter size={16} />
+        <Twitter size={15} strokeWidth={1.7} />
       </a>
       <button
         onClick={copyLink}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition hover:border-gray-400 hover:text-gray-700"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E5EA] bg-white text-ink-2 transition-colors hover:border-ink hover:text-ink"
         title={t("copyLink")}
       >
-        {copied ? <Check size={16} className="text-green-500" /> : <Link2 size={16} />}
+        {copied ? <Check size={15} strokeWidth={1.7} className="text-ok" /> : <Link2 size={15} strokeWidth={1.7} />}
       </button>
     </div>
   );

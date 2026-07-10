@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Check, X, Clock, MessageCircle, ExternalLink, Trash2 } from "lucide-react";
+import { Check, X, MessageCircle, ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
@@ -21,10 +21,17 @@ type Comment = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  APPROVED: "bg-green-50 text-green-700 border-green-200",
-  REJECTED: "bg-red-50 text-red-700 border-red-200",
+  PENDING: "bg-[#FFF6E8] text-warn",
+  APPROVED: "bg-[#EAFBF2] text-ok",
+  REJECTED: "bg-[#FDECEC] text-danger",
 };
+
+const FILTERS = [
+  { key: "PENDING", labelKey: "comments.filterPending" },
+  { key: "APPROVED", labelKey: "comments.filterApproved" },
+  { key: "REJECTED", labelKey: "comments.filterRejected" },
+  { key: "", labelKey: "common.all" },
+];
 
 export default function AdminCommentsPage() {
   const { t } = useAdminLocale();
@@ -88,23 +95,24 @@ export default function AdminCommentsPage() {
   };
 
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
-          <MessageCircle size={24} /> {t("comments.title")}
+    <section className="mx-auto w-full max-w-[900px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-.02em]">
+          <MessageCircle size={21} strokeWidth={1.8} className="text-accent" />
+          {t("comments.title")}
         </h1>
-        <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-0.5">
-          {["PENDING", "APPROVED", "REJECTED", ""].map((s) => (
+        <div className="flex gap-[3px] rounded-[11px] border border-[#E9EBF0] bg-white p-1">
+          {FILTERS.map((f) => (
             <button
-              key={s}
-              onClick={() => setFilter(s)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                filter === s
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-500 hover:text-gray-900"
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`rounded-lg px-3.5 py-[7px] text-xs transition ${
+                filter === f.key
+                  ? "bg-[#0E1116] font-semibold text-white"
+                  : "font-medium text-[#8A93A3] hover:text-[#0E1116]"
               }`}
             >
-              {s || t("common.all")}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -112,100 +120,95 @@ export default function AdminCommentsPage() {
 
       {loading ? (
         <div className="flex justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#E6E9EE] border-t-accent" />
         </div>
       ) : comments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-400">
+        <div className="mt-[22px] rounded-2xl border border-dashed border-[#D6DAE2] bg-white p-12 text-center text-[13.5px] text-[#A6AEBB]">
           {t("comments.noComments")}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="mt-[22px] flex flex-col gap-3">
           {comments.map((comment) => {
             const postTitle =
               comment.post.translations[0]?.title || comment.post.slug;
             return (
               <div
                 key={comment.id}
-                className="rounded-lg border border-gray-200 bg-white p-4"
+                className="flex gap-3.5 rounded-2xl border border-[#ECEEF2] bg-white p-[18px]"
               >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-500">
-                    {comment.authorName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-gray-900">
-                        {comment.authorName}
+                <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#F2F4F7] text-xs font-bold text-ink-2">
+                  {comment.authorName
+                    .split(" ")
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-[9px]">
+                    <span className="text-[13.5px] font-semibold text-[#0E1116]">
+                      {comment.authorName}
+                    </span>
+                    {comment.authorEmail && (
+                      <span className="text-[11.5px] text-[#A6AEBB]">
+                        {comment.authorEmail}
                       </span>
-                      {comment.authorEmail && (
-                        <span className="text-xs text-gray-400">
-                          {comment.authorEmail}
-                        </span>
-                      )}
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[comment.status] || ""}`}
-                      >
-                        {comment.status === "PENDING" && <Clock size={10} />}
-                        {comment.status === "APPROVED" && <Check size={10} />}
-                        {comment.status === "REJECTED" && <X size={10} />}
-                        {comment.status}
-                      </span>
-                      {comment.parentId && (
-                        <span className="text-[10px] text-gray-400">
-                          {t("comments.reply")}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-sm text-gray-600 whitespace-pre-line">
-                      {comment.content}
-                    </p>
-                    <div className="mt-2 flex items-center gap-3 text-xs text-gray-400">
-                      <span>{formatDate(comment.createdAt)}</span>
-                      <span>&middot;</span>
-                      <Link
-                        href={`/vi/tin-tuc/${comment.post.slug}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 text-blue-600 hover:underline"
-                      >
-                        {postTitle}
-                        <ExternalLink size={10} />
-                      </Link>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {comment.status !== "APPROVED" && (
-                      <button
-                        onClick={() => updateStatus(comment.id, "APPROVED")}
-                        disabled={updating === comment.id}
-                        className="rounded-md border border-green-200 bg-green-50 p-1.5 text-green-600 transition hover:bg-green-100 disabled:opacity-50"
-                        title={t("comments.approve")}
-                      >
-                        <Check size={14} />
-                      </button>
                     )}
-                    {comment.status !== "REJECTED" && (
-                      <button
-                        onClick={() => updateStatus(comment.id, "REJECTED")}
-                        disabled={updating === comment.id}
-                        className="rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 transition hover:bg-red-100 disabled:opacity-50"
-                        title={t("comments.reject")}
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => deleteComment(comment.id)}
-                      className="rounded-md border border-gray-200 bg-white p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-red-500"
-                      title={t("common.delete")}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-badge px-2 py-[3px] font-mono text-[9.5px] font-semibold ${STATUS_COLORS[comment.status] || "bg-[#F2F4F7] text-ink-3"}`}
                     >
-                      <Trash2 size={14} />
-                    </button>
+                      {comment.status}
+                    </span>
+                    {comment.parentId && (
+                      <span className="text-[10px] text-[#A6AEBB]">
+                        {t("comments.reply")}
+                      </span>
+                    )}
                   </div>
+                  <p className="mt-[9px] whitespace-pre-line text-[13.5px] leading-[1.55] text-[#3F4754]">
+                    {comment.content}
+                  </p>
+                  <div className="mt-[9px] flex flex-wrap items-center gap-[9px] text-[11.5px] text-[#A6AEBB]">
+                    <span>{formatDate(comment.createdAt)}</span>
+                    <span>&middot;</span>
+                    <Link
+                      href={`/vi/tin-tuc/${comment.post.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 text-accent hover:underline"
+                    >
+                      {postTitle}
+                      <ExternalLink size={10} strokeWidth={2.2} />
+                    </Link>
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  {comment.status !== "APPROVED" && (
+                    <button
+                      onClick={() => updateStatus(comment.id, "APPROVED")}
+                      disabled={updating === comment.id}
+                      className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-[#EAFBF2] text-ok transition hover:bg-[#D8F5E6] disabled:opacity-50"
+                      title={t("comments.approve")}
+                    >
+                      <Check size={15} strokeWidth={2.2} />
+                    </button>
+                  )}
+                  {comment.status !== "REJECTED" && (
+                    <button
+                      onClick={() => updateStatus(comment.id, "REJECTED")}
+                      disabled={updating === comment.id}
+                      className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-[#FDECEC] text-danger transition hover:bg-[#FBDCDC] disabled:opacity-50"
+                      title={t("comments.reject")}
+                    >
+                      <X size={15} strokeWidth={2.2} />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => deleteComment(comment.id)}
+                    className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-[#F5F6F9] text-[#A6AEBB] transition hover:text-danger"
+                    title={t("common.delete")}
+                  >
+                    <Trash2 size={14} strokeWidth={1.8} />
+                  </button>
                 </div>
               </div>
             );

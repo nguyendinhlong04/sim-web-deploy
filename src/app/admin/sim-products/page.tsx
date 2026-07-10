@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import Toggle from "@/components/admin/Toggle";
 
@@ -31,6 +32,11 @@ type Product = {
   provider: string;
   price: number;
   promoPrice: number | null;
+  // Real pricing from SQL Server (enrichWithPricing) — null when unavailable.
+  billingRate: number | null;
+  promoBillingRate: number | null;
+  sellingPrice: number | null;
+  promoSellingPrice: number | null;
   status: string;
   sortOrder: number;
   showOnHome: boolean;
@@ -39,6 +45,12 @@ type Product = {
   translations: { locale: string; name: string; subtitle: string }[];
   media: { url: string; type: string }[];
 };
+
+const thCls =
+  "px-[18px] py-[13px] font-mono text-[10.5px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]";
+const tdCls = "px-[18px] py-[13px]";
+const selectCls =
+  "h-[42px] rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#3F4754] focus:border-accent focus:outline-none";
 
 export default function AdminSimProductsPage() {
   const router = useRouter();
@@ -112,22 +124,49 @@ export default function AdminSimProductsPage() {
   const formatPrice = (n: number) =>
     new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(n);
 
+  // Price column: main line = real monthly fee, sub line = first-month fee.
+  // Both come from SQL Server; when pricing is unreachable show "—", never ¥0.
+  const renderPrice = (p: Product) => {
+    const monthly = p.promoBillingRate ?? p.billingRate;
+    const firstMonth = p.promoSellingPrice ?? p.sellingPrice;
+    if (monthly == null && firstMonth == null) {
+      return <div className="font-mono text-[13.5px] text-[#A6AEBB]">—</div>;
+    }
+    return (
+      <>
+        {monthly != null && (
+          <div className="text-[13.5px] font-semibold text-[#0E1116]">
+            {formatPrice(monthly)}
+          </div>
+        )}
+        {firstMonth != null && (
+          <div className="mt-0.5 font-mono text-[11px] text-ok">
+            {formatPrice(firstMonth)} ({t("simProducts.firstMonth")})
+          </div>
+        )}
+      </>
+    );
+  };
+
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">{t("simProducts.title")}</h1>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
+          {t("simProducts.title")}
+        </h1>
         <Link
           href="/admin/sim-products/new"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          className="flex items-center gap-2 rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition-colors hover:bg-accent-dark"
         >
+          <Plus size={15} strokeWidth={2.2} />
           {t("simProducts.addProduct")}
         </Link>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-[22px] flex flex-wrap gap-[11px]">
         <select
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+          className={selectCls}
           value={filterGroup}
           onChange={(e) => setFilterGroup(e.target.value)}
         >
@@ -136,7 +175,7 @@ export default function AdminSimProductsPage() {
           ))}
         </select>
         <select
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+          className={selectCls}
           value={filterProvider}
           onChange={(e) => setFilterProvider(e.target.value)}
         >
@@ -148,105 +187,111 @@ export default function AdminSimProductsPage() {
 
       {/* Product Table */}
       {loading ? (
-        <p className="text-sm text-gray-500">{t("common.loading")}</p>
+        <p className="mt-5 text-[13.5px] text-ink-3">{t("common.loading")}</p>
       ) : products.length === 0 ? (
-        <div className="rounded-md border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+        <div className="mt-5 rounded-[18px] border border-dashed border-[#D8DCE3] bg-white py-16 text-center text-[13.5px] text-ink-3">
           {t("simProducts.noProducts")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3">{t("simProducts.product")}</th>
-                <th className="px-4 py-3">{t("simProducts.group")}</th>
-                <th className="px-4 py-3">{t("simProducts.provider")}</th>
-                <th className="px-4 py-3">{t("simProducts.price")}</th>
-                <th className="px-4 py-3">{t("simProducts.status")}</th>
-                <th className="px-4 py-3 text-center">{t("simProducts.homepage")}</th>
-                <th className="px-4 py-3 text-right">{t("simProducts.actions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {products.map((p) => (
-                <tr key={p.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {getThumb(p) ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={getThumb(p)} alt="" className="h-10 w-10 rounded object-cover" />
-                      ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded bg-gray-100 text-xs text-gray-400">
-                          IMG
+        <div className="mt-5 overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#ECEEF2] bg-[#FAFBFC]">
+                  <th className={thCls}>{t("simProducts.product")}</th>
+                  <th className={thCls}>{t("simProducts.group")}</th>
+                  <th className={thCls}>{t("simProducts.provider")}</th>
+                  <th className={thCls}>{t("simProducts.price")}</th>
+                  <th className={thCls}>{t("simProducts.status")}</th>
+                  <th className={`${thCls} text-center`}>{t("simProducts.homepage")}</th>
+                  <th className={`${thCls} text-right`}>{t("simProducts.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="border-t border-[#F2F3F6] transition-colors hover:bg-[#FAFBFC]"
+                  >
+                    <td className={tdCls}>
+                      <div className="flex items-center gap-3">
+                        {getThumb(p) ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={getThumb(p)}
+                            alt=""
+                            className="h-10 w-10 shrink-0 rounded-[11px] object-cover"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 shrink-0 rounded-[11px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_7px,#F7F9FC_7px_14px)]" />
+                        )}
+                        <div>
+                          <div className="text-[13.5px] font-semibold text-[#0E1116]">
+                            {getName(p)}
+                          </div>
+                          <div className="mt-0.5 text-[11.5px] text-[#9AA3B2]">
+                            {p.dataCapacity} · {p.validityDays}d
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <div className="font-medium text-gray-900">{getName(p)}</div>
-                        <div className="text-xs text-gray-400">{p.dataCapacity} · {p.validityDays}d</div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-                      {GROUP_LABELS[p.group] ?? p.group}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="rounded bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
-                      {PROVIDER_LABELS[p.provider] ?? p.provider}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{formatPrice(p.price)}</div>
-                    {p.promoPrice != null && (
-                      <div className="text-xs text-green-600">{formatPrice(p.promoPrice)}</div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => toggleStatus(p)}
-                      className={`rounded px-2 py-0.5 text-xs font-medium ${
-                        p.status === "PUBLISHED"
-                          ? "bg-green-50 text-green-700"
-                          : "bg-yellow-50 text-yellow-700"
-                      }`}
-                    >
-                      {p.status}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-center">
-                      <Toggle
-                        checked={p.showOnHome}
-                        onChange={() => toggleShowOnHome(p)}
-                        aria-label={t("simProducts.homepage")}
-                      />
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        href={`/admin/sim-products/${p.id}`}
-                        className="rounded border border-gray-200 px-3 py-1 text-xs hover:bg-gray-50"
-                      >
-                        {t("common.edit")}
-                      </Link>
+                    </td>
+                    <td className={tdCls}>
+                      <span className="rounded-md bg-[#EFF6FF] px-2 py-[3px] font-mono text-[10.5px] font-semibold uppercase text-accent">
+                        {GROUP_LABELS[p.group] ?? p.group}
+                      </span>
+                    </td>
+                    <td className={tdCls}>
+                      <span className="rounded-md bg-[#F4EFFE] px-2 py-[3px] font-mono text-[10.5px] font-semibold uppercase text-[#7C4FD1]">
+                        {PROVIDER_LABELS[p.provider] ?? p.provider}
+                      </span>
+                    </td>
+                    <td className={tdCls}>{renderPrice(p)}</td>
+                    <td className={tdCls}>
                       <button
                         type="button"
-                        onClick={() => handleDelete(p.id)}
-                        className="rounded border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+                        onClick={() => toggleStatus(p)}
+                        className={`cursor-pointer rounded-badge px-[9px] py-[3px] font-mono text-[10px] font-semibold ${
+                          p.status === "PUBLISHED"
+                            ? "bg-[#EAFBF2] text-ok"
+                            : "bg-[#FFF8E8] text-warn"
+                        }`}
                       >
-                        {t("common.delete")}
+                        {p.status}
                       </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td className={tdCls}>
+                      <div className="flex justify-center">
+                        <Toggle
+                          checked={p.showOnHome}
+                          onChange={() => toggleShowOnHome(p)}
+                          aria-label={t("simProducts.homepage")}
+                        />
+                      </div>
+                    </td>
+                    <td className={tdCls}>
+                      <div className="flex items-center justify-end gap-[7px]">
+                        <Link
+                          href={`/admin/sim-products/${p.id}`}
+                          className="rounded-[9px] border border-[#E6E9EE] px-3 py-1.5 text-xs font-semibold text-[#3F4754] transition-colors hover:bg-[#F5F6F9]"
+                        >
+                          {t("common.edit")}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p.id)}
+                          className="rounded-[9px] border border-[#FADADA] px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
+                        >
+                          {t("common.delete")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

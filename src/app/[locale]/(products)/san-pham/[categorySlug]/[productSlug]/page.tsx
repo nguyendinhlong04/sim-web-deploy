@@ -1,10 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import ProductDetailContent from "./ProductDetailContent";
 import StructuredData from "@/components/seo/StructuredData";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 export const revalidate = 300;
+
+// Empty list + dynamicParams (default true) = on-demand ISR: each product is
+// generated on first request, then served from cache for `revalidate` seconds.
+export function generateStaticParams() {
+  return [];
+}
 
 /** Strip HTML tags and collapse whitespace for use in meta descriptions. */
 function plainText(input: string | null | undefined): string | undefined {
@@ -55,6 +61,7 @@ export default async function ProductDetailPage({
   params: { locale: string; categorySlug: string; productSlug: string };
 }) {
   const { locale, categorySlug, productSlug } = params;
+  setRequestLocale(locale);
 
   const raw = await prisma.product.findUnique({
     where: { slug: productSlug },

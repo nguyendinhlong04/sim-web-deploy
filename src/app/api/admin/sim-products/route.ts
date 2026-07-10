@@ -3,6 +3,7 @@ import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { prismaErrorToResponse } from "@/lib/prisma-errors";
+import { enrichWithPricing } from "@/lib/pricing";
 
 async function isAdmin(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
@@ -86,7 +87,11 @@ export async function GET(request: NextRequest) {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 
-  return NextResponse.json({ items: products });
+  // Real prices live in SQL Server (pricing_structures/promotions), not in the
+  // Prisma `price` column. Additive only — keeps the existing response shape.
+  const enriched = await enrichWithPricing(products);
+
+  return NextResponse.json({ items: enriched });
 }
 
 export async function POST(request: NextRequest) {

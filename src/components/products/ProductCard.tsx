@@ -14,11 +14,11 @@ export default function ProductCard({
   ctaLabel,
 }: ProductCardProps) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-      <p className="mt-2 text-sm text-gray-600">{description}</p>
+    <div className="rounded-[20px] border border-[#ECEEF2] bg-white p-6 transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]">
+      <h3 className="text-[17px] font-semibold tracking-[-.01em] text-ink">{title}</h3>
+      <p className="mt-2 text-sm leading-[1.6] text-ink-2">{description}</p>
       <Link
-        className="mt-4 inline-flex items-center text-sm font-medium text-blue-600"
+        className="mt-4 inline-flex items-center text-sm font-semibold text-accent transition hover:text-accent-dark"
         href={href}
       >
         {ctaLabel}

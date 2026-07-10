@@ -1,3 +1,4 @@
+import { setRequestLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
 import { fetchSoldCountMap, boostSoldCount } from "@/lib/sold-count";
@@ -19,6 +20,7 @@ export default async function HomePage({
   params: { locale: string };
 }) {
   const locale = params.locale;
+  setRequestLocale(locale);
 
   const [
     enrichedSimProducts,

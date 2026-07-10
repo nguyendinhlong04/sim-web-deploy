@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronRight, Sparkles, LayoutGrid } from "lucide-react";
+import { ChevronRight, Smartphone } from "lucide-react";
 import CatalogProductCard from "@/components/products/CatalogProductCard";
 import StructuredData from "@/components/seo/StructuredData";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
@@ -86,6 +86,7 @@ export default async function ProductCatalogPage({
   params: { locale: string };
 }) {
   const locale = params.locale;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Products" });
 
   const productInclude = {
@@ -184,76 +185,74 @@ export default async function ProductCatalogPage({
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       <StructuredData data={breadcrumbLd} />
       <StructuredData data={collectionLd} />
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 px-6 py-10 text-white md:px-10 md:py-14">
-        <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
-        <div className="absolute -bottom-12 -left-12 h-56 w-56 rounded-full bg-white/5" />
-        <div className="relative">
-          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-            {t("title")}
+
+      <header>
+        <nav className="flex items-center gap-2 font-mono text-[11.5px] text-[#A6AEBB]">
+          <Link href={`/${locale}`} className="transition hover:text-ink-2">
+            {t("home")}
+          </Link>
+          <span>/</span>
+          <span className="text-ink-2">{t("title")}</span>
+        </nav>
+
+        <div className="mt-5">
+          <div className="font-mono text-xs uppercase tracking-[.16em] text-accent">
+            {t("catalogEyebrow")}
+          </div>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-.03em] text-ink md:text-[40px] md:leading-[1.15]">
+            {t("catalogTitle")}
           </h1>
-          <p className="mt-2 max-w-lg text-sm text-white/80 md:text-base">
+          <p className="mt-3 max-w-[620px] text-base leading-[1.6] text-ink-2">
             {t("catalogSubtitle")}
           </p>
         </div>
-      </section>
 
-      <nav className="flex items-center gap-1.5 text-sm text-gray-400">
-        <Link href={`/${locale}`} className="transition hover:text-red-500">
-          {t("home")}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-medium text-gray-900">{t("title")}</span>
-      </nav>
-
-      {cats.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-red-500" />
-            <h2 className="text-sm font-bold text-gray-900">
-              {t("allCategories")}
-            </h2>
-          </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none md:flex-wrap">
+        {cats.length > 0 && (
+          <div className="mt-[30px] flex flex-wrap gap-3.5">
             {cats.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/${locale}/san-pham/${cat.slug}`}
-                className="group flex h-[100px] w-[100px] flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-50 pt-1 transition-all duration-200 hover:bg-red-50 hover:shadow-md sm:h-[128px] sm:w-[128px]"
+                className="flex min-w-[200px] flex-1 items-center gap-[13px] rounded-2xl border border-[#ECEEF2] bg-white px-[18px] py-4 transition-all duration-200 hover:-translate-y-[2px] hover:border-accent/40 hover:shadow-[0_14px_28px_-20px_rgba(16,24,40,.3)]"
               >
                 {cat.imageUrl ? (
                   <Image
                     src={cat.imageUrl}
                     alt={cat.name}
-                    width={64}
-                    height={64}
-                    className="mb-1.5 h-12 w-12 rounded-lg object-cover transition-transform group-hover:scale-110 sm:h-16 sm:w-16"
+                    width={42}
+                    height={42}
+                    className="h-[42px] w-[42px] flex-shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="mb-1.5 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-red-50 to-orange-50 sm:h-16 sm:w-16">
-                    <LayoutGrid className="h-5 w-5 text-red-400 sm:h-6 sm:w-6" />
+                  <div className="flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center rounded-xl bg-accent/[.08] text-accent">
+                    <Smartphone className="h-[21px] w-[21px]" strokeWidth={1.6} />
                   </div>
                 )}
-                <span className="max-w-[90px] text-center text-[11px] font-medium leading-tight text-gray-700 transition-colors group-hover:text-red-600 sm:max-w-[116px] sm:text-xs">
-                  {cat.name}
-                </span>
+                <div>
+                  <div className="text-sm font-semibold leading-[1.25] text-ink">
+                    {cat.name}
+                  </div>
+                  <div className="mt-[3px] font-mono text-[10px] text-[#9AA3B2]">
+                    {cat.productCount}
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </header>
 
       {featured.length > 0 && (
         <section>
-          <div className="mb-5 flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-red-500" />
-            <h2 className="text-lg font-bold text-gray-900">
+          <div className="border-b border-line-soft pb-5">
+            <h2 className="text-2xl font-semibold tracking-[-.025em] text-ink">
               {t("featuredProducts")}
             </h2>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          <div className="mt-[26px] grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-[22px]">
             {featured.map((p) => (
               <CatalogProductCard
                 key={p.id}
@@ -271,17 +270,19 @@ export default async function ProductCatalogPage({
         if (!items || items.length === 0) return null;
         return (
           <section key={cat.id}>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">{cat.name}</h2>
+            <div className="flex items-center justify-between border-b border-line-soft pb-5">
+              <h2 className="text-2xl font-semibold tracking-[-.025em] text-ink">
+                {cat.name}
+              </h2>
               <Link
                 href={`/${locale}/san-pham/${cat.slug}`}
-                className="flex items-center gap-1 text-sm font-medium text-red-600 transition hover:text-red-700"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-accent transition hover:text-accent-dark"
               >
                 {t("viewAll")}
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" strokeWidth={2} />
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            <div className="mt-[26px] grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-[22px]">
               {items.map((p) => (
                 <CatalogProductCard
                   key={p.id}

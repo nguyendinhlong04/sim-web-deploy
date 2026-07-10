@@ -166,13 +166,13 @@ export default function ChatInput({
           placeholder={pendingFile ? "Add a caption (optional)..." : placeholder}
           disabled={disabled || uploading}
           rows={1}
-          className="max-h-24 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition-colors focus:border-blue-400 focus:bg-white disabled:opacity-50"
+          className="max-h-24 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition-colors focus:border-accent focus:bg-white disabled:opacity-50"
           style={{ minHeight: "38px" }}
         />
         <button
           onClick={handleSend}
           disabled={(!message.trim() && !pendingFile) || disabled || uploading}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:bg-gray-300"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-colors hover:bg-accent-dark disabled:bg-gray-300"
         >
           {uploading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
         </button>

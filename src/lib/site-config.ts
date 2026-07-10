@@ -16,11 +16,10 @@ export async function getSiteConfig(): Promise<SiteConfig> {
   }
 
   try {
-    const config = await prisma.siteConfig.upsert({
-      where: { id: "default" },
-      update: {},
-      create: { id: "default" },
-    });
+    // Read-only on the hot path; only write when the row doesn't exist yet.
+    const config =
+      (await prisma.siteConfig.findUnique({ where: { id: "default" } })) ??
+      (await prisma.siteConfig.create({ data: { id: "default" } }));
 
     cachedConfig = config;
     cacheTime = now;

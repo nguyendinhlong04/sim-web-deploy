@@ -19,56 +19,58 @@ export default function PricingTable({ region, t }: Props) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-xl font-bold text-gray-900">{t("priceUnit")}</h3>
-        <span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-500">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-mono text-xs uppercase tracking-[.16em] text-[#9AA3B2]">
+          {t("priceUnit")}
+        </h3>
+        <span className="rounded-badge bg-line-soft px-3 py-1 font-mono text-[10.5px] text-ink-3">
           {region.note}
         </span>
       </div>
 
       {/* ── Desktop Table ── */}
-      <div className="hidden overflow-hidden rounded-xl border border-gray-200 md:block">
+      <div className="hidden overflow-hidden rounded-[20px] border border-[#ECEEF2] bg-white md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-gray-50">
-              <th className="px-5 py-3 text-left font-semibold text-gray-600">
+            <tr className="border-b border-line-soft">
+              <th className="px-5 py-3.5 text-left font-mono text-[10.5px] font-medium uppercase tracking-[.08em] text-ink-3">
                 {t("category")}
               </th>
-              <th className="px-5 py-3 text-right font-semibold text-gray-600">
+              <th className="px-5 py-3.5 text-right font-mono text-[10.5px] font-medium uppercase tracking-[.08em] text-ink-3">
                 {region.providerName}
               </th>
-              <th className="px-5 py-3 text-right font-semibold text-orange-600">
+              <th className="px-5 py-3.5 text-right font-mono text-[10.5px] font-medium uppercase tracking-[.08em] text-accent">
                 トクスルでんき
               </th>
-              <th className="px-5 py-3 text-right font-semibold text-green-600">
+              <th className="px-5 py-3.5 text-right font-mono text-[10.5px] font-medium uppercase tracking-[.08em] text-ok">
                 {t("savings")}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-line-soft">
             {/* Basic fee or Minimum fee */}
-            <tr className="bg-orange-50/40">
-              <td colSpan={4} className="px-5 py-2 text-xs font-bold uppercase tracking-wider text-orange-700">
+            <tr className="bg-accent/[.04]">
+              <td colSpan={4} className="px-5 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-accent">
                 {region.isMinimumFee ? t("minimumFee") : t("basicFee")}
-                <span className="ml-2 font-normal text-gray-400">
+                <span className="ml-2 font-normal text-ink-3">
                   {t("perContract")}
                 </span>
               </td>
             </tr>
 
             {region.isMinimumFee && region.minimumFee ? (
-              <tr className="hover:bg-gray-50">
-                <td className="px-5 py-3 text-gray-700">
+              <tr className="hover:bg-[#FAFBFC]">
+                <td className="px-5 py-3 text-ink-2">
                   {t("minimumFee")} ({t("includedKwh").replace("{n}", String(region.minimumFee.includedKwh))})
                 </td>
-                <td className="px-5 py-3 text-right text-gray-700">
+                <td className="px-5 py-3 text-right font-mono text-ink-2">
                   {fmtYen(region.minimumFee.oldPrice)}
                 </td>
-                <td className="px-5 py-3 text-right font-semibold text-orange-600">
+                <td className="px-5 py-3 text-right font-mono font-semibold text-accent">
                   {fmtYen(region.minimumFee.newPrice)}
                 </td>
                 <td className="px-5 py-3 text-right">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
+                  <span className="inline-flex items-center gap-1 rounded-badge bg-ok/10 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-ok">
                     {fmtSaving(region.minimumFee.oldPrice - region.minimumFee.newPrice)}
                     <span className="text-[10px]">{t("savingsLabel")}</span>
                   </span>
@@ -76,16 +78,16 @@ export default function PricingTable({ region, t }: Props) {
               </tr>
             ) : (
               region.basicFee.map((row) => (
-                <tr key={row.ampere} className="hover:bg-gray-50">
-                  <td className="px-5 py-3 text-gray-700">{row.ampere}A</td>
-                  <td className="px-5 py-3 text-right text-gray-700">
+                <tr key={row.ampere} className="hover:bg-[#FAFBFC]">
+                  <td className="px-5 py-3 text-ink-2">{row.ampere}A</td>
+                  <td className="px-5 py-3 text-right font-mono text-ink-2">
                     {fmtYen(row.oldPrice)}
                   </td>
-                  <td className="px-5 py-3 text-right font-semibold text-orange-600">
+                  <td className="px-5 py-3 text-right font-mono font-semibold text-accent">
                     {fmtYen(row.newPrice)}
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-700">
+                    <span className="inline-flex items-center gap-1 rounded-badge bg-ok/10 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-ok">
                       {fmtSaving(row.oldPrice - row.newPrice)}
                       <span className="text-[10px]">{t("savingsLabel")}</span>
                     </span>
@@ -95,25 +97,25 @@ export default function PricingTable({ region, t }: Props) {
             )}
 
             {/* Volume rate header */}
-            <tr className="bg-blue-50/40">
-              <td colSpan={4} className="px-5 py-2 text-xs font-bold uppercase tracking-wider text-blue-700">
+            <tr className="bg-info/[.04]">
+              <td colSpan={4} className="px-5 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-info">
                 {t("volumeRate")}
-                <span className="ml-2 font-normal text-gray-400">{t("perKwh")}</span>
+                <span className="ml-2 font-normal text-ink-3">{t("perKwh")}</span>
               </td>
             </tr>
 
             {/* Old volume rates */}
             {region.volumeRate.map((tier, idx) => (
-              <tr key={`old-${idx}`} className="hover:bg-gray-50">
-                <td className="px-5 py-3 text-gray-700">{tier.tier}</td>
-                <td className="px-5 py-3 text-right text-gray-700">{fmtYen(tier.price)}</td>
+              <tr key={`old-${idx}`} className="hover:bg-[#FAFBFC]">
+                <td className="px-5 py-3 text-ink-2">{tier.tier}</td>
+                <td className="px-5 py-3 text-right font-mono text-ink-2">{fmtYen(tier.price)}</td>
                 {idx === 0 ? (
                   <>
-                    <td className="px-5 py-3 text-right font-semibold text-orange-600" rowSpan={region.volumeRate.length}>
+                    <td className="px-5 py-3 text-right font-mono font-semibold text-accent" rowSpan={region.volumeRate.length}>
                       <div className="space-y-1">
                         {region.newVolumeRate.map((nt) => (
                           <div key={nt.tier}>
-                            <span className="text-xs text-gray-400">{nt.tier}:</span>{" "}
+                            <span className="font-sans text-xs text-ink-3">{nt.tier}:</span>{" "}
                             {fmtYen(nt.price)}
                           </div>
                         ))}
@@ -131,8 +133,8 @@ export default function PricingTable({ region, t }: Props) {
       {/* ── Mobile Cards ── */}
       <div className="space-y-4 md:hidden">
         {/* Basic / Minimum Fee */}
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wider text-orange-700">
+        <div className="rounded-[18px] border border-[#ECEEF2] bg-white p-4">
+          <h4 className="mb-3 font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-accent">
             {region.isMinimumFee ? t("minimumFee") : t("basicFee")}
           </h4>
           {region.isMinimumFee && region.minimumFee ? (
@@ -158,25 +160,25 @@ export default function PricingTable({ region, t }: Props) {
         </div>
 
         {/* Volume Rate */}
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wider text-blue-700">
+        <div className="rounded-[18px] border border-[#ECEEF2] bg-white p-4">
+          <h4 className="mb-3 font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-info">
             {t("volumeRate")}
           </h4>
           <div className="mb-3 space-y-2">
-            <p className="text-xs font-medium text-gray-500">{region.providerName}:</p>
+            <p className="text-xs font-medium text-ink-3">{region.providerName}:</p>
             {region.volumeRate.map((tier) => (
               <div key={tier.tier} className="flex justify-between text-sm">
-                <span className="text-gray-600">{tier.tier}</span>
-                <span className="text-gray-700">{fmtYen(tier.price)}</span>
+                <span className="text-ink-2">{tier.tier}</span>
+                <span className="font-mono text-ink-2">{fmtYen(tier.price)}</span>
               </div>
             ))}
           </div>
-          <div className="space-y-2 border-t border-gray-100 pt-3">
-            <p className="text-xs font-medium text-orange-600">トクスルでんき:</p>
+          <div className="space-y-2 border-t border-line-soft pt-3">
+            <p className="text-xs font-medium text-accent">トクスルでんき:</p>
             {region.newVolumeRate.map((tier) => (
               <div key={tier.tier} className="flex justify-between text-sm">
-                <span className="text-gray-600">{tier.tier}</span>
-                <span className="font-semibold text-orange-600">{fmtYen(tier.price)}</span>
+                <span className="text-ink-2">{tier.tier}</span>
+                <span className="font-mono font-semibold text-accent">{fmtYen(tier.price)}</span>
               </div>
             ))}
           </div>
@@ -186,7 +188,7 @@ export default function PricingTable({ region, t }: Props) {
       {/* Prefectures */}
       <div className="flex flex-wrap gap-1.5">
         {region.prefectures.map((p) => (
-          <span key={p} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+          <span key={p} className="rounded-badge bg-line-soft px-2.5 py-0.5 text-xs text-ink-2">
             {p}
           </span>
         ))}
@@ -210,21 +212,21 @@ function MobileRow({
 }) {
   const diff = oldPrice - newPrice;
   return (
-    <div className="rounded-lg bg-gray-50 p-3">
-      <div className="mb-2 text-sm font-semibold text-gray-800">{label}</div>
+    <div className="rounded-[12px] bg-page p-3">
+      <div className="mb-2 text-sm font-semibold text-ink">{label}</div>
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs">
-          <div className="text-gray-400">{t("oldProvider")}</div>
-          <div className="text-gray-700">{fmtYen(oldPrice)}</div>
+          <div className="text-ink-3">{t("oldProvider")}</div>
+          <div className="font-mono text-ink-2">{fmtYen(oldPrice)}</div>
         </div>
-        <svg className="h-4 w-4 flex-shrink-0 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-4 w-4 flex-shrink-0 text-[#D5DAE2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
         </svg>
         <div className="text-xs">
-          <div className="text-orange-500">{t("newProvider")}</div>
-          <div className="font-bold text-orange-600">{fmtYen(newPrice)}</div>
+          <div className="text-accent">{t("newProvider")}</div>
+          <div className="font-mono font-semibold text-accent">{fmtYen(newPrice)}</div>
         </div>
-        <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+        <span className="rounded-badge bg-ok/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-ok">
           -{fmtSaving(diff)} {t("savingsLabel")}
         </span>
       </div>

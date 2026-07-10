@@ -1,322 +1,304 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Check, ChevronLeft, ChevronRight, HeartHandshake, ShieldCheck, X } from "lucide-react";
 import type { AboutSectionData } from "@/lib/about-cache";
 
 type Props = {
   sections: AboutSectionData[];
 };
 
-const gridSizeClass: Record<string, string> = {
-  SMALL: "col-span-1",
-  MEDIUM: "col-span-1 sm:col-span-2",
-  LARGE: "col-span-1 sm:col-span-2 lg:col-span-3",
-};
+const VALUE_ICONS = [ShieldCheck, HeartHandshake, Check];
+
+function splitLines(text: string | null | undefined): string[] {
+  if (!text) return [];
+  return text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
 export default function AboutBentoGrid({ sections }: Props) {
+  const t = useTranslations("Pages");
+
   if (!sections.length) {
     return (
-      <div className="py-20 text-center text-gray-400">
-        <p className="text-lg">About page content coming soon.</p>
+      <div className="py-20 text-center">
+        <p className="font-mono text-xs uppercase tracking-[.16em] text-ink-3">
+          {t("aboutDesc")}
+        </p>
       </div>
     );
   }
 
+  const hero = sections.find((s) => s.sectionType === "HERO") ?? null;
+  const stats = sections.filter((s) => s.sectionType === "STAT");
+  const missions = sections.filter((s) => s.sectionType === "MISSION");
+  const visions = sections.filter((s) => s.sectionType === "VISION");
+  const values = sections.filter((s) => s.sectionType === "VALUE");
+  const galleries = sections.filter((s) => s.sectionType === "GALLERY");
+  const ctas = sections.filter((s) => s.sectionType === "CTA");
+
+  const mission = missions[0] ?? null;
+  const vision = visions[0] ?? null;
+  const extraStory = [...missions.slice(1), ...visions.slice(1)];
+
   return (
-    <div className="grid auto-rows-auto grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {sections.map((section) => (
-        <BentoCell key={section.sectionKey} section={section} />
+    <div className="flex flex-col">
+      {/* ── Hero ─────────────────────────────────────────── */}
+      {hero && (
+        <section className="pt-4 text-center sm:pt-8">
+          <div className="font-mono text-xs uppercase tracking-[.16em] text-accent">
+            {hero.translation?.subtitle || t("about")}
+          </div>
+          <h1 className="mx-auto mt-4 max-w-[760px] text-balance text-[32px] font-semibold leading-[1.08] tracking-[-.03em] sm:text-[48px]">
+            {hero.translation?.title}
+          </h1>
+          {hero.translation?.description && (
+            <p className="mx-auto mt-5 max-w-[620px] text-[16px] leading-[1.62] text-ink-2 sm:text-[18px]">
+              {hero.translation.description}
+            </p>
+          )}
+          {hero.translation?.buttonText && hero.translation?.buttonUrl && (
+            <a
+              href={hero.translation.buttonUrl}
+              className="mt-7 inline-flex items-center gap-2 rounded-[12px] bg-accent px-[22px] py-3 text-sm font-semibold text-white transition hover:-translate-y-px hover:bg-accent-dark"
+            >
+              {hero.translation.buttonText}
+              <span aria-hidden>→</span>
+            </a>
+          )}
+        </section>
+      )}
+
+      {/* ── Image band ───────────────────────────────────── */}
+      {hero?.imageUrl && (
+        <section className="mt-12">
+          <div className="aspect-[21/8] overflow-hidden rounded-[26px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_16px,#F7F9FC_16px_32px)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={hero.imageUrl}
+              alt={hero.translation?.title ?? ""}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* ── Stats ────────────────────────────────────────── */}
+      {stats.length > 0 && (
+        <section className="mt-14">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-[22px]">
+            {stats.map((stat) => (
+              <div
+                key={stat.sectionKey}
+                className="rounded-card border border-[#ECEEF2] bg-white p-5 sm:p-7"
+              >
+                <div className="text-[30px] font-semibold tracking-[-.025em] sm:text-[40px]">
+                  {String((stat.extraData as Record<string, unknown>)?.statValue ?? "")}
+                </div>
+                <div className="mt-1.5 font-mono text-[11px] tracking-[.04em] text-ink-3">
+                  {stat.translation?.title}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Story: mission + commitments card ────────────── */}
+      {(mission || vision) && (
+        <section className="mt-16 lg:mt-20">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            {mission && (
+              <div>
+                <div className="font-mono text-xs uppercase tracking-[.16em] text-accent">
+                  {mission.translation?.subtitle || t("aboutStoryLabel")}
+                </div>
+                <h2 className="mt-3.5 text-balance text-[24px] font-semibold leading-[1.18] tracking-[-.025em] sm:text-[30px]">
+                  {mission.translation?.title}
+                </h2>
+                {splitLines(mission.translation?.description).map((paragraph, i) => (
+                  <p
+                    key={i}
+                    className={`text-[15.5px] leading-[1.7] text-ink-2 ${i === 0 ? "mt-[18px]" : "mt-3.5"}`}
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            )}
+            {vision && (
+              <div className="relative overflow-hidden rounded-[24px] bg-[#0B0F1A] p-7 sm:p-[34px]">
+                <div className="absolute -right-10 -top-[50px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.34]" />
+                <div className="relative">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[.1em] text-[#87A3F1]">
+                    {vision.translation?.title}
+                  </div>
+                  <div className="mt-[18px] flex flex-col gap-4">
+                    {splitLines(vision.translation?.description).map((line, i, arr) => (
+                      <div key={i} className="flex flex-col gap-4">
+                        <div className="flex items-start gap-[13px]">
+                          <Check
+                            size={20}
+                            strokeWidth={2}
+                            className="mt-px shrink-0 text-[#87A3F1]"
+                          />
+                          <span className="text-[15px] leading-[1.55] text-[#E7EAF0]">
+                            {line}
+                          </span>
+                        </div>
+                        {i < arr.length - 1 && (
+                          <div className="h-px bg-white/[.08]" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          {extraStory.length > 0 && (
+            <div className="mt-6 grid gap-[22px] md:grid-cols-2">
+              {extraStory.map((section) => (
+                <div
+                  key={section.sectionKey}
+                  className="rounded-[22px] border border-[#ECEEF2] bg-white p-7"
+                >
+                  <h3 className="text-[19px] font-semibold">
+                    {section.translation?.title}
+                  </h3>
+                  <p className="mt-2 text-[14.5px] leading-[1.6] text-[#697186]">
+                    {section.translation?.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ── Values ───────────────────────────────────────── */}
+      {values.length > 0 && (
+        <section className="mt-16 lg:mt-20">
+          <div className="font-mono text-xs uppercase tracking-[.16em] text-[#9AA3B2]">
+            {t("aboutValuesLabel")}
+          </div>
+          <div className="mt-7 grid gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
+            {values.map((value, idx) => {
+              const emoji = (value.extraData as Record<string, string>)?.icon;
+              const FallbackIcon = VALUE_ICONS[idx % VALUE_ICONS.length];
+              return (
+                <div
+                  key={value.sectionKey}
+                  className="rounded-[22px] border border-[#ECEEF2] bg-white p-7 transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)] sm:p-[30px]"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[13px] bg-accent/[.08] text-accent">
+                    {emoji ? (
+                      <span className="text-[22px] leading-none">{emoji}</span>
+                    ) : (
+                      <FallbackIcon size={23} strokeWidth={1.7} />
+                    )}
+                  </div>
+                  <h3 className="mt-[18px] text-[19px] font-semibold">
+                    {value.translation?.title}
+                  </h3>
+                  <p className="mt-2 text-[14.5px] leading-[1.6] text-[#697186]">
+                    {value.translation?.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Gallery ──────────────────────────────────────── */}
+      {galleries.map((gallery) => (
+        <GallerySection key={gallery.sectionKey} section={gallery} />
+      ))}
+
+      {/* ── CTA band ─────────────────────────────────────── */}
+      {ctas.map((cta) => (
+        <section key={cta.sectionKey} className="mt-16 lg:mt-20">
+          <div className="relative overflow-hidden rounded-[26px] bg-accent p-10 text-center sm:p-14">
+            <div className="absolute -right-[30px] -top-[50px] h-[220px] w-[220px] rounded-full bg-white/[.14]" />
+            <div className="absolute -bottom-[70px] -left-[30px] h-[200px] w-[200px] rounded-full bg-black/10" />
+            <div className="relative">
+              <h2 className="text-[26px] font-semibold tracking-[-.025em] text-white sm:text-[32px]">
+                {cta.translation?.title}
+              </h2>
+              {cta.translation?.subtitle && (
+                <p className="mx-auto mt-3 max-w-[440px] text-[16px] leading-[1.55] text-white/85">
+                  {cta.translation.subtitle}
+                </p>
+              )}
+              {cta.translation?.buttonText && cta.translation?.buttonUrl && (
+                <a
+                  href={cta.translation.buttonUrl}
+                  className="mt-[26px] inline-flex items-center gap-2 rounded-[13px] bg-white px-[30px] py-[15px] text-[15.5px] font-semibold text-accent transition hover:-translate-y-px"
+                >
+                  {cta.translation.buttonText}
+                  <span aria-hidden className="text-[16px]">→</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
       ))}
     </div>
   );
 }
 
-function BentoCell({ section }: { section: AboutSectionData }) {
-  const colSpan = gridSizeClass[section.gridSize] ?? gridSizeClass.MEDIUM;
+// ── Gallery (keeps lightbox behaviour) ─────────────────────
 
-  switch (section.sectionType) {
-    case "HERO":
-      return <HeroCell section={section} className={colSpan} />;
-    case "MISSION":
-    case "VISION":
-      return <MissionVisionCell section={section} className={colSpan} />;
-    case "VALUE":
-      return <ValueCell section={section} className={colSpan} />;
-    case "STAT":
-      return <StatCell section={section} className={colSpan} />;
-    case "GALLERY":
-      return <GalleryCell section={section} className={colSpan} />;
-    case "CTA":
-      return <CtaCell section={section} className={colSpan} />;
-    default:
-      return null;
-  }
-}
-
-// ── Glassmorphism base wrapper ────────────────────────────
-
-function GlassCard({
-  children,
-  className = "",
-  hoverScale = true,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  hoverScale?: boolean;
-}) {
-  return (
-    <div
-      className={`
-        group relative overflow-hidden rounded-2xl
-        border border-white/30 bg-white/60 backdrop-blur-xl
-        shadow-xl shadow-black/[0.04]
-        transition-all duration-300
-        ${hoverScale ? "hover:shadow-2xl hover:shadow-black/[0.08] hover:scale-[1.01]" : ""}
-        ${className}
-      `}
-    >
-      {children}
-    </div>
-  );
-}
-
-// ── HERO ──────────────────────────────────────────────────
-
-function HeroCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
+function GallerySection({ section }: { section: AboutSectionData }) {
   const t = section.translation;
-
-  return (
-    <GlassCard className={`${className} min-h-[320px]`} hoverScale={false}>
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-purple-500/5" />
-
-      {section.imageUrl && (
-        <div className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={section.imageUrl}
-            alt={t?.title ?? ""}
-            className="h-full w-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/60 to-transparent" />
-        </div>
-      )}
-
-      <div className="relative flex h-full min-h-[320px] flex-col items-center justify-center p-8 text-center sm:p-12">
-        {t?.title && (
-          <h1 className="mb-4 bg-gradient-to-r from-gray-900 via-blue-900 to-gray-900 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl lg:text-5xl">
-            {t.title}
-          </h1>
-        )}
-        {t?.subtitle && (
-          <p className="mb-6 max-w-2xl text-lg font-medium text-blue-600/80 sm:text-xl">
-            {t.subtitle}
-          </p>
-        )}
-        {t?.description && (
-          <p className="max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg">
-            {t.description}
-          </p>
-        )}
-        {t?.buttonText && t?.buttonUrl && (
-          <a
-            href={t.buttonUrl}
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-all hover:shadow-xl hover:shadow-blue-500/30 hover:brightness-110"
-          >
-            {t.buttonText}
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </a>
-        )}
-      </div>
-    </GlassCard>
-  );
-}
-
-// ── MISSION / VISION ──────────────────────────────────────
-
-function MissionVisionCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
-  const t = section.translation;
-  const icon = (section.extraData as Record<string, string>)?.icon;
-  const isMission = section.sectionType === "MISSION";
-
-  return (
-    <GlassCard className={className}>
-      <div className={`absolute inset-0 bg-gradient-to-br ${
-        isMission ? "from-emerald-500/5 to-teal-500/5" : "from-violet-500/5 to-indigo-500/5"
-      }`} />
-
-      <div className="relative flex flex-col gap-4 p-6 sm:p-8">
-        <div className="flex items-start gap-4">
-          {icon && (
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-              isMission ? "bg-emerald-100/80 text-emerald-600" : "bg-violet-100/80 text-violet-600"
-            } text-2xl shadow-sm`}>
-              {icon}
-            </div>
-          )}
-          <div className="flex-1">
-            {t?.title && (
-              <h2 className="mb-2 text-xl font-bold text-gray-900 sm:text-2xl">
-                {t.title}
-              </h2>
-            )}
-            {t?.description && (
-              <p className="leading-relaxed text-gray-600">{t.description}</p>
-            )}
-          </div>
-        </div>
-
-        {section.imageUrl && (
-          <div className="mt-2 overflow-hidden rounded-xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={section.imageUrl}
-              alt={t?.title ?? ""}
-              className="h-48 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          </div>
-        )}
-      </div>
-    </GlassCard>
-  );
-}
-
-// ── VALUE ─────────────────────────────────────────────────
-
-function ValueCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
-  const t = section.translation;
-  const icon = (section.extraData as Record<string, string>)?.icon;
-
-  return (
-    <GlassCard className={className}>
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-orange-500/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-      <div className="relative flex flex-col gap-3 p-6">
-        {icon && (
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50/80 text-xl shadow-sm">
-            {icon}
-          </div>
-        )}
-        {section.imageUrl && !icon && (
-          <div className="h-10 w-10 overflow-hidden rounded-lg">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={section.imageUrl} alt="" className="h-full w-full object-cover" />
-          </div>
-        )}
-        {t?.title && (
-          <h3 className="text-lg font-bold text-gray-900">{t.title}</h3>
-        )}
-        {t?.description && (
-          <p className="text-sm leading-relaxed text-gray-600">{t.description}</p>
-        )}
-      </div>
-    </GlassCard>
-  );
-}
-
-// ── STAT ──────────────────────────────────────────────────
-
-function StatCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
-  const t = section.translation;
-  const statValue = (section.extraData as Record<string, string>)?.statValue;
-
-  return (
-    <GlassCard className={className}>
-      <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-blue-500/5" />
-
-      <div className="relative flex flex-col items-center justify-center gap-2 p-6 text-center sm:p-8">
-        {statValue && (
-          <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl">
-            {statValue}
-          </span>
-        )}
-        {t?.title && (
-          <span className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-            {t.title}
-          </span>
-        )}
-        {t?.description && (
-          <p className="mt-1 text-xs text-gray-400">{t.description}</p>
-        )}
-      </div>
-    </GlassCard>
-  );
-}
-
-// ── GALLERY ───────────────────────────────────────────────
-
-function GalleryCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
-  const t = section.translation;
-  const images = ((section.extraData as Record<string, unknown>)?.images as { url: string; caption: string }[]) ?? [];
+  const images =
+    ((section.extraData as Record<string, unknown>)?.images as {
+      url: string;
+      caption: string;
+    }[]) ?? [];
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   if (!images.length) return null;
 
   return (
-    <GlassCard className={className} hoverScale={false}>
-      <div className="relative p-6">
-        {t?.title && (
-          <h2 className="mb-4 text-xl font-bold text-gray-900">{t.title}</h2>
-        )}
-
-        <div className={`grid gap-3 ${
+    <section className="mt-16 lg:mt-20">
+      {t?.title && (
+        <div className="font-mono text-xs uppercase tracking-[.16em] text-[#9AA3B2]">
+          {t.title}
+        </div>
+      )}
+      <div
+        className={`mt-7 grid gap-4 ${
           images.length === 1
             ? "grid-cols-1"
             : images.length === 2
-            ? "grid-cols-2"
-            : "grid-cols-2 sm:grid-cols-3"
-        }`}>
-          {images.map((img, i) => (
-            <button
-              key={i}
-              onClick={() => setLightbox(i)}
-              className="group/img relative overflow-hidden rounded-xl border border-white/20 shadow-md transition-all duration-300 hover:shadow-lg hover:scale-[1.03]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.url}
-                alt={img.caption || ""}
-                className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/img:scale-110"
-              />
-              {img.caption && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6">
-                  <p className="text-xs font-medium text-white">{img.caption}</p>
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
+              ? "grid-cols-2"
+              : "grid-cols-2 sm:grid-cols-3"
+        }`}
+      >
+        {images.map((img, i) => (
+          <button
+            key={i}
+            onClick={() => setLightbox(i)}
+            className="group/img relative overflow-hidden rounded-[16px] border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={img.url}
+              alt={img.caption || ""}
+              className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/img:scale-105"
+            />
+            {img.caption && (
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6">
+                <p className="text-xs font-medium text-white">{img.caption}</p>
+              </div>
+            )}
+          </button>
+        ))}
       </div>
 
       {/* Lightbox */}
@@ -325,12 +307,15 @@ function GalleryCell({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
           onClick={() => setLightbox(null)}
         >
-          <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="relative max-h-[90vh] max-w-[90vw]"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={images[lightbox].url}
               alt={images[lightbox].caption || ""}
-              className="max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+              className="max-h-[85vh] rounded-[20px] object-contain shadow-pop"
             />
             {images[lightbox].caption && (
               <p className="mt-3 text-center text-sm text-white/80">
@@ -342,74 +327,32 @@ function GalleryCell({
               onClick={() => setLightbox(null)}
               className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={20} strokeWidth={2} />
             </button>
 
             {images.length > 1 && (
               <>
                 <button
-                  onClick={() => setLightbox(lightbox > 0 ? lightbox - 1 : images.length - 1)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  onClick={() =>
+                    setLightbox(lightbox > 0 ? lightbox - 1 : images.length - 1)
+                  }
+                  className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
                 >
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
+                  <ChevronLeft size={20} strokeWidth={2} />
                 </button>
                 <button
-                  onClick={() => setLightbox(lightbox < images.length - 1 ? lightbox + 1 : 0)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  onClick={() =>
+                    setLightbox(lightbox < images.length - 1 ? lightbox + 1 : 0)
+                  }
+                  className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
                 >
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight size={20} strokeWidth={2} />
                 </button>
               </>
             )}
           </div>
         </div>
       )}
-    </GlassCard>
-  );
-}
-
-// ── CTA ───────────────────────────────────────────────────
-
-function CtaCell({
-  section,
-  className,
-}: {
-  section: AboutSectionData;
-  className: string;
-}) {
-  const t = section.translation;
-
-  return (
-    <GlassCard className={className} hoverScale={false}>
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/5 via-purple-600/5 to-blue-600/5" />
-
-      <div className="relative flex flex-col items-center justify-center gap-4 p-8 text-center sm:p-12">
-        {t?.title && (
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-            {t.title}
-          </h2>
-        )}
-        {t?.subtitle && (
-          <p className="max-w-xl text-base text-gray-600">{t.subtitle}</p>
-        )}
-        {t?.buttonText && t?.buttonUrl && (
-          <a
-            href={t.buttonUrl}
-            className="mt-2 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-all hover:shadow-xl hover:shadow-blue-500/35 hover:brightness-110"
-          >
-            {t.buttonText}
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </a>
-        )}
-      </div>
-    </GlassCard>
+    </section>
   );
 }

@@ -1,10 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import CategoryListingContent from "./CategoryListingContent";
 import StructuredData from "@/components/seo/StructuredData";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 export const revalidate = 300;
+
+// Empty list + dynamicParams (default true) = on-demand ISR: each category is
+// generated on first request, then served from cache for `revalidate` seconds.
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -34,6 +40,7 @@ export default async function CategoryListingPage({
   params: { locale: string; categorySlug: string };
 }) {
   const { locale, categorySlug } = params;
+  setRequestLocale(locale);
 
   const [category, itemsRaw, totalCount, brandsRaw] = await Promise.all([
     prisma.productCategory.findFirst({

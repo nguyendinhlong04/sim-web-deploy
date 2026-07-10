@@ -47,10 +47,10 @@ export default function JapanRegionMap({ activeRegion, onSelect }: Props) {
             <g key={key} onClick={() => onSelect(key)} className="cursor-pointer">
               <path
                 d={d}
-                fill={isActive ? "#f97316" : "#e5e7eb"}
-                stroke={isActive ? "#ea580c" : "#d1d5db"}
+                fill={isActive ? "#2557E6" : "#E6E9EE"}
+                stroke={isActive ? "#1B44BD" : "#D6DBE3"}
                 strokeWidth={isActive ? 2 : 1}
-                className="transition-all duration-200 hover:fill-orange-300"
+                className="transition-all duration-200 hover:fill-[#A9BEF7]"
               />
               <title>{REGION_NAMES[key]}</title>
             </g>
@@ -69,7 +69,7 @@ export default function JapanRegionMap({ activeRegion, onSelect }: Props) {
               y={pos[1]}
               textAnchor="middle"
               className={`pointer-events-none select-none text-[9px] font-bold ${
-                isActive ? "fill-white" : "fill-gray-500"
+                isActive ? "fill-white" : "fill-[#8A93A3]"
               }`}
             >
               {REGION_NAMES[key]}

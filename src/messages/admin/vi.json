@@ -43,6 +43,7 @@
     "saved": "Đã lưu",
     "orEnterUrlDirectly": "Hoặc nhập URL trực tiếp",
     "dragDropOrBrowse": "Kéo thả hình ảnh vào đây, hoặc",
+    "dragDropOrSelect": "Kéo thả hoặc chọn ảnh",
     "browse": "chọn tệp",
     "noImage": "Không có hình",
     "words": "từ",
@@ -54,7 +55,7 @@
     "shop": "Cửa hàng",
     "content": "Nội dung",
     "marketing": "Tiếp thị",
-    "landing": "Điện",
+    "landing": "Landing",
     "about": "Giới thiệu",
     "orders": "Đơn hàng",
     "simProducts": "Sản phẩm SIM",
@@ -70,13 +71,35 @@
   },
   "dashboard": {
     "title": "Bảng điều khiển",
-    "subtitle": "Tổng quan về lượt truy cập và cập nhật nội dung gần đây."
+    "subtitle": "Tổng quan về lượt truy cập và cập nhật nội dung gần đây.",
+    "eyebrow": "Tổng quan",
+    "quickAccess": "Truy cập nhanh",
+    "cards": {
+      "products": "Quản lý đồ công nghệ",
+      "simProducts": "Gói SIM & data",
+      "orders": "Theo dõi & xử lý",
+      "categories": "Nhóm sản phẩm",
+      "posts": "Tin tức & hướng dẫn",
+      "comments": "Kiểm duyệt phản hồi",
+      "marketing": "Chiến dịch & phân tích",
+      "settings": "Thông tin công ty",
+      "media": "Thư viện hình ảnh",
+      "landing": "Nội dung trang chủ",
+      "about": "Nội dung trang giới thiệu",
+      "campaigns": "Link UTM & theo dõi click",
+      "analytics": "Truy cập & hành vi người dùng",
+      "proxies": "Proxy kiểm tra vùng phủ"
+    },
+    "groupSystem": "Hệ thống"
   },
   "login": {
     "title": "Đăng nhập quản trị",
+    "subtitle": "Truy cập trang quản lý SkyMobile",
     "email": "Email",
+    "emailPlaceholder": "ban@skymobile.jp",
     "password": "Mật khẩu",
-    "signIn": "Đăng nhập"
+    "signIn": "Đăng nhập",
+    "footer": "© 2026 SkyMobile · Nội bộ"
   },
   "settings": {
     "title": "Cài đặt",
@@ -92,6 +115,8 @@
     "email": "Email",
     "logo": "Logo",
     "uploadLogo": "Tải logo lên",
+    "uploadNewLogo": "Tải lên logo mới",
+    "removeLogo": "Xóa logo hiện tại",
     "orEnterLogoUrl": "Hoặc nhập URL logo trực tiếp",
     "storageConfig": "Cấu hình lưu trữ (Google Cloud Storage)",
     "projectId": "Project ID",
@@ -143,7 +168,7 @@
     "empty": "trống"
   },
   "products": {
-    "title": "Sản phẩm",
+    "title": "Sản phẩm công nghệ",
     "addProduct": "Thêm sản phẩm",
     "manageProducts": "Quản lý sản phẩm",
     "searchPlaceholder": "Tìm theo tên, SKU...",
@@ -157,7 +182,7 @@
     "tablePrice": "Giá",
     "tableStatus": "Trạng thái",
     "tableHome": "Trang chủ",
-    "tableActions": "Hành động"
+    "tableActions": "Thao tác"
   },
   "productEdit": {
     "addProduct": "Thêm sản phẩm",
@@ -218,14 +243,16 @@
     "group": "Nhóm",
     "provider": "Nhà mạng",
     "price": "Giá",
+    "firstMonth": "tháng đầu",
     "status": "Trạng thái",
     "homepage": "Trang chủ",
-    "actions": "Hành động"
+    "actions": "Thao tác"
   },
   "simProductEdit": {
     "newProduct": "Thêm sản phẩm SIM",
     "editProduct": "Sửa sản phẩm SIM",
     "mediaSection": "Hình ảnh & Video",
+    "uploadMedia": "Tải ảnh / video lên",
     "orAddVideoUrl": "Hoặc thêm URL video",
     "productInfo": "Thông tin sản phẩm",
     "dataCapacity": "Dung lượng dữ liệu",
@@ -307,41 +334,42 @@
     "deleteLink": "Xóa liên kết"
   },
   "landing": {
-    "title": "Thiết kế giao diện Điện",
+    "title": "Trang chủ (Landing)",
     "saveAll": "Lưu tất cả",
     "hero": "Hero",
-    "features": "Tính năng",
-    "plans": "Gói dịch vụ",
-    "steps": "Các bước",
-    "faq": "Câu hỏi",
+    "features": "Đặc điểm",
+    "plans": "Bảng giá",
+    "steps": "Bước",
+    "faq": "FAQ",
     "add": "Thêm",
     "answer": "Câu trả lời",
-    "buttonText": "Nội dung nút",
-    "buttonUrl": "URL nút",
+    "buttonText": "Nhãn nút",
+    "buttonUrl": "Đường dẫn nút",
     "icon": "Biểu tượng (emoji hoặc tên icon)",
     "newRegistration": "Đăng ký mới",
-    "switchProvider": "Chuyển nhà mạng",
+    "switchProvider": "Chuyển đổi",
     "dragDropOr": "Kéo thả hình ảnh vào đây, hoặc",
     "onlyImageFiles": "Chỉ cho phép tệp hình ảnh",
     "uploadFailedNoUrl": "Tải lên thất bại — không có URL trả về",
     "uploadFailedNetwork": "Tải lên thất bại — lỗi mạng"
   },
   "about": {
-    "title": "Trang Giới thiệu",
+    "title": "Giới thiệu (About)",
     "saveAll": "Lưu tất cả",
     "hero": "Hero",
     "mission": "Sứ mệnh",
     "vision": "Tầm nhìn",
     "values": "Giá trị",
-    "stats": "Thống kê",
+    "stats": "Số liệu",
     "gallery": "Thư viện ảnh",
     "cta": "CTA",
     "gridSize": "Kích thước lưới",
-    "statValue": "Giá trị thống kê",
+    "statValue": "Giá trị số liệu",
     "mainImage": "Hình ảnh chính",
     "galleryImages": "Hình ảnh thư viện",
     "captionOptional": "Chú thích (tùy chọn)",
     "uploadImage": "Tải ảnh lên",
+    "addImage": "Thêm ảnh",
     "orPasteImageUrl": "Hoặc dán URL hình ảnh..."
   },
   "categories": {
@@ -371,6 +399,14 @@
     "pending": "chờ xử lý",
     "confirmed": "đã xác nhận",
     "shipped": "đang giao",
+    "statusPending": "Chờ xử lý",
+    "statusConfirmed": "Đã xác nhận",
+    "statusShipped": "Đang giao",
+    "statusDelivered": "Đã giao",
+    "statusCancelled": "Đã hủy",
+    "productsUnit": "sản phẩm",
+    "qtyUnit": "sl",
+    "grandTotal": "Tổng cộng",
     "searchPlaceholder": "Tìm đơn hàng, tên, SĐT...",
     "noOrders": "Không tìm thấy đơn hàng.",
     "order": "Đơn hàng",
@@ -379,7 +415,7 @@
     "total": "Tổng",
     "delivery": "Giao hàng",
     "date": "Ngày",
-    "orderDetail": "Đơn hàng",
+    "orderDetail": "Chi tiết đơn",
     "customerSection": "Khách hàng",
     "shippingSection": "Giao hàng",
     "nameLabel": "Tên:",
@@ -400,7 +436,7 @@
     "validityDays": "ngày",
     "monthlyLabel": "Hàng tháng:",
     "nextBillLabel": "Thanh toán tiếp:",
-    "adminNotes": "Ghi chú quản trị",
+    "adminNotes": "Ghi chú nội bộ",
     "notesPlaceholder": "Ghi chú nội bộ về đơn hàng...",
     "saveNotes": "Lưu ghi chú",
     "changeStatus": "Đổi trạng thái:",
@@ -412,7 +448,10 @@
     "reply": "(trả lời)",
     "approve": "Duyệt",
     "reject": "Từ chối",
-    "confirmDelete": "Xóa bình luận này vĩnh viễn?"
+    "confirmDelete": "Xóa bình luận này vĩnh viễn?",
+    "filterPending": "Chờ duyệt",
+    "filterApproved": "Đã duyệt",
+    "filterRejected": "Từ chối"
   },
   "chat": {
     "selectConversation": "Chọn cuộc trò chuyện để bắt đầu",
@@ -482,9 +521,15 @@
   },
   "media": {
     "title": "Thư viện media",
+    "subtitle": "Tải lên hình ảnh dùng chung cho sản phẩm, bài viết và trang tĩnh.",
     "uploadImages": "Tải hình ảnh lên cloud storage",
     "uploaded": "Đã tải lên",
-    "uploadComplete": "Tải lên hoàn tất"
+    "uploadComplete": "Tải lên hoàn tất",
+    "recentUploads": "Đã tải lên gần đây",
+    "copyUrl": "Sao chép URL",
+    "copied": "Đã sao chép",
+    "deleteConfirm": "Xóa file này khỏi thư viện? Ảnh đang dùng ở sản phẩm/bài viết sẽ mất.",
+    "deleteFile": "Xóa file"
   },
   "richTextEditor": {
     "undo": "Hoàn tác",

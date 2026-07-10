@@ -8,3 +8,8 @@ socket-server
 queryex
 *.png
 tmp
+design-reference/
+
+.vercel
+.env*
+.claude/

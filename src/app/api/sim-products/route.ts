@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
 
+// Đọc công khai, không có gì nhạy cảm (catalog sản phẩm) — cho phép cross-origin
+// từ chat-inbox SimCard (ProductPicker gọi trực tiếp để chọn sản phẩm gửi vào chat).
+const ALLOWED_ORIGINS = ["https://skymobile.vn", "https://www.skymobile.vn", "http://localhost:5173"];
+
+function corsHeaders(request: NextRequest): HeadersInit {
+  const origin = request.headers.get("origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    return { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+  }
+  return {};
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: { ...corsHeaders(request), "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" },
+  });
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const group = searchParams.get("group") || undefined;
@@ -34,7 +53,7 @@ export async function GET(request: NextRequest) {
 
   const enriched = await enrichWithPricing(products);
 
-  const headers = new Headers();
+  const headers = new Headers(corsHeaders(request));
   headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
 
   return NextResponse.json({ items: enriched }, { headers });

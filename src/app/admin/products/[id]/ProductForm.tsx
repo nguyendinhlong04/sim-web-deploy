@@ -12,7 +12,6 @@ import {
   Save,
 } from "lucide-react";
 import { locales } from "@/i18n/routing";
-import LanguageTabs from "@/components/admin/LanguageTabs";
 import Toggle from "@/components/admin/Toggle";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
@@ -129,8 +128,36 @@ function slugify(text: string) {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none";
-const labelCls = "mb-1 block text-sm font-medium text-gray-700";
+  "h-[42px] w-full rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] focus:border-accent focus:outline-none";
+const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]";
+
+/** Segmented locale switcher (admin design language). */
+function LocaleTabs({
+  active,
+  onChange,
+}: {
+  active: string;
+  onChange: (locale: string) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-[10px] bg-[#F2F4F7] p-1">
+      {locales.map((locale) => (
+        <button
+          key={locale}
+          type="button"
+          onClick={() => onChange(locale)}
+          className={`rounded-[8px] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
+            active === locale
+              ? "bg-white text-accent shadow-sm"
+              : "text-ink-2 hover:text-ink"
+          }`}
+        >
+          {locale.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function ProductForm({
   initialData,
@@ -328,29 +355,29 @@ export default function ProductForm({
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-6 flex items-center gap-4">
+      <div className="mb-6 flex items-center gap-3.5">
         <Link
           href="/admin/products"
-          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] border border-[#E2E5EA] bg-white text-ink-2 transition-colors hover:border-ink hover:text-ink"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft size={16} strokeWidth={1.8} />
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
           {isNew ? t("productEdit.addProduct") : t("productEdit.editProduct")}
         </h1>
       </div>
 
       {/* Language Tabs */}
       <div className="mb-6">
-        <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
+        <LocaleTabs active={activeLocale} onChange={setActiveLocale} />
       </div>
 
       <div className="space-y-6">
         {/* Basic Info */}
-        <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
+        <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
             {t("productEdit.basicInfo")}
-            <span className="ml-2 text-sm font-normal text-blue-600">
+            <span className="ml-2 align-middle font-mono text-[11px] font-semibold text-accent">
               ({activeLocale.toUpperCase()})
             </span>
           </h2>
@@ -372,7 +399,7 @@ export default function ProductForm({
                 <div>
                   <label className={labelCls}>{t("common.slug")}</label>
                   <input
-                    className={inputCls}
+                    className={`${inputCls} font-mono text-[13px]`}
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                   />
@@ -380,7 +407,7 @@ export default function ProductForm({
                 <div>
                   <label className={labelCls}>SKU</label>
                   <input
-                    className={inputCls}
+                    className={`${inputCls} font-mono text-[13px]`}
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
                   />
@@ -448,13 +475,13 @@ export default function ProductForm({
                 </div>
                 <div>
                   <label className={labelCls}>{t("productEdit.showOnHome")}</label>
-                  <div className="flex h-9 items-center gap-2">
+                  <div className="flex h-[42px] items-center gap-2.5">
                     <Toggle
                       checked={showOnHome}
                       onChange={setShowOnHome}
                       aria-label={t("productEdit.showOnHome")}
                     />
-                    <span className="text-sm text-gray-600">
+                    <span className="text-[13.5px] text-ink-2">
                       {showOnHome ? t("common.on") : t("common.off")}
                     </span>
                   </div>
@@ -466,8 +493,8 @@ export default function ProductForm({
 
         {/* Pricing - only on VI tab */}
         {activeLocale === "vi" && (
-          <section className="rounded-lg border border-gray-200 bg-white p-6">
-            <h2 className="mb-4 text-base font-semibold text-gray-900">
+          <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+            <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
               {t("productEdit.pricing")}
             </h2>
             <div className="grid gap-4 md:grid-cols-3">
@@ -498,7 +525,7 @@ export default function ProductForm({
               </div>
               <div className="flex items-end">
                 {discountPct && (
-                  <span className="rounded bg-red-100 px-3 py-2 text-sm font-bold text-red-600">
+                  <span className="rounded-[9px] bg-[#FDECEC] px-3 py-2 font-mono text-[12.5px] font-semibold text-danger">
                     {t("productEdit.discountPct")} {discountPct}%
                   </span>
                 )}
@@ -508,8 +535,8 @@ export default function ProductForm({
         )}
 
         {/* Description */}
-        <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
+        <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
             {t("productEdit.descriptionSection")} ({activeLocale.toUpperCase()})
           </h2>
           <RichTextEditor
@@ -521,8 +548,8 @@ export default function ProductForm({
         </section>
 
         {/* Highlights */}
-        <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
+        <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
             {t("productEdit.highlights")} ({activeLocale.toUpperCase()})
           </h2>
           <div className="space-y-2">
@@ -545,7 +572,7 @@ export default function ProductForm({
                       currentT.highlights.filter((_, j) => j !== i),
                     )
                   }
-                  className="rounded p-2 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#FDECEC] hover:text-danger"
                   type="button"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -557,7 +584,7 @@ export default function ProductForm({
             onClick={() =>
               updateTranslation("highlights", [...currentT.highlights, ""])
             }
-            className="mt-2 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
+            className="mt-2.5 flex items-center gap-1 text-[12.5px] font-semibold text-accent transition-colors hover:text-accent-dark"
             type="button"
           >
             <Plus className="h-4 w-4" /> {t("productEdit.addFeature")}
@@ -566,8 +593,8 @@ export default function ProductForm({
 
         {/* Media - only on VI tab */}
         {activeLocale === "vi" && (
-          <section className="rounded-lg border border-gray-200 bg-white p-6">
-            <h2 className="mb-4 text-base font-semibold text-gray-900">
+          <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+            <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
               {t("productEdit.mediaSection")}
             </h2>
 
@@ -580,10 +607,10 @@ export default function ProductForm({
                       <img
                         src={m.url}
                         alt={m.alt}
-                        className="h-24 w-24 rounded-lg border object-cover"
+                        className="h-24 w-24 rounded-[11px] border border-[#ECEEF2] object-cover"
                       />
                     ) : (
-                      <div className="flex h-24 w-24 flex-col items-center justify-center rounded-lg border bg-gray-100 text-xs text-gray-500">
+                      <div className="flex h-24 w-24 flex-col items-center justify-center rounded-[11px] border border-[#ECEEF2] bg-[#F7F9FC] font-mono text-[10.5px] font-semibold text-ink-3">
                         <span className="text-lg">▶</span>
                         VIDEO
                       </div>
@@ -593,12 +620,12 @@ export default function ProductForm({
                       onClick={() =>
                         setMedia(media.filter((_, j) => j !== idx))
                       }
-                      className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100"
+                      className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100"
                     >
                       ×
                     </button>
                     {idx === 0 && (
-                      <span className="absolute bottom-1 left-1 rounded bg-blue-600 px-1 py-0.5 text-[9px] font-medium text-white">
+                      <span className="absolute bottom-1 left-1 rounded-[5px] bg-accent px-1 py-0.5 text-[9px] font-semibold text-white">
                         {t("productEdit.primaryBadge")}
                       </span>
                     )}
@@ -608,9 +635,9 @@ export default function ProductForm({
             )}
 
             <div className="flex items-center gap-3">
-              <label className="cursor-pointer rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600">
+              <label className="cursor-pointer rounded-[10px] border-[1.5px] border-dashed border-[#C7D6F5] bg-[#F5F8FF] px-[15px] py-[9px] text-[12.5px] font-semibold text-accent transition-colors hover:bg-[#EDF3FF]">
                 <span className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" />
+                  <ImageIcon size={15} strokeWidth={1.8} />
                   {t("productEdit.uploadImages")}
                 </span>
                 <input
@@ -627,7 +654,7 @@ export default function ProductForm({
                 />
               </label>
               {uploadingMedia && (
-                <span className="text-xs text-gray-500">{t("productEdit.uploadingMedia")}</span>
+                <span className="text-xs text-ink-3">{t("productEdit.uploadingMedia")}</span>
               )}
             </div>
 
@@ -642,7 +669,7 @@ export default function ProductForm({
                 />
                 <button
                   type="button"
-                  className="whitespace-nowrap rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+                  className="h-[42px] whitespace-nowrap rounded-[11px] border border-[#E2E5EA] bg-white px-4 text-[13.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
                   onClick={() => {
                     const input = document.getElementById(
                       "product-video-url-input",
@@ -661,10 +688,10 @@ export default function ProductForm({
         )}
 
         {/* Specs */}
-        <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
+        <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
             {t("productEdit.specs")}
-            <span className="ml-2 text-sm font-normal text-blue-600">
+            <span className="ml-2 align-middle font-mono text-[11px] font-semibold text-accent">
               ({activeLocale.toUpperCase()})
             </span>
           </h2>
@@ -698,7 +725,7 @@ export default function ProductForm({
                       currentT.specs.filter((_, j) => j !== i),
                     )
                   }
-                  className="rounded p-2 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#FDECEC] hover:text-danger"
                   type="button"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -713,7 +740,7 @@ export default function ProductForm({
                 { key: "", value: "" },
               ])
             }
-            className="mt-2 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
+            className="mt-2.5 flex items-center gap-1 text-[12.5px] font-semibold text-accent transition-colors hover:text-accent-dark"
             type="button"
           >
             <Plus className="h-4 w-4" /> {t("productEdit.addSpec")}
@@ -722,15 +749,15 @@ export default function ProductForm({
 
         {/* Variants - only on VI tab */}
         {activeLocale === "vi" && (
-          <section className="rounded-lg border border-gray-200 bg-white p-6">
-            <h2 className="mb-4 text-base font-semibold text-gray-900">
+          <section className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+            <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">
               {t("productEdit.variants")}
             </h2>
             <div className="space-y-3">
               {variants.map((v, i) => (
                 <div
                   key={i}
-                  className="grid grid-cols-[1fr_80px_1fr_1fr_80px_auto] items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3"
+                  className="grid grid-cols-[1fr_80px_1fr_1fr_80px_auto] items-center gap-2 rounded-[12px] border border-[#F0F2F5] bg-[#FAFBFC] p-3"
                 >
                   <input
                     className={inputCls}
@@ -744,7 +771,7 @@ export default function ProductForm({
                   />
                   <input
                     type="color"
-                    className="h-9 w-full cursor-pointer rounded border border-gray-300"
+                    className="h-[42px] w-full cursor-pointer rounded-[11px] border border-[#E2E5EA] bg-white p-1"
                     value={v.color || "#000000"}
                     onChange={(e) => {
                       const copy = [...variants];
@@ -801,7 +828,7 @@ export default function ProductForm({
                     onClick={() =>
                       setVariants(variants.filter((_, j) => j !== i))
                     }
-                    className="rounded p-2 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                    className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#FDECEC] hover:text-danger"
                     type="button"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -824,7 +851,7 @@ export default function ProductForm({
                   },
                 ])
               }
-              className="mt-3 flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700"
+              className="mt-3 flex items-center gap-1 text-[12.5px] font-semibold text-accent transition-colors hover:text-accent-dark"
               type="button"
             >
               <Plus className="h-4 w-4" /> {t("productEdit.addVariant")}
@@ -832,20 +859,20 @@ export default function ProductForm({
           </section>
         )}
 
-        {/* Save */}
-        <div className="flex justify-end gap-3 pb-8">
+        {/* Save — sticky footer (form is long) */}
+        <div className="sticky bottom-0 z-10 flex justify-end gap-2.5 border-t border-[#ECEEF2] bg-[#F6F7FA]/95 py-4 backdrop-blur-sm">
           <Link
             href="/admin/products"
-            className="rounded-lg border border-gray-300 px-6 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
+            className="rounded-[11px] border border-[#E2E5EA] bg-white px-[18px] py-[11px] text-[13.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
           >
             {t("productEdit.cancelButton")}
           </Link>
           <button
             onClick={handleSave}
             disabled={saving || !slug || !viName || !categoryId}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-50"
           >
-            <Save className="h-4 w-4" />
+            <Save size={15} strokeWidth={1.8} />
             {saving ? t("common.saving") : t("productEdit.saveProduct")}
           </button>
         </div>

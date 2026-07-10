@@ -32,9 +32,9 @@ export default function PostProductCard({
   return (
     <Link
       href={productUrl}
-      className="group flex-shrink-0 w-48 md:w-56 overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm transition hover:shadow-md"
+      className="group w-48 flex-shrink-0 overflow-hidden rounded-[16px] border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)] md:w-56"
     >
-      <div className="relative aspect-square overflow-hidden bg-gray-50">
+      <div className="relative aspect-square overflow-hidden bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]">
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -44,32 +44,32 @@ export default function PostProductCard({
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-gray-300 text-sm">
+          <div className="flex h-full items-center justify-center font-mono text-[9px] uppercase tracking-[.12em] text-[#AAB2C0]">
             {common("noImage")}
           </div>
         )}
       </div>
       <div className="p-3">
-        <h4 className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-blue-600 transition-colors">
+        <h4 className="text-sm font-medium leading-snug text-ink line-clamp-2 transition-colors group-hover:text-accent">
           {name}
         </h4>
         <div className="mt-1.5 flex items-center gap-2">
           {salePrice ? (
             <>
-              <span className="text-sm font-bold text-red-600">
+              <span className="text-sm font-semibold text-danger">
                 ¥{salePrice.toLocaleString()}
               </span>
-              <span className="text-xs text-gray-400 line-through">
+              <span className="text-xs text-ink-3 line-through">
                 ¥{originalPrice.toLocaleString()}
               </span>
             </>
           ) : (
-            <span className="text-sm font-bold text-gray-900">
+            <span className="text-sm font-semibold text-ink">
               ¥{originalPrice.toLocaleString()}
             </span>
           )}
         </div>
-        <div className="mt-2 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-blue-600">
+        <div className="mt-2 flex items-center gap-1 font-mono text-[10.5px] font-semibold uppercase tracking-[.06em] text-accent">
           {common("view")} <ExternalLink size={10} />
         </div>
       </div>

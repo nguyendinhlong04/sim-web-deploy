@@ -7,10 +7,7 @@ import {
   Trash2,
   Copy,
   Check,
-  Link as LinkIcon,
   ExternalLink,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 
 interface CampaignLink {
@@ -34,6 +31,11 @@ interface Campaign {
   links: CampaignLink[];
   createdAt: string;
 }
+
+const smallInputCls =
+  "h-[38px] w-full rounded-[9px] border border-[#E2E5EA] px-3 text-[12.5px] text-[#0E1116] focus:border-accent focus:outline-none";
+const thCls =
+  "px-3.5 py-[9px] font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]";
 
 export default function CampaignsPage() {
   const { t } = useAdminLocale();
@@ -136,11 +138,13 @@ export default function CampaignsPage() {
 
   if (loading) {
     return (
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">{t("campaigns.title")}</h1>
-        <div className="animate-pulse space-y-3">
+      <section className="mx-auto max-w-[1100px]">
+        <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
+          {t("campaigns.title")}
+        </h1>
+        <div className="mt-5 animate-pulse space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 rounded-lg bg-gray-100" />
+            <div key={i} className="h-[72px] rounded-[16px] bg-[#EEF0F4]" />
           ))}
         </div>
       </section>
@@ -148,44 +152,44 @@ export default function CampaignsPage() {
   }
 
   return (
-    <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">
+    <section className="mx-auto max-w-[1100px]">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
           {t("campaigns.title")}
         </h1>
         <button
           onClick={() => setShowNewForm(!showNewForm)}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          className="flex shrink-0 items-center gap-2 rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition hover:bg-accent-dark"
         >
-          <Plus className="h-4 w-4" />
+          <Plus size={15} strokeWidth={2.2} />
           {t("campaigns.newCampaign")}
         </button>
       </div>
 
       {showNewForm && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5 space-y-3">
+        <div className="mt-5 flex flex-col gap-[11px] rounded-[16px] border border-accent/[.18] bg-accent/[.04] p-5">
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("campaigns.campaignName")}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="h-[42px] w-full rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#0E1116] focus:border-accent focus:outline-none"
           />
           <input
             value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
             placeholder={t("campaigns.descriptionOptional")}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="h-[42px] w-full rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#0E1116] focus:border-accent focus:outline-none"
           />
-          <div className="flex gap-2">
+          <div className="flex gap-[9px]">
             <button
               onClick={createCampaign}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="rounded-[10px] bg-accent px-[18px] py-2.5 text-[13px] font-semibold text-white transition hover:bg-accent-dark"
             >
               {t("common.create")}
             </button>
             <button
               onClick={() => setShowNewForm(false)}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+              className="rounded-[10px] border border-[#E2E5EA] bg-white px-[18px] py-2.5 text-[13px] font-semibold text-[#3F4754] transition hover:border-ink"
             >
               {t("common.cancel")}
             </button>
@@ -194,74 +198,152 @@ export default function CampaignsPage() {
       )}
 
       {campaigns.length === 0 && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-500">
+        <div className="mt-5 rounded-[16px] border border-dashed border-[#D8DCE3] p-12 text-center text-[13px] text-ink-3">
           {t("campaigns.noCampaigns")}
         </div>
       )}
 
-      <div className="space-y-4">
-        {campaigns.map((c) => (
-          <div
-            key={c.id}
-            className="rounded-xl border border-gray-200 bg-white shadow-sm"
-          >
-            <div className="flex items-center justify-between p-5">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() =>
-                    setExpandedId(expandedId === c.id ? null : c.id)
-                  }
-                  className="text-gray-400 hover:text-gray-600"
+      <div className="mt-5 flex flex-col gap-3">
+        {campaigns.map((c) => {
+          const expanded = expandedId === c.id;
+          return (
+            <div
+              key={c.id}
+              className="overflow-hidden rounded-[16px] border border-[#ECEEF2] bg-white"
+            >
+              <div
+                onClick={() => setExpandedId(expanded ? null : c.id)}
+                className="flex cursor-pointer items-center justify-between gap-3 px-5 py-[18px]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="shrink-0 text-[#B0B7C2]">
+                    {expanded ? "▾" : "▸"}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[14.5px] font-semibold text-[#0E1116]">
+                      {c.name}
+                    </div>
+                    {c.description && (
+                      <div className="mt-0.5 truncate text-xs text-[#8A93A3]">
+                        {c.description}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className="flex shrink-0 items-center gap-3"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  {expandedId === c.id ? (
-                    <ChevronUp className="h-5 w-5" />
-                  ) : (
-                    <ChevronDown className="h-5 w-5" />
-                  )}
-                </button>
-                <div>
-                  <h3 className="font-semibold text-gray-900">{c.name}</h3>
-                  {c.description && (
-                    <p className="text-sm text-gray-500">{c.description}</p>
-                  )}
+                  <span className="font-mono text-[11.5px] text-[#8A93A3]">
+                    {c.links.length}{" "}
+                    {c.links.length === 1
+                      ? t("campaigns.links")
+                      : t("campaigns.linksPlural")}
+                  </span>
+                  <button
+                    onClick={() => toggleStatus(c)}
+                    className={`rounded-badge px-[11px] py-1 font-mono text-[10px] font-semibold ${
+                      c.status === "ACTIVE"
+                        ? "bg-[#EAFBF2] text-ok"
+                        : "bg-[#F2F4F7] text-[#8A93A3]"
+                    }`}
+                  >
+                    {c.status}
+                  </button>
+                  <button
+                    onClick={() => deleteCampaign(c.id)}
+                    className="text-[#B0B7C2] transition-colors hover:text-danger"
+                  >
+                    <Trash2 size={15} strokeWidth={1.8} />
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-gray-500">
-                  {c.links.length} link{c.links.length !== 1 ? "s" : ""}
-                </span>
-                <button
-                  onClick={() => toggleStatus(c)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    c.status === "ACTIVE"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-600"
-                  }`}
-                >
-                  {c.status}
-                </button>
-                <button
-                  onClick={() => deleteCampaign(c.id)}
-                  className="text-gray-400 hover:text-red-500"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
 
-            {expandedId === c.id && (
-              <div className="border-t border-gray-100 p-5 space-y-4">
-                <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-4 space-y-3">
-                  <h4 className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4" />
-                    {t("campaigns.addUtmLink")}
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3">
+              {expanded && (
+                <div className="border-t border-line-soft px-5 py-[18px]">
+                  {c.links.length > 0 && (
+                    <>
+                      <div className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[.06em] text-[#9AA3B2]">
+                        {t("campaigns.generatedLinks")}
+                      </div>
+                      <div className="overflow-x-auto rounded-[12px] border border-[#ECEEF2]">
+                        <table className="w-full border-collapse text-left">
+                          <thead>
+                            <tr className="border-b border-line-soft bg-[#FAFBFC]">
+                              <th className={thCls}>{t("analytics.source")}</th>
+                              <th className={thCls}>Medium</th>
+                              <th className={thCls}>Campaign</th>
+                              <th className={`${thCls} text-right`}>
+                                {t("campaigns.clicks")}
+                              </th>
+                              <th className={`${thCls} text-right`}>
+                                {t("common.actions")}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {c.links.map((link) => (
+                              <tr
+                                key={link.id}
+                                className="border-t border-[#F4F5F8] transition-colors hover:bg-[#FAFBFC]"
+                              >
+                                <td className="px-3.5 py-[9px] text-[12.5px] font-semibold text-accent">
+                                  {link.utmSource}
+                                </td>
+                                <td className="px-3.5 py-[9px] text-[12.5px] text-ink-2">
+                                  {link.utmMedium || "—"}
+                                </td>
+                                <td className="px-3.5 py-[9px] text-[12.5px] text-ink-2">
+                                  {link.utmCampaign || "—"}
+                                </td>
+                                <td className="px-3.5 py-[9px] text-right font-mono text-[12.5px] text-[#0E1116]">
+                                  {link.clickCount}
+                                </td>
+                                <td className="px-3.5 py-[9px]">
+                                  <div className="flex items-center justify-end gap-1">
+                                    <button
+                                      onClick={() =>
+                                        copyToClipboard(link.fullUrl, link.id)
+                                      }
+                                      className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#F2F4F7] hover:text-accent"
+                                      title={t("campaigns.copyFullUrl")}
+                                    >
+                                      {copiedId === link.id ? (
+                                        <Check size={14} className="text-ok" />
+                                      ) : (
+                                        <Copy size={14} />
+                                      )}
+                                    </button>
+                                    <a
+                                      href={link.fullUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#F2F4F7] hover:text-accent"
+                                      title={t("campaigns.openLink")}
+                                    >
+                                      <ExternalLink size={14} />
+                                    </a>
+                                    <button
+                                      onClick={() => deleteLink(c.id, link.id)}
+                                      className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#FDECEC] hover:text-danger"
+                                      title={t("campaigns.deleteLink")}
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="mt-3 grid grid-cols-1 gap-[9px] sm:grid-cols-[2fr_1fr_1fr]">
                     <input
                       value={
-                        linkForm.campaignId === c.id
-                          ? linkForm.originalUrl
-                          : ""
+                        linkForm.campaignId === c.id ? linkForm.originalUrl : ""
                       }
                       onChange={(e) =>
                         setLinkForm({
@@ -274,8 +356,8 @@ export default function CampaignsPage() {
                         linkForm.campaignId !== c.id &&
                         setLinkForm({ ...linkForm, campaignId: c.id })
                       }
-                      placeholder="Original URL *"
-                      className="col-span-2 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder={t("campaigns.originalUrl")}
+                      className={smallInputCls}
                     />
                     <input
                       value={
@@ -288,9 +370,22 @@ export default function CampaignsPage() {
                           utmSource: e.target.value,
                         })
                       }
-                      placeholder="utm_source * (e.g. facebook)"
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder="utm_source *"
+                      className={smallInputCls}
                     />
+                    <button
+                      onClick={createLink}
+                      disabled={
+                        linkForm.campaignId !== c.id ||
+                        !linkForm.originalUrl ||
+                        !linkForm.utmSource
+                      }
+                      className="h-[38px] rounded-[9px] bg-accent text-[12.5px] font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50"
+                    >
+                      {t("campaigns.generateLink")}
+                    </button>
+                  </div>
+                  <div className="mt-[9px] grid grid-cols-1 gap-[9px] sm:grid-cols-3">
                     <input
                       value={
                         linkForm.campaignId === c.id ? linkForm.utmMedium : ""
@@ -303,13 +398,11 @@ export default function CampaignsPage() {
                         })
                       }
                       placeholder="utm_medium (e.g. cpc)"
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className={smallInputCls}
                     />
                     <input
                       value={
-                        linkForm.campaignId === c.id
-                          ? linkForm.utmCampaign
-                          : ""
+                        linkForm.campaignId === c.id ? linkForm.utmCampaign : ""
                       }
                       onChange={(e) =>
                         setLinkForm({
@@ -319,7 +412,7 @@ export default function CampaignsPage() {
                         })
                       }
                       placeholder="utm_campaign (e.g. summer_sale)"
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className={smallInputCls}
                     />
                     <input
                       value={
@@ -333,107 +426,14 @@ export default function CampaignsPage() {
                         })
                       }
                       placeholder="utm_content (optional)"
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className={smallInputCls}
                     />
                   </div>
-                  <button
-                    onClick={createLink}
-                    disabled={
-                      linkForm.campaignId !== c.id ||
-                      !linkForm.originalUrl ||
-                      !linkForm.utmSource
-                    }
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {t("campaigns.generateLink")}
-                  </button>
                 </div>
-
-                {c.links.length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-gray-700">
-                      {t("campaigns.generatedLinks")}
-                    </h4>
-                    <div className="overflow-hidden rounded-lg border border-gray-200">
-                      <table className="w-full text-sm">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2.5 text-left font-medium text-gray-600">
-                              {t("analytics.source")}
-                            </th>
-                            <th className="px-4 py-2.5 text-left font-medium text-gray-600">
-                              Medium
-                            </th>
-                            <th className="px-4 py-2.5 text-left font-medium text-gray-600">
-                              Campaign
-                            </th>
-                            <th className="px-4 py-2.5 text-right font-medium text-gray-600">
-                              {t("campaigns.clicks")}
-                            </th>
-                            <th className="px-4 py-2.5 text-right font-medium text-gray-600">
-                              {t("common.actions")}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                          {c.links.map((link) => (
-                            <tr key={link.id} className="hover:bg-gray-50/50">
-                              <td className="px-4 py-2.5 font-medium text-blue-600">
-                                {link.utmSource}
-                              </td>
-                              <td className="px-4 py-2.5 text-gray-600">
-                                {link.utmMedium || "—"}
-                              </td>
-                              <td className="px-4 py-2.5 text-gray-600">
-                                {link.utmCampaign || "—"}
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono text-gray-900">
-                                {link.clickCount}
-                              </td>
-                              <td className="px-4 py-2.5">
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() =>
-                                      copyToClipboard(link.fullUrl, link.id)
-                                    }
-                                    className="text-gray-400 hover:text-blue-600"
-                                    title={t("campaigns.copyFullUrl")}
-                                  >
-                                    {copiedId === link.id ? (
-                                      <Check className="h-4 w-4 text-green-500" />
-                                    ) : (
-                                      <Copy className="h-4 w-4" />
-                                    )}
-                                  </button>
-                                  <a
-                                    href={link.fullUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-gray-400 hover:text-blue-600"
-                                    title={t("campaigns.openLink")}
-                                  >
-                                    <ExternalLink className="h-4 w-4" />
-                                  </a>
-                                  <button
-                                    onClick={() => deleteLink(c.id, link.id)}
-                                    className="text-gray-400 hover:text-red-500"
-                                    title={t("campaigns.deleteLink")}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

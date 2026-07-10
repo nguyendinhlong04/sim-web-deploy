@@ -2,9 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { MessageCircle } from "lucide-react";
-import { getSocket, disconnectSocket } from "@/lib/socket-client";
-import { CHAT_EVENTS } from "@/lib/chat-events";
-import { playNotificationSound } from "@/lib/notification-sound";
 import ChatWindow from "./ChatWindow";
 
 interface ChatWidgetProps {
@@ -34,17 +31,10 @@ function getVisitorId(): string {
   return id;
 }
 
-// Only attempt a socket connection when a socket server URL is configured.
-// Without it (e.g. on Vercel) the chat runs entirely over HTTP polling, so we
-// avoid opening a doomed connection that would just retry forever.
-const SOCKET_ENABLED = !!process.env.NEXT_PUBLIC_SOCKET_URL;
-
 export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [visitorId, setVisitorId] = useState("");
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [socket, setSocket] = useState<ReturnType<typeof getSocket> | null>(null);
 
   useEffect(() => {
     setVisitorId(getVisitorId());
@@ -55,55 +45,8 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Connect socket when widget opens — only if a socket server is configured.
-  useEffect(() => {
-    if (isOpen && SOCKET_ENABLED && !socket) {
-      const s = getSocket();
-      setSocket(s);
-    }
-  }, [isOpen, socket]);
-
-  // Register visitor presence when socket is ready
-  useEffect(() => {
-    if (!socket || !visitorId) return;
-
-    const registerVisitor = () => {
-      socket.emit(CHAT_EVENTS.VISITOR_ONLINE, { visitorId });
-    };
-
-    if (socket.connected) registerVisitor();
-    socket.on("connect", registerVisitor);
-
-    return () => {
-      socket.off("connect", registerVisitor);
-    };
-  }, [socket, visitorId]);
-
-  // Clean up socket on unmount
-  useEffect(() => {
-    return () => {
-      if (SOCKET_ENABLED) disconnectSocket();
-    };
-  }, []);
-
-  // Listen for new messages when widget is closed to increment unread (socket only)
-  useEffect(() => {
-    if (!socket) return;
-    const handler = () => {
-      if (!isOpen) {
-        setUnreadCount((c) => c + 1);
-        playNotificationSound();
-      }
-    };
-    socket.on("chat:newMessage", handler);
-    return () => {
-      socket.off("chat:newMessage", handler);
-    };
-  }, [socket, isOpen]);
-
   const handleOpen = useCallback(() => {
     setIsOpen(true);
-    setUnreadCount(0);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -118,7 +61,8 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
 
   return (
     <>
-      {/* Chat Window — renders with or without a socket (HTTP polling fallback) */}
+      {/* Chat Window — HTTP polling only (chat backend is now SimCard, no
+          anonymous realtime channel is exposed to visitors). */}
       {isOpen && (
         <div
           className={
@@ -128,7 +72,6 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
           }
         >
           <ChatWindow
-            socket={socket}
             visitorId={visitorId}
             locale={locale}
             onClose={handleClose}
@@ -143,15 +86,10 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
       {!isOpen && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-6 right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-all hover:scale-105 hover:bg-blue-700 hover:shadow-xl active:scale-95"
+          className="fixed bottom-6 right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all hover:scale-105 hover:bg-accent-dark hover:shadow-xl active:scale-95"
           aria-label="Open chat"
         >
           <MessageCircle size={24} />
-          {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
         </button>
       )}
     </>

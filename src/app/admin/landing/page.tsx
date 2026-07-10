@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import LanguageTabs from "@/components/admin/LanguageTabs";
+import { Loader2, Plus, Upload } from "lucide-react";
 import { locales } from "@/i18n/routing";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
@@ -44,6 +44,15 @@ const TAB_KEYS: Record<SectionType, string> = {
   STEP: "landing.steps",
   FAQ: "landing.faq",
 };
+
+// ── Shared field styles ───────────────────────────────────
+
+const labelCls = "mb-1.5 block text-xs font-semibold text-[#3F4754]";
+const localeHintCls = "font-normal text-[#9AA3B2]";
+const inputCls =
+  "h-10 w-full rounded-[10px] border border-[#E2E5EA] px-[13px] text-[13px] focus:border-accent focus:outline-none";
+const textareaCls =
+  "w-full resize-y rounded-[10px] border border-[#E2E5EA] px-[13px] py-[9px] text-[13px] focus:border-accent focus:outline-none";
 
 // ── Helpers ───────────────────────────────────────────────
 
@@ -297,33 +306,33 @@ export default function AdminLandingPage() {
 
   if (status === "loading") {
     return (
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">{t("landing.title")}</h1>
-        <p className="text-sm text-gray-500">{t("common.loading")}</p>
+      <section className="mx-auto w-full max-w-[860px]">
+        <h1 className="text-2xl font-semibold tracking-[-.02em]">{t("landing.title")}</h1>
+        <p className="mt-4 text-[13.5px] text-ink-3">{t("common.loading")}</p>
       </section>
     );
   }
 
   return (
-    <section className="space-y-6">
+    <section className="mx-auto w-full max-w-[860px]">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">{t("landing.title")}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-.02em]">{t("landing.title")}</h1>
         <div className="flex items-center gap-3">
           {status === "saved" && (
-            <span className="rounded-md bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
+            <span className="rounded-[9px] bg-[#EAFBF2] px-3 py-1.5 text-xs font-semibold text-ok">
               {t("common.savedSuccessfully")}
             </span>
           )}
           {status === "error" && (
-            <span className="rounded-md bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
+            <span className="rounded-[9px] bg-[#FDECEC] px-3 py-1.5 text-xs font-semibold text-danger">
               {t("common.errorOccurred")}
             </span>
           )}
           <button
             onClick={handleSave}
             disabled={status === "saving"}
-            className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-[11px] bg-accent px-5 py-[11px] text-[13.5px] font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-50"
           >
             {status === "saving" ? t("common.saving") : t("landing.saveAll")}
           </button>
@@ -331,19 +340,19 @@ export default function AdminLandingPage() {
       </div>
 
       {/* Section Type Tabs */}
-      <div className="flex gap-1 rounded-lg border border-gray-200 bg-white p-1">
+      <div className="mt-[22px] flex gap-[3px] rounded-[12px] border border-[#E9EBF0] bg-white p-[5px]">
         {SECTION_TYPES.map((type) => (
           <button
             key={type}
             onClick={() => setActiveTab(type)}
-            className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 rounded-[9px] px-2 py-[9px] text-[13px] transition-colors ${
               activeTab === type
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-100"
+                ? "bg-accent font-semibold text-white"
+                : "font-medium text-ink-2 hover:bg-[#F5F6F9]"
             }`}
           >
-            {t(TAB_KEYS[type])}
-            <span className="ml-1.5 text-xs opacity-70">
+            {t(TAB_KEYS[type])}{" "}
+            <span className={activeTab === type ? "opacity-75" : "opacity-60"}>
               ({sections.filter((s) => s.sectionType === type).length})
             </span>
           </button>
@@ -351,15 +360,30 @@ export default function AdminLandingPage() {
       </div>
 
       {/* Language Tabs */}
-      <div className="rounded-lg border border-gray-200 bg-white p-4">
-        <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-gray-500">
+      <div className="mt-4 rounded-[14px] border border-[#ECEEF2] bg-white p-4">
+        <div className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[.06em] text-[#9AA3B2]">
           {t("common.language")}
-        </label>
-        <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
+        </div>
+        <div className="flex flex-wrap gap-[5px]">
+          {locales.map((loc) => (
+            <button
+              key={loc}
+              type="button"
+              onClick={() => setActiveLocale(loc)}
+              className={`rounded-[9px] px-[13px] py-[7px] font-mono text-xs transition-colors ${
+                activeLocale === loc
+                  ? "bg-accent font-semibold text-white"
+                  : "bg-[#F2F4F7] font-medium text-[#8A93A3] hover:bg-[#E9EBF0]"
+              }`}
+            >
+              {loc.toUpperCase()}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Section Editor */}
-      <div className="space-y-4">
+      <div className="mt-[18px] flex flex-col gap-3.5">
         {filtered.map((section) => (
           <SectionEditor
             key={section.sectionKey}
@@ -375,11 +399,9 @@ export default function AdminLandingPage() {
         {activeTab !== "HERO" && (
           <button
             onClick={() => addSection(activeTab)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 py-4 text-sm font-medium text-gray-500 transition-colors hover:border-blue-400 hover:text-blue-600"
+            className="flex w-full items-center justify-center gap-2 rounded-[14px] border-[1.6px] border-dashed border-[#D6DAE2] p-4 text-[13px] font-semibold text-[#8A93A3] transition-colors hover:border-accent hover:text-accent"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <Plus size={15} strokeWidth={2.2} />
             {t("common.add")} {t(TAB_KEYS[activeTab])}
           </button>
         )}
@@ -427,19 +449,19 @@ function SectionEditor({
   };
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6">
+    <div className="rounded-[16px] border border-[#ECEEF2] bg-white p-[22px]">
       {/* Section header */}
       <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-mono text-gray-600">
+        <div className="flex items-center gap-[9px]">
+          <span className="rounded-[7px] bg-[#F2F4F7] px-[9px] py-1 font-mono text-[11px] text-[#8A93A3]">
             {section.sectionKey}
           </span>
           {isStep && (
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              className={`rounded-badge px-[9px] py-[3px] text-[11px] font-semibold ${
                 section.sectionKey.includes("new")
-                  ? "bg-green-50 text-green-700"
-                  : "bg-orange-50 text-orange-700"
+                  ? "bg-[#EAFBF2] text-ok"
+                  : "bg-[#FFF6E8] text-warn"
               }`}
             >
               {section.sectionKey.includes("new") ? adminT("landing.newRegistration") : adminT("landing.switchProvider")}
@@ -449,22 +471,22 @@ function SectionEditor({
         {!isHero && (
           <button
             onClick={() => onRemove(section.sectionKey)}
-            className="rounded-md border border-red-200 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+            className="rounded-lg border border-[#FADADA] px-[11px] py-[5px] text-[11.5px] font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
           >
             {adminT("common.remove")}
           </button>
         )}
       </div>
 
-      <div className="grid gap-4">
+      <div className="flex flex-col gap-[13px]">
         {/* Title */}
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
-            {adminT("common.title")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+          <label className={labelCls}>
+            {adminT("common.title")} <span className={localeHintCls}>({locale.toUpperCase()})</span>
           </label>
           <input
             type="text"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className={inputCls}
             value={tr.title}
             onChange={(e) => onUpdateTranslation(section.sectionKey, locale, "title", e.target.value)}
             placeholder={`Title in ${locale.toUpperCase()}`}
@@ -474,12 +496,12 @@ function SectionEditor({
         {/* Subtitle - for Hero, Feature, Plan */}
         {(isHero || isFeature || isPlan) && (
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              {adminT("common.subtitle")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+            <label className={labelCls}>
+              {adminT("common.subtitle")} <span className={localeHintCls}>({locale.toUpperCase()})</span>
             </label>
             <input
               type="text"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={inputCls}
               value={tr.subtitle}
               onChange={(e) =>
                 onUpdateTranslation(section.sectionKey, locale, "subtitle", e.target.value)
@@ -491,12 +513,13 @@ function SectionEditor({
 
         {/* Description */}
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
+          <label className={labelCls}>
             {isFaq ? adminT("landing.answer") : adminT("common.description")}{" "}
-            <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+            <span className={localeHintCls}>({locale.toUpperCase()})</span>
           </label>
           <textarea
-            className="min-h-[100px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            rows={2}
+            className={textareaCls}
             value={tr.description}
             onChange={(e) =>
               onUpdateTranslation(section.sectionKey, locale, "description", e.target.value)
@@ -505,16 +528,58 @@ function SectionEditor({
           />
         </div>
 
+        {/* Plan-specific: price & discount */}
+        {isPlan && (
+          <div className="grid gap-[13px] sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>{adminT("common.price")}</label>
+              <input
+                type="text"
+                className={inputCls}
+                value={extraParsed.price ?? ""}
+                onChange={(e) => updateExtra("price", e.target.value)}
+                placeholder="e.g. ¥2,980"
+              />
+            </div>
+            <div>
+              <label className={labelCls}>{adminT("common.discount")}</label>
+              <input
+                type="text"
+                className={inputCls}
+                value={extraParsed.discount ?? ""}
+                onChange={(e) => updateExtra("discount", e.target.value)}
+                placeholder="e.g. 30% OFF"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Feature-specific: icon */}
+        {isFeature && (
+          <div className="grid gap-[13px] sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>{adminT("landing.icon")}</label>
+              <input
+                type="text"
+                className={inputCls}
+                value={extraParsed.icon ?? ""}
+                onChange={(e) => updateExtra("icon", e.target.value)}
+                placeholder="e.g. bolt, shield, star"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Button Text & URL - for Hero, Feature, Plan */}
         {(isHero || isFeature || isPlan) && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-[13px] sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                {adminT("landing.buttonText")} <span className="text-xs text-gray-400">({locale.toUpperCase()})</span>
+              <label className={labelCls}>
+                {adminT("landing.buttonText")} <span className={localeHintCls}>({locale.toUpperCase()})</span>
               </label>
               <input
                 type="text"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={inputCls}
                 value={tr.buttonText}
                 onChange={(e) =>
                   onUpdateTranslation(section.sectionKey, locale, "buttonText", e.target.value)
@@ -523,10 +588,10 @@ function SectionEditor({
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("landing.buttonUrl")}</label>
+              <label className={labelCls}>{adminT("landing.buttonUrl")}</label>
               <input
                 type="text"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`${inputCls} font-mono`}
                 value={tr.buttonUrl}
                 onChange={(e) =>
                   onUpdateTranslation(section.sectionKey, locale, "buttonUrl", e.target.value)
@@ -545,55 +610,13 @@ function SectionEditor({
           />
         )}
 
-        {/* Plan-specific: price & discount */}
-        {isPlan && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.price")}</label>
-              <input
-                type="text"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={extraParsed.price ?? ""}
-                onChange={(e) => updateExtra("price", e.target.value)}
-                placeholder="e.g. ¥2,980"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.discount")}</label>
-              <input
-                type="text"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={extraParsed.discount ?? ""}
-                onChange={(e) => updateExtra("discount", e.target.value)}
-                placeholder="e.g. 30% OFF"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Feature-specific: icon */}
-        {isFeature && (
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              {adminT("landing.icon")}
-            </label>
-            <input
-              type="text"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              value={extraParsed.icon ?? ""}
-              onChange={(e) => updateExtra("icon", e.target.value)}
-              placeholder="e.g. bolt, shield, star"
-            />
-          </div>
-        )}
-
         {/* Sort Order */}
         {!isHero && (
-          <div className="w-32">
-            <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.sortOrder")}</label>
+          <div className="w-[110px]">
+            <label className={labelCls}>{adminT("common.sortOrder")}</label>
             <input
               type="number"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={inputCls}
               value={section.sortOrder}
               onChange={(e) =>
                 onUpdateSection(section.sectionKey, "sortOrder", parseInt(e.target.value) || 0)
@@ -670,81 +693,49 @@ function ImageUploadField({
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{adminT("common.image")}</label>
+      <label className={labelCls}>{adminT("common.image")}</label>
 
-      {/* Preview + Remove */}
-      {value && (
-        <div className="mb-3 flex items-start gap-3">
-          <div className="overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-1.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={value}
-              alt="Preview"
-              className="h-24 w-auto max-w-[200px] object-contain"
-            />
-          </div>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Thumb 56px (striped placeholder when empty) */}
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[11px] border border-[#ECEEF2] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_7px,#F7F9FC_7px_14px)]">
+          {value && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="Preview" className="h-full w-full object-cover" />
+          )}
+        </div>
+
+        {/* Drop zone chip + browse */}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={handleDrop}
+          className={`inline-flex items-center gap-[7px] rounded-[10px] border-[1.5px] border-dashed px-3.5 py-2 text-xs font-semibold text-accent transition-colors ${
+            dragActive ? "border-accent bg-accent/10" : "border-[#C7D6F5] bg-[#F5F8FF]"
+          }`}
+        >
+          {uploading ? (
+            <Loader2 size={13} strokeWidth={2} className="animate-spin" />
+          ) : (
+            <Upload size={13} strokeWidth={2} />
+          )}
+          {uploading ? adminT("common.uploading") : adminT("common.dragDropOrSelect")}
+        </button>
+
+        {value && (
           <button
             type="button"
             onClick={() => onChange("")}
-            className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+            className="rounded-lg border border-[#FADADA] px-2.5 py-[5px] text-[11px] font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
           >
             {adminT("common.remove")}
           </button>
-        </div>
-      )}
+        )}
 
-      {/* Drop zone + Upload button */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragActive(true);
-        }}
-        onDragLeave={() => setDragActive(false)}
-        onDrop={handleDrop}
-        className={`relative rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
-          dragActive
-            ? "border-blue-400 bg-blue-50"
-            : "border-gray-300 bg-gray-50 hover:border-gray-400"
-        }`}
-      >
-        <div className="flex flex-col items-center gap-2">
-          <svg
-            className="h-8 w-8 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-            />
-          </svg>
-          <p className="text-sm text-gray-500">
-            {uploading ? (
-              <span className="inline-flex items-center gap-2 text-blue-600">
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                {adminT("common.uploading")}
-              </span>
-            ) : (
-              <>
-                {adminT("common.dragDropOrBrowse")}{" "}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  {adminT("common.browse")}
-                </button>
-              </>
-            )}
-          </p>
-          <p className="text-xs text-gray-400">PNG, JPG, GIF, WebP</p>
-        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -762,7 +753,7 @@ function ImageUploadField({
       {uploadMsg && (
         <p
           className={`mt-1.5 text-xs font-medium ${
-            uploadMsg.includes("success") ? "text-green-600" : "text-red-600"
+            uploadMsg === adminT("common.uploadedSuccessfully") ? "text-ok" : "text-danger"
           }`}
         >
           {uploadMsg}
@@ -770,16 +761,13 @@ function ImageUploadField({
       )}
 
       {/* Manual URL input */}
-      <div className="mt-3">
-        <label className="mb-1 block text-xs text-gray-500">{adminT("common.orEnterUrlDirectly")}</label>
-        <input
-          type="text"
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://storage.googleapis.com/..."
-        />
-      </div>
+      <input
+        type="text"
+        className="mt-2 h-9 w-full rounded-[9px] border border-[#E2E5EA] px-3 font-mono text-xs text-ink-2 focus:border-accent focus:outline-none"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={adminT("common.orEnterUrlDirectly")}
+      />
     </div>
   );
 }

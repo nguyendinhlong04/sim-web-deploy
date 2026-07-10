@@ -571,12 +571,20 @@ export default function HomeWifiPage() {
         }}
       />
 
-      <div className="rounded-2xl border border-gray-200 bg-gradient-to-b from-white to-gray-50 px-6 py-8">
-        <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">SoftBank Air・SoftBank 光 提供エリア確認</h1>
-        <p className="mt-2 text-sm text-gray-600">ご利用の住所を指定して提供エリアか確認できます。</p>
+      <div className="relative overflow-hidden rounded-[30px] bg-[#0B0F1A] px-6 py-10 sm:px-12 sm:py-12">
+        <div className="absolute -right-[60px] -top-[90px] h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.36]" />
+        <div className="absolute -bottom-[100px] -left-[50px] h-[260px] w-[260px] rounded-full bg-[radial-gradient(circle,#4F2FD0_0%,transparent_70%)] opacity-[.26]" />
+        <div className="relative">
+          <div className="inline-flex items-center gap-[7px] font-mono text-xs font-medium uppercase tracking-[.16em] text-[#87A3F1]">
+            <IconWifi className="h-3.5 w-3.5" />
+            Home WiFi
+          </div>
+          <h1 className="mt-4 text-balance text-[26px] font-semibold leading-[1.12] tracking-[-.03em] text-white sm:text-[36px]">SoftBank Air・SoftBank 光 提供エリア確認</h1>
+          <p className="mt-3 max-w-[540px] text-[15px] leading-[1.6] text-[#AEB6C6] sm:text-[16px]">ご利用の住所を指定して提供エリアか確認できます。</p>
+        </div>
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 md:p-8">
+      <div className="rounded-[22px] border border-[#ECEEF2] bg-white p-5 md:p-8">
         {/* ── Step indicator with icons and connecting lines ── */}
         <nav className="mb-8">
           <ol className="flex items-start justify-between">
@@ -589,17 +597,17 @@ export default function HomeWifiPage() {
                   {idx > 0 && (
                     <div
                       className={`absolute top-5 right-1/2 left-[-50%] h-0.5 ${
-                        currentStep >= step.num ? "bg-blue-500" : "bg-gray-200"
+                        currentStep >= step.num ? "bg-accent" : "bg-line-soft"
                       }`}
                     />
                   )}
                   <div
                     className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors ${
                       done
-                        ? "border-blue-500 bg-blue-500 text-white"
+                        ? "border-accent bg-accent text-white"
                         : active
-                          ? "border-blue-500 bg-blue-50 text-blue-600"
-                          : "border-gray-200 bg-white text-gray-400"
+                          ? "border-accent bg-accent/10 text-accent"
+                          : "border-line-soft bg-white text-[#B3BAC6]"
                     }`}
                   >
                     {done ? (
@@ -607,12 +615,12 @@ export default function HomeWifiPage() {
                         <path d="m5 13 4 4L19 7" />
                       </svg>
                     ) : (
-                      <step.Icon className={`h-5 w-5 ${active ? "text-blue-600" : "text-gray-400"}`} />
+                      <step.Icon className={`h-5 w-5 ${active ? "text-accent" : "text-[#B3BAC6]"}`} />
                     )}
                   </div>
                   <span
-                    className={`mt-2 text-xs font-semibold ${
-                      future ? "text-gray-400" : "text-gray-800"
+                    className={`mt-2 font-mono text-[11px] font-medium tracking-[.04em] ${
+                      future ? "text-[#B3BAC6]" : "text-ink"
                     }`}
                   >
                     {step.label}
@@ -624,38 +632,38 @@ export default function HomeWifiPage() {
         </nav>
 
         {/* ── Service selection with icons ── */}
-        <p className="mb-3 text-sm font-bold text-gray-900">サービスを選択してください</p>
+        <p className="mb-3 text-sm font-semibold text-ink">サービスを選択してください</p>
         <div className="grid gap-3 md:grid-cols-2">
           <button
             type="button"
             onClick={() => setService("softbank_hikari")}
-            className={`group flex items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition ${
+            className={`group flex items-center gap-4 rounded-[14px] border px-5 py-4 text-left transition ${
               service === "softbank_hikari"
-                ? "border-blue-500 bg-blue-50 shadow-sm"
-                : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                ? "border-accent bg-accent/5"
+                : "border-[#ECEEF2] hover:border-accent/40"
             }`}
           >
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
                 service === "softbank_hikari"
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500 group-hover:bg-gray-200"
+                  ? "bg-accent text-white"
+                  : "bg-line-soft text-ink-3 group-hover:bg-[#E9EDF2]"
               }`}
             >
               <IconFiber className="h-6 w-6" />
             </div>
             <div>
-              <span className={`text-sm font-bold ${service === "softbank_hikari" ? "text-blue-700" : "text-gray-800"}`}>
+              <span className={`text-sm font-bold ${service === "softbank_hikari" ? "text-accent" : "text-ink"}`}>
                 SoftBank 光
               </span>
-              <p className="mt-0.5 text-xs text-gray-500">光回線で高速・安定接続</p>
+              <p className="mt-0.5 text-xs text-ink-3">光回線で高速・安定接続</p>
             </div>
             <div className="ml-auto">
               <div
                 className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
                   service === "softbank_hikari"
-                    ? "border-blue-500 bg-blue-500"
-                    : "border-gray-300"
+                    ? "border-accent bg-accent"
+                    : "border-[#D6DBE3]"
                 }`}
               >
                 {service === "softbank_hikari" && (
@@ -669,33 +677,33 @@ export default function HomeWifiPage() {
           <button
             type="button"
             onClick={() => setService("softbank_air")}
-            className={`group flex items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition ${
+            className={`group flex items-center gap-4 rounded-[14px] border px-5 py-4 text-left transition ${
               service === "softbank_air"
-                ? "border-blue-500 bg-blue-50 shadow-sm"
-                : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                ? "border-accent bg-accent/5"
+                : "border-[#ECEEF2] hover:border-accent/40"
             }`}
           >
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
                 service === "softbank_air"
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500 group-hover:bg-gray-200"
+                  ? "bg-accent text-white"
+                  : "bg-line-soft text-ink-3 group-hover:bg-[#E9EDF2]"
               }`}
             >
               <IconWifi className="h-6 w-6" />
             </div>
             <div>
-              <span className={`text-sm font-bold ${service === "softbank_air" ? "text-blue-700" : "text-gray-800"}`}>
+              <span className={`text-sm font-bold ${service === "softbank_air" ? "text-accent" : "text-ink"}`}>
                 SoftBank Air
               </span>
-              <p className="mt-0.5 text-xs text-gray-500">工事不要・置くだけWiFi</p>
+              <p className="mt-0.5 text-xs text-ink-3">工事不要・置くだけWiFi</p>
             </div>
             <div className="ml-auto">
               <div
                 className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
                   service === "softbank_air"
-                    ? "border-blue-500 bg-blue-500"
-                    : "border-gray-300"
+                    ? "border-accent bg-accent"
+                    : "border-[#D6DBE3]"
                 }`}
               >
                 {service === "softbank_air" && (
@@ -709,39 +717,39 @@ export default function HomeWifiPage() {
         </div>
 
         {/* ── Housing type selection with icons ── */}
-        <p className="mt-7 mb-3 text-sm font-bold text-gray-900">住居タイプを選択してください</p>
+        <p className="mt-7 mb-3 text-sm font-semibold text-ink">住居タイプを選択してください</p>
         <div className="grid gap-3 md:grid-cols-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => void handleSelectHousing("apartment")}
-            className={`group flex items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition ${
+            className={`group flex items-center gap-4 rounded-[14px] border px-5 py-4 text-left transition ${
               housingType === "apartment"
-                ? "border-blue-500 bg-blue-50 shadow-sm"
-                : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                ? "border-accent bg-accent/5"
+                : "border-[#ECEEF2] hover:border-accent/40"
             } disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
                 housingType === "apartment"
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500 group-hover:bg-gray-200"
+                  ? "bg-accent text-white"
+                  : "bg-line-soft text-ink-3 group-hover:bg-[#E9EDF2]"
               }`}
             >
               <IconApartment className="h-6 w-6" />
             </div>
             <div>
-              <span className={`text-sm font-bold ${housingType === "apartment" ? "text-blue-700" : "text-gray-800"}`}>
+              <span className={`text-sm font-bold ${housingType === "apartment" ? "text-accent" : "text-ink"}`}>
                 集合住宅
               </span>
-              <p className="mt-0.5 text-xs text-gray-500">マンション・アパートなど</p>
+              <p className="mt-0.5 text-xs text-ink-3">マンション・アパートなど</p>
             </div>
             <div className="ml-auto">
               <div
                 className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
                   housingType === "apartment"
-                    ? "border-blue-500 bg-blue-500"
-                    : "border-gray-300"
+                    ? "border-accent bg-accent"
+                    : "border-[#D6DBE3]"
                 }`}
               >
                 {housingType === "apartment" && (
@@ -756,33 +764,33 @@ export default function HomeWifiPage() {
             type="button"
             disabled={busy}
             onClick={() => void handleSelectHousing("house")}
-            className={`group flex items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition ${
+            className={`group flex items-center gap-4 rounded-[14px] border px-5 py-4 text-left transition ${
               housingType === "house"
-                ? "border-blue-500 bg-blue-50 shadow-sm"
-                : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                ? "border-accent bg-accent/5"
+                : "border-[#ECEEF2] hover:border-accent/40"
             } disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
                 housingType === "house"
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-100 text-gray-500 group-hover:bg-gray-200"
+                  ? "bg-accent text-white"
+                  : "bg-line-soft text-ink-3 group-hover:bg-[#E9EDF2]"
               }`}
             >
               <IconHouse className="h-6 w-6" />
             </div>
             <div>
-              <span className={`text-sm font-bold ${housingType === "house" ? "text-blue-700" : "text-gray-800"}`}>
+              <span className={`text-sm font-bold ${housingType === "house" ? "text-accent" : "text-ink"}`}>
                 戸建住宅
               </span>
-              <p className="mt-0.5 text-xs text-gray-500">一戸建て住宅</p>
+              <p className="mt-0.5 text-xs text-ink-3">一戸建て住宅</p>
             </div>
             <div className="ml-auto">
               <div
                 className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
                   housingType === "house"
-                    ? "border-blue-500 bg-blue-500"
-                    : "border-gray-300"
+                    ? "border-accent bg-accent"
+                    : "border-[#D6DBE3]"
                 }`}
               >
                 {housingType === "house" && (
@@ -797,10 +805,10 @@ export default function HomeWifiPage() {
 
         {housingType && (
           <form onSubmit={handleSearchPostal} className="mt-7">
-            <p className="mb-2 text-sm font-bold text-gray-900">郵便番号を入力してください</p>
+            <p className="mb-2 text-sm font-semibold text-ink">郵便番号を入力してください</p>
             <div className="flex items-center gap-2">
               <div className="relative w-40">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">〒</span>
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-3">〒</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -808,13 +816,13 @@ export default function HomeWifiPage() {
                   value={postalCode}
                   onChange={(e) => setPostalCode(formatPostalCode(e.target.value))}
                   placeholder="000-0000"
-                  className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-[12px] border border-line bg-page py-2.5 pl-8 pr-3 font-mono text-sm outline-none transition placeholder:text-[#A6AEBB] focus:border-accent focus:ring-2 focus:ring-accent/15"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!canSearchPostal || busy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[11px] bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
                   <circle cx={11} cy={11} r={8} />
@@ -825,17 +833,17 @@ export default function HomeWifiPage() {
               <button
                 type="button"
                 onClick={resetFlow}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
+                className="rounded-[11px] border border-[#E2E5EA] bg-white px-3 py-2.5 text-sm font-medium text-ink-2 transition hover:border-ink"
               >
                 リセット
               </button>
             </div>
-            <div className="mt-2 flex items-center gap-3 text-xs text-gray-500">
+            <div className="mt-2 flex items-center gap-3 text-xs text-ink-3">
               <a
                 href="https://www.post.japanpost.jp/zipcode/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline"
+                className="inline-flex items-center gap-1 text-accent hover:text-accent-dark hover:underline"
               >
                 <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -844,19 +852,19 @@ export default function HomeWifiPage() {
                 </svg>
                 郵便番号を調べる
               </a>
-              <span className="text-gray-300">|</span>
+              <span className="text-[#D5DAE2]">|</span>
               <span>郵便番号変更時は新旧両方でご確認ください</span>
             </div>
           </form>
         )}
 
         {needsBanchi && (
-          <form onSubmit={handleSubmitBanchi} className="mt-8 rounded-lg border border-gray-200 bg-white p-4">
-            <p className="mb-2 text-sm font-bold text-gray-900">番地・号を入力してください</p>
+          <form onSubmit={handleSubmitBanchi} className="mt-8 rounded-[16px] border border-[#ECEEF2] bg-white p-5">
+            <p className="mb-2 text-sm font-semibold text-ink">番地・号を入力してください</p>
             {resolvedAddress && (
-              <div className="mb-3 flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2">
-                <IconMapPin className="h-4 w-4 shrink-0 text-blue-500" />
-                <p className="text-sm font-medium text-blue-800">{resolvedAddress}</p>
+              <div className="mb-3 flex items-center gap-2 rounded-[10px] bg-accent/[.06] px-3 py-2">
+                <IconMapPin className="h-4 w-4 shrink-0 text-accent" />
+                <p className="text-sm font-medium text-accent-dark">{resolvedAddress}</p>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
@@ -866,57 +874,57 @@ export default function HomeWifiPage() {
                 value={banchi.num1}
                 onChange={(e) => setBanchi((b) => ({ ...b, num1: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
                 placeholder="番地"
-                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-20 rounded-[11px] border border-line bg-page px-3 py-2 font-mono text-sm outline-none transition placeholder:font-sans placeholder:text-[#A6AEBB] focus:border-accent focus:ring-2 focus:ring-accent/15"
               />
-              <span className="text-gray-400">－</span>
+              <span className="text-ink-3">－</span>
               <input
                 type="text"
                 inputMode="numeric"
                 value={banchi.num2}
                 onChange={(e) => setBanchi((b) => ({ ...b, num2: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
                 placeholder="号"
-                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-20 rounded-[11px] border border-line bg-page px-3 py-2 font-mono text-sm outline-none transition placeholder:font-sans placeholder:text-[#A6AEBB] focus:border-accent focus:ring-2 focus:ring-accent/15"
               />
-              <span className="text-gray-400">－</span>
+              <span className="text-ink-3">－</span>
               <input
                 type="text"
                 inputMode="numeric"
                 value={banchi.num3}
                 onChange={(e) => setBanchi((b) => ({ ...b, num3: e.target.value.replace(/[^0-9]/g, "").slice(0, 6) }))}
                 placeholder="枝番"
-                className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-20 rounded-[11px] border border-line bg-page px-3 py-2 font-mono text-sm outline-none transition placeholder:font-sans placeholder:text-[#A6AEBB] focus:border-accent focus:ring-2 focus:ring-accent/15"
               />
               <button
                 type="submit"
                 disabled={!banchi.num1.trim() || busy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[11px] bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 次へ
               </button>
               <button
                 type="button"
                 onClick={resetFlow}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
+                className="rounded-[11px] border border-[#E2E5EA] bg-white px-3 py-2.5 text-sm font-medium text-ink-2 transition hover:border-ink"
               >
                 リセット
               </button>
             </div>
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-ink-3">
               例：「３８－１５」→ 番地に 38、号に 15 を入力。建物名・部屋番号は不要です。
             </p>
           </form>
         )}
 
         {addressCandidates.length > 0 && (
-          <div className="mt-8 rounded-lg border border-gray-200 bg-white p-4">
+          <div className="mt-8 rounded-[16px] border border-[#ECEEF2] bg-white p-5">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-bold text-gray-900">住所の続きを選択してください</p>
+              <p className="text-sm font-semibold text-ink">住所の続きを選択してください</p>
               {candidateHistory.length > 0 && (
                 <button
                   type="button"
                   onClick={() => void handleGoBack()}
                   disabled={busy}
-                  className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-[9px] border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:border-ink disabled:opacity-50"
                 >
                   <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                     <path d="m15 18-6-6 6-6" />
@@ -926,9 +934,9 @@ export default function HomeWifiPage() {
               )}
             </div>
             {(resolvedAddress || selectedTrail.length > 0) && (
-              <div className="mb-3 flex items-center gap-2 rounded-md bg-blue-50 px-3 py-2">
-                <IconMapPin className="h-4 w-4 shrink-0 text-blue-500" />
-                <p className="text-sm font-medium text-blue-800">
+              <div className="mb-3 flex items-center gap-2 rounded-[10px] bg-accent/[.06] px-3 py-2">
+                <IconMapPin className="h-4 w-4 shrink-0 text-accent" />
+                <p className="text-sm font-medium text-accent-dark">
                   {resolvedAddress || formatSelectedTrailAddress(selectedTrail)}
                 </p>
               </div>
@@ -938,7 +946,7 @@ export default function HomeWifiPage() {
               value={candidateKeyword}
               onChange={(e) => setCandidateKeyword(e.target.value)}
               placeholder="任意のワードで絞り込みできます。"
-              className="mb-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="mb-3 w-full rounded-[11px] border border-line bg-page px-3 py-2.5 text-sm outline-none transition placeholder:text-[#A6AEBB] focus:border-accent focus:ring-2 focus:ring-accent/15"
             />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
               {filteredCandidates.map((candidate) => (
@@ -947,10 +955,10 @@ export default function HomeWifiPage() {
                   type="button"
                   onClick={() => void handleResolveResult(candidate.id)}
                   disabled={busy}
-                  className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
+                  className={`rounded-[10px] border px-3 py-2 text-sm font-medium transition ${
                     selectedCandidateId === candidate.id
-                      ? "border-blue-500 bg-blue-50 text-blue-700"
-                      : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                      ? "border-accent bg-accent/5 text-accent"
+                      : "border-[#ECEEF2] text-ink-2 hover:border-accent/40 hover:bg-page"
                   } disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {candidate.label}
@@ -958,25 +966,25 @@ export default function HomeWifiPage() {
               ))}
             </div>
             {filteredCandidates.length === 0 && (
-              <p className="mt-3 text-sm text-gray-500">一致する候補がありません。</p>
+              <p className="mt-3 text-sm text-ink-3">一致する候補がありません。</p>
             )}
           </div>
         )}
 
         {result && (
-          <div className="mt-8 rounded-xl border border-gray-300 bg-gray-50 p-4 md:p-6">
-            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm md:p-7">
+          <div className="mt-8 rounded-[20px] border border-[#ECEEF2] bg-page p-4 md:p-6">
+            <div className="rounded-[16px] border border-[#ECEEF2] bg-white p-5 md:p-7">
               <div className="space-y-4">
                 {buildResultRows(result).map((row) => (
-                  <div key={row.label} className="rounded-lg border border-gray-200 p-4">
-                    <p className="text-sm font-bold text-gray-900">{row.label}</p>
+                  <div key={row.label} className="rounded-[13px] border border-[#ECEEF2] p-4">
+                    <p className="font-mono text-[11px] uppercase tracking-[.08em] text-ink-3">{row.label}</p>
                     <p
-                      className={`mt-1 text-base font-bold ${
+                      className={`mt-1.5 text-base font-semibold ${
                         row.status === "AVAILABLE"
-                          ? "text-green-600"
+                          ? "text-ok"
                           : row.status === "UNAVAILABLE"
-                            ? "text-red-600"
-                            : "text-gray-700"
+                            ? "text-danger"
+                            : "text-ink-2"
                       }`}
                     >
                       {row.text}
@@ -985,18 +993,18 @@ export default function HomeWifiPage() {
                 ))}
               </div>
 
-              <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                <p className="text-sm font-bold text-amber-900">ご留意事項</p>
-                <p className="mt-1 text-sm leading-relaxed text-amber-800">
+              <div className="mt-6 rounded-[13px] border border-warn/25 bg-warn/[.06] p-4">
+                <p className="text-sm font-semibold text-warn">ご留意事項</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-2">
                   お申し込み受付後に行う設備状況確認の結果などにより、サービスのご利用をお待ちいただいたり、
                   サービスをご利用いただけない場合があります。
                 </p>
               </div>
 
               {(resolvedAddress || selectedTrail.length > 0) && (
-                <div className="mt-4 flex items-center gap-2 rounded-md bg-gray-50 px-3 py-2">
-                  <IconMapPin className="h-4 w-4 shrink-0 text-gray-500" />
-                  <p className="text-sm text-gray-700">
+                <div className="mt-4 flex items-center gap-2 rounded-[10px] bg-page px-3 py-2">
+                  <IconMapPin className="h-4 w-4 shrink-0 text-ink-3" />
+                  <p className="text-sm text-ink-2">
                     {resolvedAddress || formatSelectedTrailAddress(selectedTrail)}
                   </p>
                 </div>
@@ -1006,7 +1014,7 @@ export default function HomeWifiPage() {
                 <button
                   type="button"
                   onClick={resetFlow}
-                  className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                  className="rounded-[11px] border border-[#E2E5EA] bg-white px-4 py-2.5 text-sm font-semibold text-ink-2 transition hover:border-ink"
                 >
                   料金シミュレーションに戻る
                 </button>
@@ -1014,7 +1022,7 @@ export default function HomeWifiPage() {
                   href={result.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                  className="inline-flex rounded-[11px] bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-dark"
                 >
                   元ページを開く
                 </a>
@@ -1024,10 +1032,10 @@ export default function HomeWifiPage() {
         )}
 
         {error && (
-          <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="text-sm font-semibold text-red-700">{error.message}</p>
+          <div className="mt-8 rounded-[13px] border border-danger/25 bg-danger/[.06] p-4">
+            <p className="text-sm font-semibold text-danger">{error.message}</p>
             {error.retryable && addressCandidates.length > 0 && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-danger/80">
                 上の住所候補をもう一度選択してください。
               </p>
             )}
@@ -1037,7 +1045,7 @@ export default function HomeWifiPage() {
                   href={error.fallback.upstreamUrl || SOURCE_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex rounded-md bg-white px-4 py-2 text-sm font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                  className="inline-flex rounded-[11px] bg-white px-4 py-2.5 text-sm font-semibold text-accent ring-1 ring-accent/25 transition hover:bg-accent/5"
                 >
                   公式ページで確認する
                 </a>
@@ -1047,7 +1055,7 @@ export default function HomeWifiPage() {
                   href={SOURCE_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex rounded-md bg-white px-4 py-2 text-sm font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                  className="inline-flex rounded-[11px] bg-white px-4 py-2.5 text-sm font-semibold text-accent ring-1 ring-accent/25 transition hover:bg-accent/5"
                 >
                   公式ページで確認する
                 </a>
@@ -1056,7 +1064,7 @@ export default function HomeWifiPage() {
           </div>
         )}
 
-        {busy && <p className="mt-4 text-sm text-blue-600">確認中です。しばらくお待ちください...</p>}
+        {busy && <p className="mt-4 font-mono text-xs tracking-[.04em] text-accent">確認中です。しばらくお待ちください...</p>}
       </div>
     </section>
   );

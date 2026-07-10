@@ -3,7 +3,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { locales } from "@/i18n/routing";
-import LanguageTabs from "@/components/admin/LanguageTabs";
 import dynamic from "next/dynamic";
 import ProductPicker from "@/components/admin/ProductPicker";
 import { X, Eye, Check, Globe, ChevronDown } from "lucide-react";
@@ -299,41 +298,58 @@ export default function PostForm({
 
   const filledLocales = form.translations.filter((tr) => tr.title.trim()).map((tr) => tr.locale);
 
-  const inputCls = "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
-  const labelCls = "mb-1 block text-sm font-medium text-gray-700";
-  const cardCls = "rounded-lg border border-gray-200 bg-white p-5";
+  const fieldCls = "w-full rounded-[10px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#0E1116] focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/25";
+  const inputCls = `${fieldCls} h-10`;
+  const textareaCls = `${fieldCls} py-2.5`;
+  const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]";
+  const cardCls = "rounded-[18px] border border-[#ECEEF2] bg-white p-[22px]";
 
   return (
     <section className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-.02em]">
           {isNew ? t("posts.newPost") : t("posts.editPost")}
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {status === "saved" && (
-            <span className="flex items-center gap-1 rounded bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
-              <Check size={14} /> {t("common.saved")}
+            <span className="flex items-center gap-1.5 rounded-badge bg-[#EAFBF2] px-3 py-1.5 text-[12px] font-semibold text-ok">
+              <Check size={14} strokeWidth={2.2} /> {t("common.saved")}
             </span>
           )}
           {status === "error" && (
-            <span className="max-w-md truncate rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700" title={errorMsg || undefined}>
+            <span className="max-w-md truncate rounded-badge bg-[#FDECEC] px-3 py-1.5 text-[12px] font-semibold text-danger" title={errorMsg || undefined}>
               {errorMsg || t("common.errorSaving")}
             </span>
           )}
           <button type="button" onClick={() => router.push("/admin/posts")}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
+            className="rounded-[11px] border border-[#E2E5EA] bg-white px-[18px] py-[10px] text-[13.5px] font-semibold text-[#3F4754] transition hover:border-ink">
             {t("common.backToList")}
           </button>
         </div>
       </div>
 
       {/* Language tabs with filled indicators */}
-      <div className="flex items-center gap-2">
-        <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1 rounded-[10px] bg-[#F2F4F7] p-1">
+          {locales.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setActiveLocale(l)}
+              className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition ${
+                activeLocale === l
+                  ? "bg-white text-accent shadow-sm"
+                  : "text-ink-2 hover:text-[#0E1116]"
+              }`}
+            >
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
         <div className="ml-auto flex items-center gap-1">
           {locales.map((l) => (
-            <span key={l} className={`inline-block h-2 w-2 rounded-full ${filledLocales.includes(l) ? "bg-green-500" : "bg-gray-300"}`}
+            <span key={l} className={`inline-block h-2 w-2 rounded-full ${filledLocales.includes(l) ? "bg-ok" : "bg-[#D8DCE3]"}`}
               title={`${l.toUpperCase()}: ${filledLocales.includes(l) ? t("posts.hasContent") : t("posts.empty")}`} />
           ))}
         </div>
@@ -350,16 +366,16 @@ export default function PostForm({
                 value={currentTranslation.title}
                 onChange={(e) => updateTranslation("title", e.target.value)}
                 placeholder={t("posts.postTitle")}
-                className="w-full border-0 bg-transparent text-2xl font-bold text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-0"
+                className="w-full border-0 bg-transparent text-[22px] font-semibold tracking-[-.015em] text-[#0E1116] placeholder:text-[#C3C9D4] focus:outline-none focus:ring-0"
               />
-              <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+              <div className="mt-2.5 flex items-center gap-2 font-mono text-[11px] text-[#9AA3B2]">
                 <span>/{activeLocale}/tin-tuc/</span>
                 <input
                   type="text"
                   value={currentTranslation.slug}
                   onChange={(e) => updateTranslation("slug", e.target.value)}
                   placeholder="per-locale-slug"
-                  className="flex-1 rounded border border-gray-200 px-2 py-1 text-xs focus:border-blue-400 focus:outline-none"
+                  className="flex-1 rounded-[8px] border border-[#E2E5EA] px-2 py-1 font-mono text-[11px] text-ink-2 focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
@@ -368,7 +384,7 @@ export default function PostForm({
             <div className={cardCls}>
               <label className={labelCls}>{t("posts.excerpt")} ({activeLocale.toUpperCase()})</label>
               <textarea
-                className={inputCls}
+                className={textareaCls}
                 rows={2}
                 value={currentTranslation.excerpt}
                 onChange={(e) => updateTranslation("excerpt", e.target.value)}
@@ -389,7 +405,7 @@ export default function PostForm({
 
             {/* Products */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.embeddedProducts")}</h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">{t("posts.embeddedProducts")}</h3>
               <ProductPicker
                 selectedProducts={form.products}
                 onChange={(products) => setForm((p) => ({ ...p, products }))}
@@ -401,7 +417,7 @@ export default function PostForm({
           <div className="space-y-4">
             {/* Publish */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.publish")}</h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">{t("posts.publish")}</h3>
               <div className="space-y-3">
                 <div>
                   <label className={labelCls}>{t("common.status")}</label>
@@ -417,7 +433,7 @@ export default function PostForm({
                     onChange={(e) => setForm((p) => ({ ...p, publishedAt: e.target.value }))} />
                 </div>
                 <button type="submit" disabled={status === "saving"}
-                  className="w-full rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                  className="w-full rounded-[11px] bg-accent px-4 py-[11px] text-[13.5px] font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50">
                   {status === "saving" ? t("common.saving") : isNew ? t("posts.createPost") : t("posts.savePost")}
                 </button>
               </div>
@@ -425,37 +441,37 @@ export default function PostForm({
 
             {/* Post slug */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.postSlug")}</h3>
-              <input type="text" className={inputCls} value={form.slug}
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">{t("posts.postSlug")}</h3>
+              <input type="text" className={`${inputCls} font-mono`} value={form.slug}
                 onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                 placeholder="auto-generated-from-title" />
-              <p className="mt-1 text-xs text-gray-400">{t("posts.slugHint")}</p>
+              <p className="mt-1.5 text-[11.5px] text-[#A6AEBB]">{t("posts.slugHint")}</p>
             </div>
 
             {/* Category */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.category")}</h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">{t("posts.category")}</h3>
               <div className="relative">
-                <select className={inputCls} value={form.category}
+                <select className={`${inputCls} appearance-none pr-8`} value={form.category}
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}>
                   <option value="">{t("posts.selectCategory")}</option>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
                   ))}
                 </select>
-                <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-3" />
               </div>
             </div>
 
             {/* Tags */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">{t("posts.tags")}</h3>
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">{t("posts.tags")}</h3>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {form.tags.map((tag) => (
                   <span key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                    className="inline-flex items-center gap-1 rounded-badge bg-[#EFF6FF] px-2.5 py-1 text-xs font-medium text-accent">
                     {tag}
-                    <button type="button" onClick={() => removeTag(tag)} className="hover:text-red-500">
+                    <button type="button" onClick={() => removeTag(tag)} className="hover:text-danger">
                       <X size={12} />
                     </button>
                   </span>
@@ -467,7 +483,7 @@ export default function PostForm({
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
                   placeholder={t("posts.addTag")} />
                 <button type="button" onClick={addTag}
-                  className="shrink-0 rounded-md bg-gray-100 px-3 py-2 text-sm hover:bg-gray-200">
+                  className="h-10 shrink-0 rounded-[10px] border border-[#E2E5EA] bg-white px-3 text-[13px] font-semibold text-[#3F4754] transition hover:bg-[#F5F6F9]">
                   {t("common.add")}
                 </button>
               </div>
@@ -475,17 +491,17 @@ export default function PostForm({
 
             {/* Allowed locales */}
             <div className={cardCls}>
-              <h3 className="mb-1 text-sm font-semibold text-gray-900 flex items-center gap-1.5">
-                <Globe size={14} /> {t("posts.languageVisibility")}
+              <h3 className="mb-1 text-[13px] font-semibold text-[#0E1116] flex items-center gap-1.5">
+                <Globe size={14} strokeWidth={1.8} className="text-accent" /> {t("posts.languageVisibility")}
               </h3>
-              <p className="mb-3 text-xs text-gray-400">{t("posts.languageVisibilityHint")}</p>
+              <p className="mb-3 text-[11.5px] text-[#A6AEBB]">{t("posts.languageVisibilityHint")}</p>
               <div className="grid grid-cols-4 gap-2">
                 {locales.map((l) => (
-                  <label key={l} className="flex items-center gap-1.5 text-xs">
+                  <label key={l} className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-ink-2">
                     <input type="checkbox"
                       checked={form.allowedLocales.includes(l)}
                       onChange={() => toggleLocale(l)}
-                      className="h-3.5 w-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                      className="h-3.5 w-3.5 rounded border-[#D8DCE3] text-accent focus:ring-accent" />
                     {l.toUpperCase()}
                   </label>
                 ))}
@@ -494,32 +510,32 @@ export default function PostForm({
 
             {/* Featured Image */}
             <div className={cardCls}>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">
+              <h3 className="mb-3 text-[13px] font-semibold text-[#0E1116]">
                 {t("posts.featuredImage")} ({activeLocale.toUpperCase()})
               </h3>
               {currentTranslation.featuredImg ? (
                 <div className="group relative mb-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={currentTranslation.featuredImg} alt="Featured"
-                    className="w-full rounded-lg border object-cover" style={{ maxHeight: 200 }} />
+                    className="w-full rounded-[13px] border border-[#ECEEF2] object-cover" style={{ maxHeight: 200 }} />
                   <button type="button" onClick={() => updateTranslation("featuredImg", "")}
-                    className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100">
+                    className="absolute right-1.5 top-1.5 rounded-full bg-[rgba(14,17,22,.6)] p-1 text-white opacity-0 transition group-hover:opacity-100">
                     <X size={14} />
                   </button>
                 </div>
               ) : (
-                <div className="mb-3 flex h-28 w-full items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-sm text-gray-400">
+                <div className="mb-3 flex h-28 w-full items-center justify-center rounded-[13px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)] text-[13px] text-[#A6AEBB]">
                   {t("common.noImage")}
                 </div>
               )}
               <input type="file" accept="image/*"
-                className="text-sm text-gray-500 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-blue-600 hover:file:bg-blue-100"
+                className="w-full text-[12px] text-ink-3 file:mr-3 file:cursor-pointer file:rounded-[10px] file:border file:border-dashed file:border-[#C7D6F5] file:bg-[#F5F8FF] file:px-[15px] file:py-[9px] file:text-[12.5px] file:font-semibold file:text-accent hover:file:bg-[#EFF6FF]"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void handleFeaturedImgUpload(file);
                   e.target.value = "";
                 }} />
-              {uploadingImg && <span className="ml-2 text-xs text-gray-500">{t("common.uploading")}</span>}
+              {uploadingImg && <span className="ml-2 text-xs text-ink-3">{t("common.uploading")}</span>}
               <input type="text" className={`${inputCls} mt-2`} value={currentTranslation.featuredImg}
                 onChange={(e) => updateTranslation("featuredImg", e.target.value)}
                 placeholder={t("posts.orPasteImageUrl")} />
@@ -528,11 +544,11 @@ export default function PostForm({
             {/* SEO */}
             <div className={cardCls}>
               <button type="button" onClick={() => setSeoOpen(!seoOpen)}
-                className="flex w-full items-center justify-between text-sm font-semibold text-gray-900">
+                className="flex w-full items-center justify-between text-[13px] font-semibold text-[#0E1116]">
                 <span className="flex items-center gap-1.5">
-                  <Eye size={14} /> {t("posts.seo")} ({activeLocale.toUpperCase()})
+                  <Eye size={14} strokeWidth={1.8} className="text-accent" /> {t("posts.seo")} ({activeLocale.toUpperCase()})
                 </span>
-                <ChevronDown size={14} className={`transition ${seoOpen ? "rotate-180" : ""}`} />
+                <ChevronDown size={14} className={`text-ink-3 transition ${seoOpen ? "rotate-180" : ""}`} />
               </button>
               {seoOpen && (
                 <div className="mt-3 space-y-3">
@@ -541,29 +557,29 @@ export default function PostForm({
                     <input type="text" className={inputCls} value={currentTranslation.metaTitle}
                       onChange={(e) => updateTranslation("metaTitle", e.target.value)}
                       placeholder={t("posts.metaTitlePlaceholder")} />
-                    <p className="mt-0.5 text-[11px] text-gray-400">
+                    <p className="mt-1 text-[11px] text-[#A6AEBB]">
                       {(currentTranslation.metaTitle || currentTranslation.title).length}/60 characters
                     </p>
                   </div>
                   <div>
                     <label className={labelCls}>{t("posts.metaDescription")}</label>
-                    <textarea className={inputCls} rows={2} value={currentTranslation.metaDesc}
+                    <textarea className={textareaCls} rows={2} value={currentTranslation.metaDesc}
                       onChange={(e) => updateTranslation("metaDesc", e.target.value)}
                       placeholder={t("posts.metaDescPlaceholder")} />
-                    <p className="mt-0.5 text-[11px] text-gray-400">
+                    <p className="mt-1 text-[11px] text-[#A6AEBB]">
                       {(currentTranslation.metaDesc || "").length}/160 characters
                     </p>
                   </div>
                   {/* SEO Preview */}
-                  <div className="rounded-lg bg-gray-50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">{t("posts.preview")}</p>
-                    <p className="text-sm font-medium text-blue-800 line-clamp-1">
+                  <div className="rounded-[13px] border border-[#F0F2F5] bg-[#FAFBFC] p-3.5">
+                    <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[.08em] text-[#9AA3B2]">{t("posts.preview")}</p>
+                    <p className="text-sm font-medium text-accent line-clamp-1">
                       {currentTranslation.metaTitle || currentTranslation.title || "Post Title"}
                     </p>
-                    <p className="text-xs text-green-700 mt-0.5">
+                    <p className="mt-0.5 font-mono text-[11px] text-ok">
                       example.com/{activeLocale}/tin-tuc/{currentTranslation.slug || form.slug || "slug"}
                     </p>
-                    <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
+                    <p className="mt-0.5 text-xs text-ink-2 line-clamp-2">
                       {currentTranslation.metaDesc || currentTranslation.excerpt || "Post description will appear here..."}
                     </p>
                   </div>

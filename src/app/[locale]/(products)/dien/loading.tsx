@@ -1,19 +1,20 @@
 export default function DienLoading() {
   return (
     <div className="flex flex-col">
-      <div className="animate-pulse bg-gray-200 px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-2xl space-y-4 text-center">
-          <div className="mx-auto h-12 w-2/3 rounded-lg bg-gray-300" />
-          <div className="mx-auto h-5 w-1/2 rounded bg-gray-300" />
+      <div className="animate-pulse rounded-[30px] bg-[#0B0F1A]/90 px-6 py-12 sm:px-12 sm:py-14 lg:px-16 lg:py-[72px]">
+        <div className="max-w-[640px] space-y-5">
+          <div className="h-3.5 w-36 rounded bg-white/15" />
+          <div className="h-12 w-2/3 rounded-lg bg-white/15" />
+          <div className="h-5 w-1/2 rounded bg-white/10" />
         </div>
       </div>
-      <div className="mx-auto w-full max-w-4xl space-y-8 px-6 py-16">
+      <div className="mt-16 space-y-8">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="animate-pulse space-y-4 rounded-2xl border border-gray-200 bg-white p-10">
-            <div className="h-5 w-32 rounded bg-gray-200" />
-            <div className="h-8 w-2/3 rounded bg-gray-200" />
-            <div className="h-4 w-full rounded bg-gray-200" />
-            <div className="h-48 w-full rounded-xl bg-gray-200" />
+          <div key={i} className="animate-pulse space-y-4 rounded-[22px] border border-[#ECEEF2] bg-white p-8">
+            <div className="h-4 w-32 rounded bg-line-soft" />
+            <div className="h-7 w-2/3 rounded bg-line-soft" />
+            <div className="h-4 w-full rounded bg-line-soft" />
+            <div className="h-40 w-full rounded-[14px] bg-line-soft" />
           </div>
         ))}
       </div>

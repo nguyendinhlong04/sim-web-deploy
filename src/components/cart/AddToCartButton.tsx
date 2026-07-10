@@ -35,10 +35,10 @@ export default function AddToCartButton({ product, variant = "full" }: AddToCart
       <button
         type="button"
         onClick={handleAdd}
-        className={`flex h-8 w-8 items-center justify-center rounded-full shadow-md transition-all duration-200 ${
+        className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
           added
-            ? "bg-green-500 text-white scale-110"
-            : "bg-white text-gray-700 hover:bg-blue-600 hover:text-white hover:scale-110"
+            ? "scale-110 border-ok bg-ok text-white"
+            : "border-[#E2E5EA] bg-white text-ink-2 hover:scale-110 hover:border-accent hover:bg-accent hover:text-white"
         }`}
         aria-label={cl.addToCart}
       >
@@ -51,10 +51,10 @@ export default function AddToCartButton({ product, variant = "full" }: AddToCart
     <button
       type="button"
       onClick={handleAdd}
-      className={`flex w-full items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition-all duration-200 ${
+      className={`flex w-full items-center justify-center gap-2 rounded-[13px] px-[22px] py-4 text-[15px] font-semibold text-white transition-all duration-200 ${
         added
-          ? "bg-green-500 text-white shadow-lg shadow-green-200"
-          : "bg-red-600 text-white shadow-lg shadow-red-200 hover:bg-red-700 hover:shadow-xl hover:shadow-red-300"
+          ? "bg-ok"
+          : "bg-accent hover:-translate-y-[1px] hover:bg-accent-dark"
       }`}
     >
       {added ? (

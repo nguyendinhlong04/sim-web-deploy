@@ -3,8 +3,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { ImageIcon } from "lucide-react";
 import { locales } from "@/i18n/routing";
-import LanguageTabs from "@/components/admin/LanguageTabs";
 import Toggle from "@/components/admin/Toggle";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 
@@ -168,6 +168,34 @@ function mapToForm(data: SimProductInitialData): FormData {
       sortOrder: o.sortOrder,
     })),
   };
+}
+
+/** Segmented locale switcher (admin design language). */
+function LocaleTabs({
+  active,
+  onChange,
+}: {
+  active: string;
+  onChange: (locale: string) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-[10px] bg-[#F2F4F7] p-1">
+      {locales.map((locale) => (
+        <button
+          key={locale}
+          type="button"
+          onClick={() => onChange(locale)}
+          className={`rounded-[8px] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
+            active === locale
+              ? "bg-white text-accent shadow-sm"
+              : "text-ink-2 hover:text-ink"
+          }`}
+        >
+          {locale.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function slugify(text: string): string {
@@ -386,17 +414,17 @@ export default function SimProductForm({
   };
 
   const inputCls =
-    "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+    "h-[42px] w-full rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] focus:border-accent focus:outline-none";
   const inputErrorCls =
-    "w-full rounded-md border border-red-400 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500";
-  const labelCls = "mb-1 block text-sm font-medium text-gray-700";
-  const cardCls = "rounded-lg border border-gray-200 bg-white p-6";
+    "h-[42px] w-full rounded-[11px] border border-danger bg-white px-3.5 text-[13.5px] focus:border-danger focus:outline-none";
+  const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]";
+  const cardCls = "rounded-[18px] border border-[#ECEEF2] bg-white p-6";
 
   const FieldError = ({ field }: { field: string }) => {
     const errors = fieldErrors[field];
     if (!errors?.length) return null;
     return (
-      <div className="mt-1 text-xs text-red-600">
+      <div className="mt-1.5 text-xs text-danger">
         {errors.map((msg, i) => <p key={i}>{msg}</p>)}
       </div>
     );
@@ -404,18 +432,18 @@ export default function SimProductForm({
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
           {isNew ? t("simProductEdit.newProduct") : t("simProductEdit.editProduct")}
         </h1>
         <div className="flex items-center gap-2">
           {status === "saved" && (
-            <span className="rounded bg-green-50 px-3 py-1 text-sm font-medium text-green-700">
+            <span className="rounded-[9px] bg-[#EAFBF2] px-3 py-1.5 text-[12.5px] font-semibold text-ok">
               {t("common.saved")}
             </span>
           )}
           {status === "error" && (
-            <span className="rounded bg-red-50 px-3 py-1 text-sm font-medium text-red-700">
+            <span className="rounded-[9px] bg-[#FDECEC] px-3 py-1.5 text-[12.5px] font-semibold text-danger">
               {formErrors.length > 0
                 ? formErrors.join(" ")
                 : Object.keys(fieldErrors).length > 0
@@ -429,41 +457,47 @@ export default function SimProductForm({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Media */}
         <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.mediaSection")}</h2>
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">{t("simProductEdit.mediaSection")}</h2>
           <div className="space-y-4">
             <div className="flex flex-wrap gap-3">
               {form.media.map((m, idx) => (
                 <div key={idx} className="group relative">
                   {m.type === "IMAGE" ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={m.url} alt="" className="h-24 w-24 rounded-md border object-cover" />
+                    <img src={m.url} alt="" className="h-24 w-24 rounded-[11px] border border-[#ECEEF2] object-cover" />
                   ) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-md border bg-gray-100 text-xs text-gray-500">
+                    <div className="flex h-24 w-24 items-center justify-center rounded-[11px] border border-[#ECEEF2] bg-[#F7F9FC] font-mono text-[10.5px] font-semibold text-ink-3">
                       VIDEO
                     </div>
                   )}
                   <button
                     type="button"
                     onClick={() => removeMedia(idx)}
-                    className="absolute -right-2 -top-2 rounded-full bg-red-500 px-1.5 text-xs text-white opacity-0 group-hover:opacity-100"
+                    className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100"
                   >
-                    x
+                    ×
                   </button>
                 </div>
               ))}
             </div>
             <div className="flex items-center gap-3">
-              <input
-                type="file"
-                accept="image/*,video/*"
-                className="text-sm text-gray-500 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blue-600 hover:file:bg-blue-100"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleMediaUpload(file);
-                  e.target.value = "";
-                }}
-              />
-              {uploadingMedia && <span className="text-xs text-gray-500">{t("common.uploading")}</span>}
+              <label className="cursor-pointer rounded-[10px] border-[1.5px] border-dashed border-[#C7D6F5] bg-[#F5F8FF] px-[15px] py-[9px] text-[12.5px] font-semibold text-accent transition-colors hover:bg-[#EDF3FF]">
+                <span className="flex items-center gap-2">
+                  <ImageIcon size={15} strokeWidth={1.8} />
+                  {t("simProductEdit.uploadMedia")}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleMediaUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {uploadingMedia && <span className="text-xs text-ink-3">{t("common.uploading")}</span>}
             </div>
             <div>
               <label className={labelCls}>{t("simProductEdit.orAddVideoUrl")}</label>
@@ -476,7 +510,7 @@ export default function SimProductForm({
                 />
                 <button
                   type="button"
-                  className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+                  className="h-[42px] whitespace-nowrap rounded-[11px] border border-[#E2E5EA] bg-white px-4 text-[13.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
                   onClick={() => {
                     const input = document.getElementById("video-url-input") as HTMLInputElement;
                     const videoUrl = input?.value?.trim() ?? "";
@@ -501,7 +535,7 @@ export default function SimProductForm({
 
         {/* Section 2: Product Information */}
         <div className={cardCls}>
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("simProductEdit.productInfo")}</h2>
+          <h2 className="mb-4 text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">{t("simProductEdit.productInfo")}</h2>
           <div className="grid gap-4">
             {/* Common fields */}
             <div className="grid gap-4 sm:grid-cols-3">
@@ -509,7 +543,7 @@ export default function SimProductForm({
                 <label className={labelCls}>{t("common.slug")}</label>
                 <input
                   type="text"
-                  className={fieldErrors.slug ? inputErrorCls : inputCls}
+                  className={`${fieldErrors.slug ? inputErrorCls : inputCls} font-mono text-[13px]`}
                   value={form.slug}
                   onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
                   placeholder="auto-generated-from-name"
@@ -520,7 +554,7 @@ export default function SimProductForm({
                 <label className={labelCls}>SKU</label>
                 <input
                   type="text"
-                  className={fieldErrors.sku ? inputErrorCls : inputCls}
+                  className={`${fieldErrors.sku ? inputErrorCls : inputCls} font-mono text-[13px]`}
                   value={form.sku}
                   onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
                   placeholder="SIM-DATA-001"
@@ -580,8 +614,8 @@ export default function SimProductForm({
             </div>
 
             {/* Pricing */}
-            <div className="border-t border-gray-100 pt-4">
-              <h3 className="mb-3 text-sm font-semibold text-gray-700">{t("simProductEdit.pricing")}</h3>
+            <div className="border-t border-[#F0F2F5] pt-4">
+              <h3 className="mb-3 text-[13px] font-semibold text-[#3F4754]">{t("simProductEdit.pricing")}</h3>
               <div className="grid gap-4 sm:grid-cols-4">
                 <div>
                   <label className={labelCls}>{t("simProductEdit.priceJPY")}</label>
@@ -634,8 +668,8 @@ export default function SimProductForm({
             </div>
 
             {/* Language tabs for translations */}
-            <div className="border-t border-gray-100 pt-4">
-              <LanguageTabs activeLocale={activeLocale} onChange={setActiveLocale} />
+            <div className="border-t border-[#F0F2F5] pt-4">
+              <LocaleTabs active={activeLocale} onChange={setActiveLocale} />
               <div className="mt-4 grid gap-4">
                 <div>
                   <label className={labelCls}>{t("simProductEdit.name")} ({activeLocale.toUpperCase()})</label>
@@ -675,17 +709,17 @@ export default function SimProductForm({
         {/* Section 3: Additional Info Sections */}
         <div className={cardCls}>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">{t("simProductEdit.additionalInfo")}</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">{t("simProductEdit.additionalInfo")}</h2>
             <button
               type="button"
               onClick={addInfoSection}
-              className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+              className="rounded-[9px] border border-[#E6E9EE] px-3 py-1.5 text-xs font-semibold text-[#3F4754] transition-colors hover:bg-[#F5F6F9]"
             >
               {t("simProductEdit.addSection")}
             </button>
           </div>
           {form.infoSections.length === 0 ? (
-            <p className="text-sm text-gray-400">
+            <p className="text-[13px] text-ink-3">
               {t("simProductEdit.noInfoSections")}
             </p>
           ) : (
@@ -697,15 +731,18 @@ export default function SimProductForm({
                   description: "",
                 };
                 return (
-                  <div key={sIdx} className="rounded-md border border-gray-200 p-4">
+                  <div key={sIdx} className="rounded-[12px] border border-[#F0F2F5] bg-[#FAFBFC] p-4">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-sm font-medium text-gray-700">
-                        {t("simProductEdit.section")} {sIdx + 1} ({activeLocale.toUpperCase()})
+                      <span className="text-[12.5px] font-semibold text-[#3F4754]">
+                        {t("simProductEdit.section")} {sIdx + 1}{" "}
+                        <span className="font-mono text-[10.5px] font-semibold text-accent">
+                          ({activeLocale.toUpperCase()})
+                        </span>
                       </span>
                       <button
                         type="button"
                         onClick={() => removeInfoSection(sIdx)}
-                        className="text-xs text-red-500 hover:text-red-700"
+                        className="rounded-[9px] border border-[#FADADA] px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
                       >
                         {t("common.remove")}
                       </button>
@@ -745,28 +782,28 @@ export default function SimProductForm({
         {/* Section 4: Outright Purchase SKUs */}
         <div className={cardCls}>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">{t("simProductEdit.outrightSkus")}</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-.01em] text-[#0E1116]">{t("simProductEdit.outrightSkus")}</h2>
             <button
               type="button"
               onClick={addOutrightSku}
-              className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+              className="rounded-[9px] border border-[#E6E9EE] px-3 py-1.5 text-xs font-semibold text-[#3F4754] transition-colors hover:bg-[#F5F6F9]"
             >
               {t("simProductEdit.addOutrightSku")}
             </button>
           </div>
-          <p className="mb-4 text-xs text-gray-500">{t("simProductEdit.outrightSkusHint")}</p>
+          <p className="mb-4 text-xs text-ink-3">{t("simProductEdit.outrightSkusHint")}</p>
           <FieldError field="outrightSkus" />
           {form.outrightSkus.length === 0 ? (
-            <p className="text-sm text-gray-400">{t("simProductEdit.noOutrightSkus")}</p>
+            <p className="text-[13px] text-ink-3">{t("simProductEdit.noOutrightSkus")}</p>
           ) : (
             <div className="space-y-3">
               {form.outrightSkus.map((o, idx) => (
-                <div key={idx} className="grid items-end gap-3 rounded-md border border-gray-200 p-4 sm:grid-cols-[1fr_120px_140px_auto]">
+                <div key={idx} className="grid items-end gap-3 rounded-[12px] border border-[#F0F2F5] bg-[#FAFBFC] p-4 sm:grid-cols-[1fr_120px_140px_auto]">
                   <div>
                     <label className={labelCls}>{t("simProductEdit.outrightSku")}</label>
                     <input
                       type="text"
-                      className={inputCls}
+                      className={`${inputCls} font-mono text-[13px]`}
                       value={o.sku}
                       onChange={(e) => updateOutrightSku(idx, "sku", e.target.value)}
                       placeholder="SIM-L13-6M"
@@ -797,7 +834,7 @@ export default function SimProductForm({
                   <button
                     type="button"
                     onClick={() => removeOutrightSku(idx)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                    className="h-[42px] rounded-[11px] border border-[#FADADA] px-3.5 text-[13px] font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
                   >
                     {t("common.remove")}
                   </button>
@@ -807,25 +844,25 @@ export default function SimProductForm({
           )}
         </div>
 
-        {/* Section 6: Status & Actions */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        {/* Section 6: Status & Actions — sticky footer (form is long) */}
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#ECEEF2] bg-[#F6F7FA]/95 py-4 backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={status === "saving"}
-              className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-50"
             >
               {status === "saving" ? t("common.saving") : t("simProductEdit.saveProduct")}
             </button>
             <select
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="h-[42px] rounded-[11px] border border-[#E2E5EA] bg-white px-3.5 text-[13.5px] text-[#3F4754] focus:border-accent focus:outline-none"
               value={form.status}
               onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
             >
               <option value="DRAFT">{t("common.draft")}</option>
               <option value="PUBLISHED">{t("common.published")}</option>
             </select>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2.5 text-[13.5px] text-ink-2">
               <Toggle
                 checked={form.showOnHome}
                 onChange={(v) => setForm((p) => ({ ...p, showOnHome: v }))}
@@ -837,7 +874,7 @@ export default function SimProductForm({
           <button
             type="button"
             onClick={() => router.push("/admin/sim-products")}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+            className="rounded-[11px] border border-[#E2E5EA] bg-white px-[18px] py-[11px] text-[13.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
           >
             {t("common.backToList")}
           </button>

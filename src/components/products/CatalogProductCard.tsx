@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Star, ShoppingCart, Check } from "lucide-react";
+import { ShoppingCart, Check, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCartStore } from "@/lib/cart-store";
@@ -79,100 +79,82 @@ export default function CatalogProductCard({
   return (
     <Link
       href={`/${locale}/san-pham/${categorySlug}/${slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300"
+      className="group flex flex-col overflow-hidden rounded-[20px] border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
     >
       {/* Image area */}
-      <div className="relative aspect-square overflow-hidden bg-white">
+      <div className="relative aspect-square overflow-hidden bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]">
         {imageUrl ? (
           <Image
             src={imageUrl}
             alt={name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
-            className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gray-50 text-gray-200">
-            <ShoppingCart className="h-10 w-10" />
+          <div className="flex h-full w-full items-center justify-center">
+            <Smartphone className="h-12 w-12 text-[#C2CAD6]" strokeWidth={1.3} />
           </div>
         )}
 
         {discount && discount > 0 && (
-          <span className="absolute left-0 top-3 rounded-r-full bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+          <span className="absolute left-3 top-3 rounded-md bg-accent px-2 py-[3px] font-mono text-[10px] font-semibold text-white">
             -{discount}%
           </span>
         )}
 
-        {condition && (
-          <span className="absolute right-2 top-2 rounded-md bg-orange-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            {CONDITION_KEYS[condition] ? t(CONDITION_KEYS[condition]) : condition}
+        {rating > 0 && (
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-[3px] rounded-md bg-white/[.88] px-2 py-[3px] font-mono text-[10px] font-medium text-ink-2">
+            <span className="text-accent">★</span>
+            {rating.toFixed(1)}
           </span>
         )}
 
         <button
           onClick={handleAddToCart}
-          className={`absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-all duration-200 ${
+          className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 ${
             added
-              ? "scale-110 bg-green-500 text-white opacity-100"
-              : "bg-white text-gray-600 opacity-0 hover:bg-red-500 hover:text-white group-hover:opacity-100"
+              ? "scale-110 border-ok bg-ok text-white opacity-100"
+              : "border-[#E2E5EA] bg-white text-ink-2 opacity-0 hover:border-accent hover:bg-accent hover:text-white group-hover:opacity-100"
           }`}
           aria-label={t("addToCart")}
         >
           {added ? (
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4" strokeWidth={2} />
           ) : (
-            <ShoppingCart className="h-4 w-4" />
+            <ShoppingCart className="h-4 w-4" strokeWidth={1.6} />
           )}
         </button>
       </div>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col px-3 pb-3 pt-2">
+      <div className="flex flex-1 flex-col p-4 sm:p-[18px]">
         {brand && (
-          <span className="mb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">
+          <span className="font-mono text-[10px] uppercase tracking-[.05em] text-[#9AA3B2]">
             {brand}
           </span>
         )}
 
-        <h3 className="mb-2 line-clamp-2 text-[13px] font-semibold leading-snug text-gray-900">
+        <h3 className="mt-2 line-clamp-2 text-[15.5px] font-semibold leading-[1.3] text-ink">
           {name}
         </h3>
 
-        <div className="mt-auto">
-          <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-base font-bold text-red-600">
-              {formatPrice(price)}
-            </span>
-            {salePrice && salePrice < originalPrice && (
-              <span className="text-[11px] text-gray-400 line-through">
-                {formatPrice(originalPrice)}
-              </span>
-            )}
-          </div>
-
-        </div>
-
-        {rating > 0 && (
-          <div className="mt-2 flex items-center gap-1 border-t border-gray-50 pt-2">
-            <div className="flex">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={`h-3 w-3 ${
-                    s <= Math.round(rating)
-                      ? "fill-yellow-400 text-yellow-400"
-                      : "text-gray-200"
-                  }`}
-                />
-              ))}
-            </div>
-            {ratingCount > 0 && (
-              <span className="text-[10px] text-gray-400">
-                ({ratingCount})
-              </span>
-            )}
-          </div>
+        {condition && (
+          <span className="mt-2.5 self-start rounded-md bg-[#F2F4F7] px-[9px] py-[3px] text-[11.5px] text-[#697186]">
+            {CONDITION_KEYS[condition] ? t(CONDITION_KEYS[condition]) : condition}
+          </span>
         )}
+
+        <div className="mt-auto flex flex-wrap items-baseline gap-[7px] pt-[13px]">
+          <span className="text-xl font-semibold tracking-[-.02em] text-ink">
+            {formatPrice(price)}
+          </span>
+          {salePrice && salePrice < originalPrice && (
+            <span className="text-xs text-[#A6AEBB] line-through">
+              {formatPrice(originalPrice)}
+            </span>
+          )}
+        </div>
       </div>
     </Link>
   );

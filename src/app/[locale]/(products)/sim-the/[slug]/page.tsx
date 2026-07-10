@@ -1,3 +1,4 @@
+import { setRequestLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { enrichWithPricing } from "@/lib/pricing";
 import { fetchSoldCountMap, boostSoldCount } from "@/lib/sold-count";
@@ -5,12 +6,20 @@ import SimDetailContent from "./SimDetailContent";
 
 export const revalidate = 60;
 
+// Empty list + dynamicParams (default true) = on-demand ISR: each slug is
+// generated on first request, then served from cache for `revalidate` seconds.
+// Without generateStaticParams the route stays fully dynamic on every request.
+export function generateStaticParams() {
+  return [];
+}
+
 export default async function SimProductDetailPage({
   params,
 }: {
   params: { locale: string; slug: string };
 }) {
   const { locale, slug } = params;
+  setRequestLocale(locale);
 
   const rawProduct = await prisma.simProduct.findFirst({
     where: { slug, status: "PUBLISHED" },

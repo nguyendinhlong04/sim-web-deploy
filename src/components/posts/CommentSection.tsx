@@ -65,14 +65,14 @@ function CommentForm({
           onChange={(e) => setName(e.target.value)}
           placeholder={labels.yourName}
           required
-          className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-900"
+          className="w-full rounded-input border border-[#E2E5EA] bg-white px-3.5 py-2.5 text-sm text-ink transition placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
         />
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={labels.emailOptional}
-          className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-900"
+          className="w-full rounded-input border border-[#E2E5EA] bg-white px-3.5 py-2.5 text-sm text-ink transition placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
         />
       </div>
       <textarea
@@ -81,20 +81,20 @@ function CommentForm({
         placeholder={isReply ? labels.writeReply : labels.shareThoughts}
         required
         rows={isReply ? 2 : 4}
-        className="w-full resize-none rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-900"
+        className="w-full resize-none rounded-input border border-[#E2E5EA] bg-white px-3.5 py-2.5 text-sm text-ink transition placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
       />
       <div className="flex items-center gap-2">
         <button
           type="submit"
           disabled={loading || !name.trim() || !content.trim()}
-          className="inline-flex items-center gap-1.5 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-[12px] bg-accent px-[18px] py-2.5 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50"
         >
-          <Send size={14} />
+          <Send size={14} strokeWidth={1.7} />
           {loading ? labels.posting : isReply ? labels.reply : labels.postComment}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel}
-            className="rounded-md px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
+            className="rounded-[12px] px-3 py-2 text-sm font-medium text-ink-2 transition-colors hover:text-ink">
             {labels.cancel}
           </button>
         )}
@@ -136,24 +136,24 @@ function CommentItem({
   return (
     <div className="space-y-4">
       <div className="flex gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-500">
-          {initials || <User size={14} />}
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F2F4F7] font-mono text-xs font-semibold text-ink-2">
+          {initials || <User size={14} strokeWidth={1.7} />}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-gray-900">{comment.authorName}</span>
-            <span className="flex items-center gap-1 text-xs text-gray-400">
-              <Clock size={10} />
+            <span className="text-sm font-semibold text-ink">{comment.authorName}</span>
+            <span className="flex items-center gap-1 font-mono text-[10.5px] text-ink-3">
+              <Clock size={10} strokeWidth={1.7} />
               {timeAgo(comment.createdAt, locale, timeLabels)}
             </span>
           </div>
-          <p className="mt-1 text-sm text-gray-600 whitespace-pre-line">{comment.content}</p>
+          <p className="mt-1 text-sm leading-[1.6] text-[#3F4754] whitespace-pre-line">{comment.content}</p>
           <button
             type="button"
             onClick={() => setShowReplyForm(!showReplyForm)}
-            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-gray-400 transition hover:text-gray-700"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-ink-3 transition-colors hover:text-accent"
           >
-            <Reply size={12} /> {labels.reply}
+            <Reply size={12} strokeWidth={1.7} /> {labels.reply}
           </button>
 
           {showReplyForm && (
@@ -171,18 +171,18 @@ function CommentItem({
       </div>
 
       {comment.replies.length > 0 && (
-        <div className="ml-12 space-y-4 border-l-2 border-gray-100 pl-4">
+        <div className="ml-12 space-y-4 border-l-2 border-line-soft pl-4">
           {comment.replies.map((reply) => (
             <div key={reply.id} className="flex gap-3">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[10px] font-bold text-gray-500">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F2F4F7] font-mono text-[10px] font-semibold text-ink-2">
                 {reply.authorName.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-gray-900">{reply.authorName}</span>
-                  <span className="text-xs text-gray-400">{timeAgo(reply.createdAt, locale, timeLabels)}</span>
+                  <span className="text-sm font-semibold text-ink">{reply.authorName}</span>
+                  <span className="font-mono text-[10.5px] text-ink-3">{timeAgo(reply.createdAt, locale, timeLabels)}</span>
                 </div>
-                <p className="mt-0.5 text-sm text-gray-600 whitespace-pre-line">{reply.content}</p>
+                <p className="mt-0.5 text-sm leading-[1.6] text-[#3F4754] whitespace-pre-line">{reply.content}</p>
               </div>
             </div>
           ))}
@@ -210,8 +210,8 @@ export default function CommentSection({ postSlug, locale }: CommentSectionProps
     cancel: t("cancel"),
   };
   const timeLabels = {
-    hoursAgo: t("hoursAgo"),
-    minutesAgo: t("minutesAgo"),
+    hoursAgo: t.raw("hoursAgo") as string,
+    minutesAgo: t.raw("minutesAgo") as string,
     justNow: t("justNow"),
   };
 
@@ -269,18 +269,18 @@ export default function CommentSection({ postSlug, locale }: CommentSectionProps
 
   return (
     <div>
-      <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900">
-        <MessageCircle size={20} />
+      <h3 className="flex items-center gap-2 text-xl font-semibold tracking-[-.01em] text-ink">
+        <MessageCircle size={20} strokeWidth={1.7} />
         {t("title")}
         {comments.length > 0 && (
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+          <span className="rounded-badge bg-[#F2F4F7] px-2.5 py-0.5 font-mono text-xs font-medium text-ink-2">
             {comments.length}
           </span>
         )}
       </h3>
 
       {submitted && (
-        <div className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+        <div className="mt-4 rounded-[12px] bg-ok/10 px-4 py-3 text-sm font-medium text-ok">
           {t("submitted")}
         </div>
       )}
@@ -291,10 +291,10 @@ export default function CommentSection({ postSlug, locale }: CommentSectionProps
       <div className="mt-8 space-y-6">
         {loading ? (
           <div className="flex justify-center py-8">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent" />
           </div>
         ) : comments.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">
+          <p className="py-6 text-center text-sm text-ink-3">
             {t("noComments")}
           </p>
         ) : (

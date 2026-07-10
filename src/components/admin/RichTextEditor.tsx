@@ -91,7 +91,7 @@ function ToolbarBtn({
       disabled={disabled}
       title={title}
       className={`relative flex h-8 w-8 items-center justify-center rounded-md transition-colors
-        ${active ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}
+        ${active ? "bg-[#EFF6FF] text-accent" : "text-ink-2 hover:bg-[#F2F4F7] hover:text-[#0E1116]"}
         ${disabled ? "cursor-not-allowed opacity-40" : ""}
       `}
     >
@@ -101,7 +101,7 @@ function ToolbarBtn({
 }
 
 function Sep() {
-  return <div className="mx-0.5 h-6 w-px bg-gray-200" />;
+  return <div className="mx-0.5 h-6 w-px bg-[#ECEEF2]" />;
 }
 
 function Dropdown({
@@ -135,7 +135,7 @@ function Dropdown({
       {trigger}
       {open && (
         <div
-          className={`absolute left-0 top-full z-50 mt-1 ${width} rounded-lg border border-gray-200 bg-white py-1 shadow-lg`}
+          className={`absolute left-0 top-full z-50 mt-1 ${width} rounded-lg border border-[#E9EBF0] bg-white py-1 shadow-[0_20px_44px_-18px_rgba(16,24,40,.28)]`}
         >
           {children}
         </div>
@@ -285,9 +285,9 @@ export default function RichTextEditor({
   const words = editor.storage.characterCount.words();
 
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+    <div className="overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/25">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 bg-gray-50/80 px-1.5 py-1">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-[#F0F2F5] bg-[#FAFBFC] px-1.5 py-1">
         {/* Undo / Redo */}
         <ToolbarBtn onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t("richTextEditor.undo")}>
           <Undo2 size={ICON} />
@@ -323,7 +323,7 @@ export default function RichTextEditor({
             <button
               type="button"
               onClick={() => { closeAll(); setHeadingOpen((p) => !p); }}
-              className="flex h-8 items-center gap-1 rounded-md px-2 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+              className="flex h-8 items-center gap-1 rounded-md px-2 text-sm text-ink-2 transition-colors hover:bg-[#F2F4F7] hover:text-[#0E1116]"
               title={t("richTextEditor.heading")}
             >
               <span className="min-w-[4.5rem] text-left text-xs font-medium">{headingLabel}</span>
@@ -332,19 +332,19 @@ export default function RichTextEditor({
           }
         >
           <button type="button" onClick={() => { editor.chain().focus().setParagraph().run(); setHeadingOpen(false); }}
-            className={`flex w-full items-center px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${!editor.isActive("heading") ? "font-semibold text-blue-700" : "text-gray-700"}`}>
+            className={`flex w-full items-center px-3 py-1.5 text-sm transition-colors hover:bg-[#F5F6F9] ${!editor.isActive("heading") ? "font-semibold text-accent" : "text-[#3F4754]"}`}>
             {t("richTextEditor.normalText")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 1 }).run(); setHeadingOpen(false); }}
-            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 1 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
+            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-[#F5F6F9] ${editor.isActive("heading", { level: 1 }) ? "font-semibold text-accent" : "text-[#3F4754]"}`}>
             <Heading1 size={16} /> {t("richTextEditor.heading1")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 2 }).run(); setHeadingOpen(false); }}
-            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 2 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
+            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-[#F5F6F9] ${editor.isActive("heading", { level: 2 }) ? "font-semibold text-accent" : "text-[#3F4754]"}`}>
             <Heading2 size={16} /> {t("richTextEditor.heading2")}
           </button>
           <button type="button" onClick={() => { editor.chain().focus().toggleHeading({ level: 3 }).run(); setHeadingOpen(false); }}
-            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-gray-100 ${editor.isActive("heading", { level: 3 }) ? "font-semibold text-blue-700" : "text-gray-700"}`}>
+            className={`flex w-full items-center gap-2 px-3 py-1.5 text-sm transition-colors hover:bg-[#F5F6F9] ${editor.isActive("heading", { level: 3 }) ? "font-semibold text-accent" : "text-[#3F4754]"}`}>
             <Heading3 size={16} /> {t("richTextEditor.heading3")}
           </button>
         </Dropdown>
@@ -416,25 +416,25 @@ export default function RichTextEditor({
           width="w-[11.5rem]"
           trigger={
             <button type="button" onClick={() => { closeAll(); setHighlightOpen((p) => !p); }}
-              className={`relative flex h-8 w-8 items-center justify-center rounded-md transition-colors ${editor.isActive("highlight") ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}
+              className={`relative flex h-8 w-8 items-center justify-center rounded-md transition-colors ${editor.isActive("highlight") ? "bg-[#EFF6FF] text-accent" : "text-ink-2 hover:bg-[#F2F4F7] hover:text-[#0E1116]"}`}
               title={t("richTextEditor.highlight")}>
               <Highlighter size={ICON} />
             </button>
           }
         >
           <div className="px-2 pb-2 pt-1">
-            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Highlight</div>
+            <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9AA3B2]">Highlight</div>
             <div className="grid grid-cols-5 gap-1">
               {HIGHLIGHT_COLORS.map((c) => (
                 <button key={c} type="button"
                   onClick={() => { editor.chain().focus().toggleHighlight({ color: c }).run(); setHighlightOpen(false); }}
-                  className="h-6 w-6 rounded-md border border-gray-200 transition-all hover:scale-110 hover:shadow-md"
+                  className="h-6 w-6 rounded-md border border-[#ECEEF2] transition-all hover:scale-110 hover:shadow-md"
                   style={{ backgroundColor: c }} title={c} />
               ))}
             </div>
             <button type="button"
               onClick={() => { editor.chain().focus().unsetHighlight().run(); setHighlightOpen(false); }}
-              className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700">
+              className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-3 transition-colors hover:bg-[#F5F6F9] hover:text-ink-2">
               <RemoveFormatting size={12} /> {t("richTextEditor.removeHighlight")}
             </button>
           </div>
@@ -447,7 +447,7 @@ export default function RichTextEditor({
           width="w-[11.5rem]"
           trigger={
             <button type="button" onClick={() => { closeAll(); setColorOpen((p) => !p); }}
-              className="relative flex h-8 w-8 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+              className="relative flex h-8 w-8 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-[#F2F4F7] hover:text-[#0E1116]"
               title={t("richTextEditor.textColor")}>
               <Palette size={ICON} />
               <span className="absolute bottom-1 left-1.5 right-1.5 h-0.5 rounded-full"
@@ -456,18 +456,18 @@ export default function RichTextEditor({
           }
         >
           <div className="px-2 pb-2 pt-1">
-            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Text color</div>
+            <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9AA3B2]">Text color</div>
             <div className="grid grid-cols-5 gap-1">
               {COLORS.map((c) => (
                 <button key={c} type="button"
                   onClick={() => { editor.chain().focus().setColor(c).run(); setColorOpen(false); }}
-                  className="h-6 w-6 rounded-md border border-gray-200 transition-all hover:scale-110 hover:shadow-md"
+                  className="h-6 w-6 rounded-md border border-[#ECEEF2] transition-all hover:scale-110 hover:shadow-md"
                   style={{ backgroundColor: c }} title={c} />
               ))}
             </div>
             <button type="button"
               onClick={() => { editor.chain().focus().unsetColor().run(); setColorOpen(false); }}
-              className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700">
+              className="mt-2 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-3 transition-colors hover:bg-[#F5F6F9] hover:text-ink-2">
               <RemoveFormatting size={12} /> {t("richTextEditor.resetColor")}
             </button>
           </div>
@@ -483,7 +483,7 @@ export default function RichTextEditor({
           trigger={
             <button type="button" onClick={() => { closeAll(); setTableOpen((p) => !p); }}
               className={`flex h-8 items-center gap-0.5 rounded-md px-1.5 transition-colors
-                ${editor.isActive("table") ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"}`}
+                ${editor.isActive("table") ? "bg-[#EFF6FF] text-accent" : "text-ink-2 hover:bg-[#F2F4F7] hover:text-[#0E1116]"}`}
               title={t("richTextEditor.table")}>
               <TableIcon size={ICON} />
               <ChevronDown size={12} />
@@ -492,31 +492,31 @@ export default function RichTextEditor({
         >
           <button type="button"
             onClick={() => { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); setTableOpen(false); }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[#3F4754] transition-colors hover:bg-[#F5F6F9]">
             <Plus size={14} /> {t("richTextEditor.insertTable")}
           </button>
           {editor.isActive("table") && (
             <>
-              <div className="my-1 border-t border-gray-100" />
+              <div className="my-1 border-t border-[#F0F2F5]" />
               <button type="button" onClick={() => { editor.chain().focus().addColumnAfter().run(); setTableOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[#3F4754] transition-colors hover:bg-[#F5F6F9]">
                 <Columns3 size={14} /> {t("richTextEditor.addColumn")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().addRowAfter().run(); setTableOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[#3F4754] transition-colors hover:bg-[#F5F6F9]">
                 <Rows3 size={14} /> {t("richTextEditor.addRow")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().deleteColumn().run(); setTableOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Columns3 size={14} className="text-red-400" /> {t("richTextEditor.deleteColumn")}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[#3F4754] transition-colors hover:bg-[#F5F6F9]">
+                <Columns3 size={14} className="text-danger/70" /> {t("richTextEditor.deleteColumn")}
               </button>
               <button type="button" onClick={() => { editor.chain().focus().deleteRow().run(); setTableOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100">
-                <Rows3 size={14} className="text-red-400" /> {t("richTextEditor.deleteRow")}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[#3F4754] transition-colors hover:bg-[#F5F6F9]">
+                <Rows3 size={14} className="text-danger/70" /> {t("richTextEditor.deleteRow")}
               </button>
-              <div className="my-1 border-t border-gray-100" />
+              <div className="my-1 border-t border-[#F0F2F5]" />
               <button type="button" onClick={() => { editor.chain().focus().deleteTable().run(); setTableOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-50">
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-danger transition-colors hover:bg-[#FDECEC]">
                 <Trash2 size={14} /> {t("richTextEditor.deleteTable")}
               </button>
             </>
@@ -528,43 +528,43 @@ export default function RichTextEditor({
       <EditorContent editor={editor} />
 
       {/* Footer with character/word count */}
-      <div className="flex items-center justify-end border-t border-gray-100 bg-gray-50/50 px-3 py-1">
-        <span className="text-[11px] text-gray-400">
+      <div className="flex items-center justify-end border-t border-[#F0F2F5] bg-[#FAFBFC] px-3 py-1">
+        <span className="font-mono text-[10.5px] text-[#A6AEBB]">
           {words} {t("common.words")} &middot; {chars} {t("common.characters")}
         </span>
       </div>
 
       {/* Image modal */}
       {imageModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50" onClick={() => setImageModalOpen(false)}>
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-4 text-lg font-semibold text-gray-900">{t("richTextEditor.insertImage")}</h3>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(14,17,22,.4)]" onClick={() => setImageModalOpen(false)}>
+          <div className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,.35)]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="mb-4 text-[17px] font-semibold text-[#0E1116]">{t("richTextEditor.insertImage")}</h3>
             <div className="space-y-4">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.uploadImage")}</label>
+                <label className="mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]">{t("richTextEditor.uploadImage")}</label>
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageUpload(f); e.target.value = ""; }} />
                 <button type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-sm text-gray-500 transition hover:border-blue-400 hover:text-blue-600 disabled:opacity-50">
-                  <Upload size={20} />
+                  className="flex w-full items-center justify-center gap-2 rounded-[13px] border-2 border-dashed border-[#D6DAE2] px-4 py-8 text-sm text-ink-3 transition hover:border-accent hover:bg-[#F5F8FF] hover:text-accent disabled:opacity-50">
+                  <Upload size={20} strokeWidth={1.7} />
                   {uploading ? t("common.uploading") : t("richTextEditor.clickToUpload")}
                 </button>
               </div>
               <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-xs text-gray-400">{t("richTextEditor.or")}</span>
-                <div className="h-px flex-1 bg-gray-200" />
+                <div className="h-px flex-1 bg-[#ECEEF2]" />
+                <span className="text-xs text-[#A6AEBB]">{t("richTextEditor.or")}</span>
+                <div className="h-px flex-1 bg-[#ECEEF2]" />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.imageUrl")}</label>
+                <label className="mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]">{t("richTextEditor.imageUrl")}</label>
                 <div className="flex gap-2">
                   <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="https://..."
-                    className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                    className="h-10 flex-1 rounded-[10px] border border-[#E2E5EA] px-3.5 text-[13.5px] focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/25" />
                   <button type="button" onClick={insertImageUrl} disabled={!imageUrl}
-                    className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                    className="rounded-[10px] bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50">
                     {t("richTextEditor.insert")}
                   </button>
                 </div>
@@ -572,7 +572,7 @@ export default function RichTextEditor({
             </div>
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={() => { setImageModalOpen(false); setImageUrl(""); }}
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
+                className="rounded-[10px] border border-[#E2E5EA] px-4 py-2 text-sm font-semibold text-[#3F4754] transition hover:bg-[#F5F6F9]">
                 {t("common.cancel")}
               </button>
             </div>
@@ -582,24 +582,24 @@ export default function RichTextEditor({
 
       {/* Video modal */}
       {videoModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50" onClick={() => setVideoModalOpen(false)}>
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-4 text-lg font-semibold text-gray-900">{t("richTextEditor.embedVideo")}</h3>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(14,17,22,.4)]" onClick={() => setVideoModalOpen(false)}>
+          <div className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,.35)]" onClick={(e) => e.stopPropagation()}>
+            <h3 className="mb-4 text-[17px] font-semibold text-[#0E1116]">{t("richTextEditor.embedVideo")}</h3>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t("richTextEditor.youtubeUrl")}</label>
+              <label className="mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]">{t("richTextEditor.youtubeUrl")}</label>
               <div className="flex gap-2">
                 <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                  className="h-10 flex-1 rounded-[10px] border border-[#E2E5EA] px-3.5 text-[13.5px] focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/25" />
                 <button type="button" onClick={insertVideo} disabled={!videoUrl}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                  className="rounded-[10px] bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50">
                   {t("richTextEditor.embed")}
                 </button>
               </div>
             </div>
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={() => { setVideoModalOpen(false); setVideoUrl(""); }}
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">
+                className="rounded-[10px] border border-[#E2E5EA] px-4 py-2 text-sm font-semibold text-[#3F4754] transition hover:bg-[#F5F6F9]">
                 {t("common.cancel")}
               </button>
             </div>

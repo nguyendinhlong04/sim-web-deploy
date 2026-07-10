@@ -2,9 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Màu */
+  --accent: #2557e6; /* xanh chủ đạo — nút, link, badge */
+  --accent-dark: #1b44bd; /* hover */
+  --ink: #0b1015; /* chữ chính */
+  --ink-2: #5b6472; /* chữ phụ */
+  --ink-3: #8a93a3; /* chú thích, meta */
+  --bg: #fcfcfd; /* nền trang */
+  --surface: #ffffff; /* card, header */
+  --line: #e6e9ee; /* viền đậm */
+  --line-soft: #f0f2f5; /* viền nhạt, divider */
+
+  /* Màu trạng thái (đơn hàng, badge) */
+  --warn: #b7791f;
+  --ok: #1f8a5b;
+  --info: #6d4fe0;
+  --danger: #e4483b;
+
+  /* Chữ */
+  --font-sans: var(--font-geist-sans), var(--font-noto-jp), system-ui,
+    sans-serif;
+  --font-mono: var(--font-geist-mono), monospace; /* eyebrow, mã đơn, giá */
+
+  /* Bo góc & bóng */
+  --r-card: 20px;
+  --r-input: 12px;
+  --r-badge: 99px;
+  --shadow-pop: 0 22px 48px -20px rgba(16, 24, 40, 0.25);
+
+  /* Bố cục */
+  --container: 1200px;
+}
+
 body {
-  color: #111827;
-  background-color: #f9fafb;
+  color: var(--ink);
+  background-color: var(--bg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 @layer utilities {

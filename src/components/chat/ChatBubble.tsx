@@ -87,7 +87,7 @@ export default function ChatBubble({
               <div className="mt-1 flex items-center gap-2">
                 {product.productPromoPrice ? (
                   <>
-                    <span className="text-sm font-bold text-red-600">
+                    <span className="text-sm font-bold text-accent">
                       ¥{product.productPromoPrice.toLocaleString()}
                       {product.monthly && (
                         <span className="text-[10px] font-normal text-gray-400">
@@ -100,7 +100,7 @@ export default function ChatBubble({
                     </span>
                   </>
                 ) : product.productPrice ? (
-                  <span className="text-sm font-bold text-blue-600">
+                  <span className="text-sm font-bold text-accent">
                     ¥{product.productPrice.toLocaleString()}
                     {product.monthly && (
                       <span className="text-[10px] font-normal text-gray-400">
@@ -114,7 +114,7 @@ export default function ChatBubble({
                 href={`/${locale || "vi"}/sim-the/${product.productSlug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 block rounded bg-blue-600 px-3 py-1.5 text-center text-xs font-medium text-white hover:bg-blue-700"
+                className="mt-2 block rounded bg-accent px-3 py-1.5 text-center text-xs font-medium text-white hover:bg-accent-dark"
               >
                 {viewDetailText[locale || "vi"] || viewDetailText.en}
               </a>
@@ -136,7 +136,7 @@ export default function ChatBubble({
         <div className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}>
           <div className="max-w-[280px]">
             {!isVisitor && senderName && (
-              <p className="mb-0.5 text-[10px] font-semibold text-blue-600">{senderName}</p>
+              <p className="mb-0.5 text-[10px] font-semibold text-accent">{senderName}</p>
             )}
             <a href={data.url} target="_blank" rel="noopener noreferrer" className="block">
               <img
@@ -177,12 +177,12 @@ export default function ChatBubble({
           <div
             className={`max-w-[280px] rounded-2xl px-3.5 py-2.5 ${
               isVisitor
-                ? "rounded-br-md bg-blue-600 text-white"
+                ? "rounded-br-md bg-accent text-white"
                 : "rounded-bl-md bg-gray-100 text-gray-900"
             }`}
           >
             {!isVisitor && senderName && (
-              <p className="mb-1 text-[10px] font-semibold text-blue-600">{senderName}</p>
+              <p className="mb-1 text-[10px] font-semibold text-accent">{senderName}</p>
             )}
             <a
               href={data.url}
@@ -190,7 +190,7 @@ export default function ChatBubble({
               rel="noopener noreferrer"
               className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${
                 isVisitor
-                  ? "border-blue-400 bg-blue-500 hover:bg-blue-400"
+                  ? "border-white/25 bg-white/10 hover:bg-white/15"
                   : "border-gray-200 bg-white hover:bg-gray-50"
               }`}
             >
@@ -200,7 +200,7 @@ export default function ChatBubble({
                   {data.fileName || "Document"}
                 </p>
                 {data.fileSize && (
-                  <p className={`text-xs ${isVisitor ? "text-blue-200" : "text-gray-400"}`}>
+                  <p className={`text-xs ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
                     {(data.fileSize / 1024).toFixed(1)} KB
                   </p>
                 )}
@@ -210,7 +210,7 @@ export default function ChatBubble({
             {content && content !== data.fileName && (
               <p className="mt-1 whitespace-pre-wrap text-sm">{content}</p>
             )}
-            <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-blue-200" : "text-gray-400"}`}>
+            <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
               <span>{time}</span>
               {isVisitor && isRead && (
                 <svg className="h-3 w-3" viewBox="0 0 16 16" fill="currentColor">
@@ -233,15 +233,15 @@ export default function ChatBubble({
       <div
         className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
           isVisitor
-            ? "rounded-br-md bg-blue-600 text-white"
+            ? "rounded-br-md bg-accent text-white"
             : "rounded-bl-md bg-gray-100 text-gray-900"
         }`}
       >
         {!isVisitor && senderName && (
-          <p className="mb-0.5 text-[10px] font-semibold text-blue-600">{senderName}</p>
+          <p className="mb-0.5 text-[10px] font-semibold text-accent">{senderName}</p>
         )}
         <p className="whitespace-pre-wrap text-sm leading-relaxed">{content}</p>
-        <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-blue-200" : "text-gray-400"}`}>
+        <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
           <span>{time}</span>
           {isVisitor && isRead && (
             <svg className="h-3 w-3" viewBox="0 0 16 16" fill="currentColor">

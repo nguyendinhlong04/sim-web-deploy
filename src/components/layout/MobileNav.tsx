@@ -35,9 +35,9 @@ export default function MobileNav({ locale }: MobileNavProps) {
 
   const links = [
     { href: `/${locale}`, label: t("home"), icon: "🏠" },
-    { href: `/${locale}/san-pham`, label: t("products"), icon: "🛍️", accent: "text-red-600" },
-    { href: `/${locale}/dien`, label: t("electric"), icon: "⚡", accent: "text-orange-600" },
-    { href: `/${locale}/sim-the`, label: t("sim"), icon: "📱", accent: "text-blue-600" },
+    { href: `/${locale}/san-pham`, label: t("products"), icon: "🛍️" },
+    { href: `/${locale}/dien`, label: t("electric"), icon: "⚡" },
+    { href: `/${locale}/sim-the`, label: t("sim"), icon: "📱" },
     { href: `/${locale}/gioi-thieu`, label: t("about"), icon: "ℹ️" },
     { href: `/${locale}/tin-tuc`, label: t("news"), icon: "📰" },
     { href: `/${locale}/lien-he`, label: t("contact"), icon: "✉️" },
@@ -49,7 +49,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
   return (
     <>
       <button
-        className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white transition-colors hover:bg-gray-50 active:bg-gray-100"
+        className="relative flex h-10 w-10 items-center justify-center rounded-[11px] border border-[#E2E5EA] bg-white transition-colors hover:border-ink active:bg-line-soft"
         onClick={() => setOpen((prev) => !prev)}
         type="button"
         aria-label="Toggle menu"
@@ -57,17 +57,17 @@ export default function MobileNav({ locale }: MobileNavProps) {
       >
         <div className="flex w-5 flex-col items-center gap-[5px]">
           <span
-            className={`block h-[2px] w-5 rounded-full bg-gray-700 transition-all duration-300 ${
+            className={`block h-[2px] w-5 rounded-full bg-ink transition-all duration-300 ${
               open ? "translate-y-[7px] rotate-45" : ""
             }`}
           />
           <span
-            className={`block h-[2px] w-5 rounded-full bg-gray-700 transition-all duration-300 ${
+            className={`block h-[2px] w-5 rounded-full bg-ink transition-all duration-300 ${
               open ? "opacity-0" : ""
             }`}
           />
           <span
-            className={`block h-[2px] w-5 rounded-full bg-gray-700 transition-all duration-300 ${
+            className={`block h-[2px] w-5 rounded-full bg-ink transition-all duration-300 ${
               open ? "-translate-y-[7px] -rotate-45" : ""
             }`}
           />
@@ -86,7 +86,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
       {/* Dropdown panel */}
       <div
         ref={menuRef}
-        className={`fixed left-0 right-0 z-50 border-b border-gray-200 bg-white shadow-lg transition-all duration-300 ease-out ${
+        className={`fixed left-0 right-0 z-50 border-b border-line bg-white shadow-pop transition-all duration-300 ease-out ${
           open
             ? "translate-y-0 opacity-100"
             : "-translate-y-full opacity-0"
@@ -94,11 +94,11 @@ export default function MobileNav({ locale }: MobileNavProps) {
         style={{ top: 0 }}
       >
         {/* Panel header */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
-          <span className="text-sm font-semibold text-gray-800">{common("menu")}</span>
+        <div className="flex items-center justify-between border-b border-line-soft px-5 py-3">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">{common("menu")}</span>
           <button
             onClick={close}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-line-soft hover:text-ink"
             aria-label="Close menu"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -114,10 +114,10 @@ export default function MobileNav({ locale }: MobileNavProps) {
               key={link.href}
               href={link.href}
               onClick={close}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+              className={`flex items-center gap-3 rounded-[9px] px-3 py-2.5 text-sm transition-colors ${
                 isActive(link.href)
-                  ? "bg-blue-50 font-semibold text-blue-700"
-                  : `text-gray-700 hover:bg-gray-50 ${link.accent || ""}`
+                  ? "bg-accent/[.07] font-semibold text-accent"
+                  : "font-medium text-ink-2 hover:bg-[#F7F8FA]"
               }`}
               style={{
                 animationDelay: open ? `${i * 40}ms` : "0ms",
@@ -126,7 +126,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
               <span className="text-base">{link.icon}</span>
               <span>{link.label}</span>
               {isActive(link.href) && (
-                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue-600" />
+                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />
               )}
             </Link>
           ))}

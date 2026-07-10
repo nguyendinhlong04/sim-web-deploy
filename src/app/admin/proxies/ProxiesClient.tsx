@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus, Pencil, Trash2, X, Network, Activity, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import {
+  Plus,
+  X,
+  Network,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  RotateCcw,
+} from "lucide-react";
 
 export type Proxy = {
   id: string;
@@ -22,8 +30,11 @@ export type Proxy = {
 
 type TestResult = { ok: boolean; ip?: string | null; nttOk?: boolean; nttStatus?: number; ms?: number; error?: string };
 
+const labelCls = "mb-1.5 block text-[12.5px] font-semibold text-[#3F4754]";
 const inputCls =
-  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none";
+  "h-[42px] w-full rounded-[11px] border border-[#E2E5EA] px-3.5 text-[13.5px] text-[#0E1116] focus:border-accent focus:outline-none";
+const thCls =
+  "px-[18px] py-[13px] font-mono text-[10.5px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]";
 
 const emptyForm = {
   label: "",
@@ -126,132 +137,157 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
   }
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
+    <div className="mx-auto max-w-[1200px]">
+      <div className="flex items-start justify-between gap-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Proxy (kiểm tra vùng phủ NTT)</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
+            Proxy (kiểm tra vùng phủ NTT)
+          </h1>
+          <p className="mt-2 max-w-[560px] text-[13.5px] leading-[1.55] text-[#8A93A3]">
             Proxy residential để chức năng kiểm tra địa chỉ /home-wifi đi vòng qua WAF của NTT. Hệ thống tự
             xoay vòng các proxy đang bật và bỏ qua proxy lỗi.
           </p>
         </div>
         <button
           onClick={openCreate}
-          className="flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="flex shrink-0 items-center gap-2 rounded-[11px] bg-accent px-[18px] py-[11px] text-[13.5px] font-semibold text-white transition hover:bg-accent-dark"
         >
-          <Plus className="h-4 w-4" />
+          <Plus size={15} strokeWidth={2.2} />
           Thêm proxy
         </button>
       </div>
 
       {proxies.length === 0 ? (
-        <div className="rounded-lg border-2 border-dashed border-gray-300 py-16 text-center">
-          <Network className="mx-auto h-10 w-10 text-gray-400" />
-          <p className="mt-2 text-gray-500">Chưa có proxy. Thêm ít nhất 1 proxy residential để chức năng hoạt động ổn định.</p>
+        <div className="mt-[22px] rounded-[18px] border border-dashed border-[#D8DCE3] bg-white py-16 text-center">
+          <Network className="mx-auto h-10 w-10 text-[#B0B7C2]" strokeWidth={1.6} />
+          <p className="mt-3 text-[13px] text-ink-3">
+            Chưa có proxy. Thêm ít nhất 1 proxy residential để chức năng hoạt động ổn định.
+          </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3">Tên</th>
-                <th className="px-4 py-3">Server</th>
-                <th className="px-4 py-3">Auth</th>
-                <th className="px-4 py-3">Ưu tiên</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {proxies.map((p) => {
-                const r = results[p.id];
-                return (
-                  <tr key={p.id} className="hover:bg-gray-50 align-top">
-                    <td className="px-4 py-3 font-medium text-gray-900">{p.label}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-600">
-                      {p.protocol}://{p.host}:{p.port}
-                    </td>
-                    <td className="px-4 py-3 text-gray-500">{p.username ? p.username : "—"}</td>
-                    <td className="px-4 py-3 text-gray-500">{p.priority}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                          p.enabled ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {p.enabled ? "Bật" : "Tắt"}
-                      </span>
-                      {p.failCount > 0 && (
-                        <span className="ml-2 text-xs text-amber-600">lỗi×{p.failCount}</span>
-                      )}
-                      {r && (
-                        <div className="mt-1 flex items-center gap-1 text-xs">
-                          {r.ok ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                          ) : (
-                            <XCircle className="h-3.5 w-3.5 text-red-600" />
-                          )}
-                          <span className={r.ok ? "text-green-700" : "text-red-700"}>
-                            {r.ok
-                              ? `IP ${r.ip}${r.nttOk ? " · NTT OK" : " · NTT ✗"}${r.ms ? ` · ${r.ms}ms` : ""}`
-                              : `Lỗi: ${r.error || "không kết nối được"}`}
+        <div className="mt-[22px] overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#ECEEF2] bg-[#FAFBFC]">
+                  <th className={thCls}>Tên</th>
+                  <th className={thCls}>Server</th>
+                  <th className={thCls}>Auth</th>
+                  <th className={thCls}>Ưu tiên</th>
+                  <th className={thCls}>Trạng thái</th>
+                  <th className={`${thCls} text-right`}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {proxies.map((p) => {
+                  const r = results[p.id];
+                  return (
+                    <tr
+                      key={p.id}
+                      className="border-t border-[#F2F3F6] align-top transition-colors hover:bg-[#FAFBFC]"
+                    >
+                      <td className="px-[18px] py-[13px] text-[13.5px] font-semibold text-[#0E1116]">
+                        {p.label}
+                      </td>
+                      <td className="px-[18px] py-[13px] font-mono text-xs text-ink-2">
+                        {p.protocol}://{p.host}:{p.port}
+                      </td>
+                      <td className="px-[18px] py-[13px] text-[13px] text-ink-2">
+                        {p.username ? p.username : "—"}
+                      </td>
+                      <td className="px-[18px] py-[13px] text-[13px] text-ink-2">{p.priority}</td>
+                      <td className="px-[18px] py-[13px]">
+                        <span
+                          className={`rounded-badge px-[9px] py-[3px] font-mono text-[10px] font-semibold ${
+                            p.enabled ? "bg-[#EAFBF2] text-ok" : "bg-[#F2F4F7] text-[#8A93A3]"
+                          }`}
+                        >
+                          {p.enabled ? "BẬT" : "TẮT"}
+                        </span>
+                        {p.failCount > 0 && (
+                          <span className="ml-2 font-mono text-[10.5px] text-warn">
+                            lỗi×{p.failCount}
                           </span>
-                        </div>
-                      )}
-                      {!r && p.lastError && (
-                        <div className="mt-1 text-xs text-gray-400 truncate max-w-[220px]" title={p.lastError}>
-                          {p.lastError}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => handleTest(p.id)}
-                        disabled={!!testing[p.id]}
-                        className="mr-2 inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-                        title="Kiểm tra kết nối proxy"
-                      >
-                        {testing[p.id] ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Activity className="h-3.5 w-3.5" />
                         )}
-                        Test
-                      </button>
-                      <button
-                        onClick={() => openEdit(p)}
-                        className="mr-1 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-blue-600"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(p.id)}
-                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        {r && (
+                          <div className="mt-1.5 flex items-center gap-[5px] text-[11.5px]">
+                            {r.ok ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-ok" />
+                            ) : (
+                              <XCircle className="h-3.5 w-3.5 shrink-0 text-danger" />
+                            )}
+                            <span className={r.ok ? "text-ok" : "text-danger"}>
+                              {r.ok
+                                ? `IP ${r.ip}${r.nttOk ? " · NTT OK" : " · NTT ✗"}${r.ms ? ` · ${r.ms}ms` : ""}`
+                                : `Lỗi: ${r.error || "không kết nối được"}`}
+                            </span>
+                          </div>
+                        )}
+                        {!r && p.lastError && (
+                          <div
+                            className="mt-1.5 max-w-[220px] truncate text-[11.5px] text-[#A6AEBB]"
+                            title={p.lastError}
+                          >
+                            {p.lastError}
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-[18px] py-[13px]">
+                        <div className="flex items-center justify-end gap-[7px]">
+                          <button
+                            onClick={() => handleTest(p.id)}
+                            disabled={!!testing[p.id]}
+                            className="inline-flex items-center gap-[5px] rounded-[9px] border border-[#E6E9EE] px-[11px] py-1.5 text-[11.5px] font-semibold text-ink-2 transition-colors hover:bg-[#F5F6F9] disabled:opacity-50"
+                            title="Kiểm tra kết nối proxy"
+                          >
+                            {testing[p.id] ? (
+                              <Loader2 size={12} className="animate-spin" />
+                            ) : (
+                              <RotateCcw size={12} strokeWidth={2} />
+                            )}
+                            Test
+                          </button>
+                          <button
+                            onClick={() => openEdit(p)}
+                            className="rounded-[9px] border border-[#E6E9EE] px-3 py-1.5 text-xs font-semibold text-[#3F4754] transition-colors hover:bg-[#F5F6F9]"
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            className="rounded-[9px] border border-[#FADADA] px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:bg-[#FDECEC]"
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{editing ? "Sửa proxy" : "Thêm proxy"}</h2>
-              <button onClick={() => setModal(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100">
-                <X className="h-5 w-5" />
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[rgba(14,17,22,.4)] p-5 pt-16">
+          <div className="mx-auto w-full max-w-[560px] rounded-[20px] bg-white shadow-[0_30px_60px_-20px_rgba(0,0,0,.35)]">
+            <div className="flex items-center justify-between border-b border-line-soft px-[26px] py-[22px]">
+              <h2 className="text-[17px] font-semibold text-[#0E1116]">
+                {editing ? "Sửa proxy" : "Thêm proxy"}
+              </h2>
+              <button
+                onClick={() => setModal(false)}
+                className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-[#F2F4F7] hover:text-ink"
+              >
+                <X size={16} />
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="flex max-h-[60vh] flex-col gap-[15px] overflow-y-auto px-[26px] py-[22px]">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Tên (ghi nhớ)</label>
+                <label className={labelCls}>Tên (ghi nhớ)</label>
                 <input
                   className={inputCls}
                   value={form.label}
@@ -259,9 +295,9 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   placeholder="VD: Bright Data JP residential"
                 />
               </div>
-              <div className="grid grid-cols-[110px_1fr_120px] gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[110px_1fr_120px]">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Giao thức</label>
+                  <label className={labelCls}>Giao thức</label>
                   <select
                     className={inputCls}
                     value={form.protocol}
@@ -272,7 +308,7 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Host</label>
+                  <label className={labelCls}>Host</label>
                   <input
                     className={inputCls}
                     value={form.host}
@@ -281,7 +317,7 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Port</label>
+                  <label className={labelCls}>Port</label>
                   <input
                     className={inputCls}
                     inputMode="numeric"
@@ -291,9 +327,9 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Username (tuỳ chọn)</label>
+                  <label className={labelCls}>Username (tuỳ chọn)</label>
                   <input
                     className={inputCls}
                     value={form.username}
@@ -302,7 +338,7 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Password (tuỳ chọn)</label>
+                  <label className={labelCls}>Password (tuỳ chọn)</label>
                   <input
                     className={inputCls}
                     value={form.password}
@@ -311,11 +347,9 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Ưu tiên (nhỏ = ưu tiên hơn)
-                  </label>
+                  <label className={labelCls}>Ưu tiên (nhỏ = ưu tiên hơn)</label>
                   <input
                     type="number"
                     className={inputCls}
@@ -323,31 +357,42 @@ export default function ProxiesClient({ initialProxies }: { initialProxies: Prox
                     onChange={(e) => setForm((f) => ({ ...f, priority: parseInt(e.target.value) || 0 }))}
                   />
                 </div>
-                <div className="flex items-end">
-                  <label className="flex items-center gap-2 text-sm text-gray-700">
+                <div className="flex items-end pb-2.5">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#3F4754]">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 rounded border-gray-300"
+                      className="sr-only"
                       checked={form.enabled}
                       onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                     />
+                    <span
+                      className={`relative h-5 w-[34px] shrink-0 rounded-badge transition-colors ${
+                        form.enabled ? "bg-accent" : "bg-[#D8DCE3]"
+                      }`}
+                    >
+                      <span
+                        className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                          form.enabled ? "translate-x-[14px]" : "translate-x-0"
+                        }`}
+                      />
+                    </span>
                     Bật (tham gia xoay vòng)
                   </label>
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="flex justify-end gap-2.5 border-t border-line-soft px-[26px] py-[18px]">
               <button
                 onClick={() => setModal(false)}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="rounded-[10px] border border-[#E2E5EA] bg-white px-[18px] py-2.5 text-[13px] font-semibold text-[#3F4754] transition hover:border-ink"
               >
                 Huỷ
               </button>
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-[10px] bg-accent px-[18px] py-2.5 text-[13px] font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50"
               >
                 {saving ? "Đang lưu…" : editing ? "Cập nhật" : "Tạo"}
               </button>

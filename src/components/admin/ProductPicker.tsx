@@ -87,34 +87,34 @@ export default function ProductPicker({
           {selectedProducts.map((product, idx) => (
             <div
               key={product.id}
-              className="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2"
+              className="flex items-center gap-3 rounded-[10px] border border-[#ECEEF2] bg-[#FAFBFC] p-2"
             >
               <div className="flex flex-col gap-0.5">
                 {idx > 0 && (
                   <button type="button" onClick={() => moveProduct(idx, idx - 1)}
-                    className="text-gray-400 hover:text-gray-600">
+                    className="text-ink-3 hover:text-ink-2">
                     <GripVertical size={12} />
                   </button>
                 )}
               </div>
               {product.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={product.imageUrl} alt="" className="h-10 w-10 rounded object-cover" />
+                <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-[8px] object-cover" />
               ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded bg-gray-200">
-                  <Package size={16} className="text-gray-400" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#F2F4F7]">
+                  <Package size={16} className="text-ink-3" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm font-medium text-gray-900">{product.name}</p>
-                <p className="text-xs text-gray-500">
+                <p className="truncate text-[13.5px] font-semibold text-[#0E1116]">{product.name}</p>
+                <p className="font-mono text-[11px] text-ink-3">
                   {product.salePrice
                     ? `¥${product.salePrice.toLocaleString()}`
                     : `¥${product.originalPrice.toLocaleString()}`}
                 </p>
               </div>
               <button type="button" onClick={() => removeProduct(product.id)}
-                className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500">
+                className="rounded-[7px] p-1 text-ink-3 hover:bg-[#FDECEC] hover:text-danger">
                 <X size={14} />
               </button>
             </div>
@@ -126,37 +126,37 @@ export default function ProductPicker({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 transition hover:border-blue-400 hover:text-blue-600"
+        className="flex w-full items-center gap-2 rounded-[10px] border-[1.5px] border-dashed border-[#C7D6F5] bg-[#F5F8FF] px-4 py-3 text-[12.5px] font-semibold text-accent transition hover:border-accent"
       >
-        <Package size={16} /> {t("productPicker.addProduct")}
+        <Package size={16} strokeWidth={1.8} /> {t("productPicker.addProduct")}
       </button>
 
       {/* Search modal */}
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-black/50"
+        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-[rgba(14,17,22,.4)]"
           onClick={() => setOpen(false)}>
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
-              <Search size={18} className="text-gray-400" />
+          <div className="w-full max-w-lg rounded-[20px] bg-white shadow-[0_30px_60px_-20px_rgba(0,0,0,.35)]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 border-b border-line-soft px-4 py-3">
+              <Search size={18} className="text-ink-3" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("productPicker.searchProducts")}
-                className="flex-1 text-sm focus:outline-none"
+                className="flex-1 text-[13.5px] focus:outline-none"
                 autoFocus
               />
               <button type="button" onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-600">
+                className="text-ink-3 hover:text-ink-2">
                 <X size={18} />
               </button>
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {searching && (
-                <p className="py-8 text-center text-sm text-gray-400">{t("productPicker.searching")}</p>
+                <p className="py-8 text-center text-[13px] text-[#A6AEBB]">{t("productPicker.searching")}</p>
               )}
               {!searching && results.length === 0 && (
-                <p className="py-8 text-center text-sm text-gray-400">{t("productPicker.noProducts")}</p>
+                <p className="py-8 text-center text-[13px] text-[#A6AEBB]">{t("productPicker.noProducts")}</p>
               )}
               {!searching &&
                 results.map((p) => {
@@ -171,26 +171,26 @@ export default function ProductPicker({
                         setQuery("");
                       }}
                       disabled={isSelected}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-gray-50 ${isSelected ? "opacity-50" : ""}`}
+                      className={`flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left transition hover:bg-[#F5F6F9] ${isSelected ? "opacity-50" : ""}`}
                     >
                       {p.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={p.imageUrl} alt="" className="h-10 w-10 rounded object-cover" />
+                        <img src={p.imageUrl} alt="" className="h-10 w-10 rounded-[8px] object-cover" />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded bg-gray-100">
-                          <Package size={16} className="text-gray-400" />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#F2F4F7]">
+                          <Package size={16} className="text-ink-3" />
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="truncate text-sm font-medium text-gray-900">{p.name}</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="truncate text-[13.5px] font-semibold text-[#0E1116]">{p.name}</p>
+                        <p className="font-mono text-[11px] text-ink-3">
                           {p.salePrice
                             ? `¥${p.salePrice.toLocaleString()}`
                             : `¥${p.originalPrice.toLocaleString()}`}
                         </p>
                       </div>
                       {isSelected && (
-                        <span className="text-xs text-green-600">{t("productPicker.added")}</span>
+                        <span className="font-mono text-[10px] font-semibold uppercase text-ok">{t("productPicker.added")}</span>
                       )}
                     </button>
                   );

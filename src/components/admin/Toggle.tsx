@@ -17,13 +17,13 @@ export default function Toggle({ checked, onChange, disabled, ...rest }: ToggleP
       aria-label={rest["aria-label"]}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? "bg-blue-600" : "bg-gray-300"
+      className={`relative inline-flex h-5 w-[34px] shrink-0 items-center rounded-badge transition-colors focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+        checked ? "bg-accent" : "bg-[#D8DCE3]"
       }`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-4" : "translate-x-0.5"
+        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform ${
+          checked ? "translate-x-[16px]" : "translate-x-[2px]"
         }`}
       />
     </button>

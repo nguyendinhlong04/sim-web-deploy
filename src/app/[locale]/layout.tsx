@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
@@ -67,6 +67,11 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  // Required for static rendering: without this, getMessages() reads the
+  // locale from request headers and every page under [locale] silently
+  // becomes dynamic, disabling all `revalidate` ISR declarations.
+  setRequestLocale(params.locale);
+
   const [messages, config, navCategories] = await Promise.all([
     getMessages(),
     getSiteConfig(),
@@ -97,7 +102,7 @@ export default async function LocaleLayout({
       <CartProvider>
         <Header locale={params.locale} siteConfig={siteConfig} />
         <VisitorTracker />
-        <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">{children}</main>
         <Footer
           siteConfig={siteConfig}
           locale={params.locale}

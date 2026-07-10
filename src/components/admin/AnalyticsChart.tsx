@@ -2,19 +2,13 @@
 
 import { useEffect, useState, useCallback } from "react";
 import {
-  LineChart,
-  Line,
   BarChart,
   Bar,
-  PieChart,
-  Pie,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
 } from "recharts";
 import { useAdminLocale } from "@/contexts/AdminLocaleContext";
 import {
@@ -22,24 +16,14 @@ import {
   Eye,
   Clock,
   TrendingDown,
-  Globe,
   Monitor,
   Smartphone,
   Tablet,
   RefreshCw,
-  Languages,
 } from "lucide-react";
 
-const COLORS = [
-  "#3b82f6",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#ec4899",
-  "#14b8a6",
-  "#f97316",
-];
+const ACCENT = "#2557E6";
+const ACCENT_SOFT = "#BBCBF3";
 
 interface Overview {
   totalSessions: number;
@@ -95,9 +79,9 @@ function formatDuration(seconds: number): string {
 
 function DeviceIcon({ type }: { type: string }) {
   const t = type.toLowerCase();
-  if (t === "mobile") return <Smartphone className="h-4 w-4" />;
-  if (t === "tablet") return <Tablet className="h-4 w-4" />;
-  return <Monitor className="h-4 w-4" />;
+  if (t === "mobile") return <Smartphone size={17} strokeWidth={1.7} />;
+  if (t === "tablet") return <Tablet size={17} strokeWidth={1.7} />;
+  return <Monitor size={17} strokeWidth={1.7} />;
 }
 
 function StatCard({
@@ -112,16 +96,23 @@ function StatCard({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className="rounded-[16px] border border-[#ECEEF2] bg-white p-5">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-500">{label}</span>
-        <span className="text-gray-400">{icon}</span>
+        <span className="text-[12.5px] text-[#8A93A3]">{label}</span>
+        <span className="text-[#8A93A3]">{icon}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold text-gray-900">{value}</p>
-      {sub && <p className="mt-1 text-xs text-gray-400">{sub}</p>}
+      <p className="mt-[9px] text-[25px] font-semibold tracking-[-.02em] text-[#0E1116]">
+        {value}
+      </p>
+      {sub && <p className="mt-1 text-[11px] text-[#A6AEBB]">{sub}</p>}
     </div>
   );
 }
+
+const cardCls = "rounded-[16px] border border-[#ECEEF2] bg-white p-5";
+const cardTitleCls = "mb-3.5 text-[13.5px] font-semibold text-[#0E1116]";
+const listRowCls =
+  "flex items-center justify-between gap-3 border-t border-[#F4F5F8] py-[9px]";
 
 export default function AnalyticsChart() {
   const { t } = useAdminLocale();
@@ -168,481 +159,357 @@ export default function AnalyticsChart() {
     .filter((s) => s.source !== "(direct)")
     .map((s) => s.source);
 
-  if (loading && !overview) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
-      </div>
-    );
-  }
+  const deviceTotal = devices
+    ? devices.devices.reduce((sum, d) => sum + d.count, 0)
+    : 0;
 
   return (
-    <div className="space-y-6">
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        {[7, 30, 90].map((d) => (
-          <button
-            key={d}
-            onClick={() => setDays(d)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              days === d
-                ? "bg-blue-600 text-white shadow-sm"
-                : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
-            }`}
-          >
-            {d} {t("analytics.days")}
-          </button>
-        ))}
-        <select
-          value={utmFilter}
-          onChange={(e) => setUtmFilter(e.target.value)}
-          className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 focus:border-blue-500 focus:outline-none"
-        >
-          <option value="">{t("analytics.allSources")}</option>
-          {utmOptions.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
+    <div>
+      {/* Header: title + range picker */}
+      <div className="flex flex-wrap items-center justify-between gap-3.5">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-.02em] text-[#0E1116]">
+            {t("analytics.title")}
+          </h1>
+          <p className="mt-1.5 text-[13.5px] text-[#8A93A3]">
+            {t("analytics.subtitle")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-[9px]">
+          {[7, 30, 90].map((d) => (
+            <button
+              key={d}
+              onClick={() => setDays(d)}
+              className={
+                days === d
+                  ? "rounded-[9px] bg-accent px-3.5 py-2 text-[12.5px] font-semibold text-white"
+                  : "rounded-[9px] border border-[#E2E5EA] bg-white px-3.5 py-2 text-[12.5px] font-medium text-ink-2 transition-colors hover:bg-[#F7F8FA]"
+              }
+            >
+              {d} {t("analytics.days")}
+            </button>
           ))}
-        </select>
-        <button
-          onClick={fetchAll}
-          className="ml-auto text-gray-400 hover:text-gray-600"
-          title={t("analytics.refresh")}
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-        </button>
-      </div>
-
-      {/* Overview Cards */}
-      {overview && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label={t("analytics.totalSessions")}
-            value={overview.totalSessions.toLocaleString()}
-            icon={<Users className="h-5 w-5" />}
-          />
-          <StatCard
-            label={t("analytics.pageViews")}
-            value={overview.totalPageviews.toLocaleString()}
-            icon={<Eye className="h-5 w-5" />}
-          />
-          <StatCard
-            label={t("analytics.avgDuration")}
-            value={formatDuration(overview.avgDuration)}
-            icon={<Clock className="h-5 w-5" />}
-          />
-          <StatCard
-            label={t("analytics.bounceRate")}
-            value={`${overview.bounceRate}%`}
-            icon={<TrendingDown className="h-5 w-5" />}
-          />
+          <select
+            value={utmFilter}
+            onChange={(e) => setUtmFilter(e.target.value)}
+            className="h-[35px] rounded-[9px] border border-[#E2E5EA] bg-white px-2.5 text-[12.5px] text-ink-2 focus:border-accent focus:outline-none"
+          >
+            <option value="">{t("analytics.allSources")}</option>
+            {utmOptions.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={fetchAll}
+            className="flex h-[35px] w-[35px] items-center justify-center rounded-[9px] border border-[#E2E5EA] bg-white text-ink-3 transition-colors hover:text-ink"
+            title={t("analytics.refresh")}
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          </button>
         </div>
-      )}
-
-      {/* Trend Chart */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold text-gray-700">
-          {t("analytics.trafficTrend")}
-        </h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={trends}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 11 }}
-              tickFormatter={(v) => v.slice(5)}
-            />
-            <YAxis tick={{ fontSize: 11 }} />
-            <Tooltip
-              contentStyle={{
-                borderRadius: 8,
-                border: "1px solid #e5e7eb",
-                fontSize: 13,
-              }}
-            />
-            <Legend />
-            <Line
-              type="monotone"
-              dataKey="sessions"
-              stroke="#3b82f6"
-              strokeWidth={2}
-              dot={false}
-              name={t("analytics.sessions")}
-            />
-            <Line
-              type="monotone"
-              dataKey="pageviews"
-              stroke="#10b981"
-              strokeWidth={2}
-              dot={false}
-              name={t("analytics.pageviews")}
-            />
-          </LineChart>
-        </ResponsiveContainer>
       </div>
 
-      {/* Two-column row: Top Pages + UTM Sources */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Top Pages */}
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-sm font-semibold text-gray-700">
-            {t("analytics.topPages")}
-          </h3>
-          {pages.length === 0 ? (
-            <p className="text-sm text-gray-400">{t("common.noData")}</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart
-                  data={pages.slice(0, 8)}
-                  layout="vertical"
-                  margin={{ left: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="#f0f0f0"
-                    horizontal={false}
-                  />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis
-                    type="category"
-                    dataKey="urlPath"
-                    width={140}
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={(v) =>
-                      v.length > 22 ? v.slice(0, 22) + "..." : v
-                    }
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 8,
-                      border: "1px solid #e5e7eb",
-                      fontSize: 13,
-                    }}
-                  />
-                  <Bar dataKey="views" fill="#3b82f6" radius={[0, 4, 4, 0]} name={t("analytics.views")} />
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="mt-3 max-h-48 overflow-y-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-gray-500">
-                      <th className="py-1.5 text-left font-medium">{t("analytics.page")}</th>
-                      <th className="py-1.5 text-right font-medium">{t("analytics.views")}</th>
-                      <th className="py-1.5 text-right font-medium">
-                        {t("analytics.avgTime")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pages.map((p) => (
-                      <tr
-                        key={p.urlPath}
-                        className="border-b border-gray-50 text-gray-700"
-                      >
-                        <td
-                          className="max-w-[180px] truncate py-1.5"
-                          title={p.urlPath}
-                        >
-                          {p.urlPath}
-                        </td>
-                        <td className="py-1.5 text-right font-mono">
-                          {p.views}
-                        </td>
-                        <td className="py-1.5 text-right font-mono">
-                          {formatDuration(p.avgDuration)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+      {loading && !overview ? (
+        <div className="flex items-center justify-center py-24">
+          <RefreshCw className="h-6 w-6 animate-spin text-[#B0B7C2]" />
+        </div>
+      ) : (
+        <>
+          {/* Overview cards */}
+          {overview && (
+            <div className="mt-[22px] grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatCard
+                label={t("analytics.totalSessions")}
+                value={overview.totalSessions.toLocaleString()}
+                icon={<Users size={16} strokeWidth={1.8} />}
+              />
+              <StatCard
+                label={t("analytics.pageViews")}
+                value={overview.totalPageviews.toLocaleString()}
+                icon={<Eye size={16} strokeWidth={1.8} />}
+              />
+              <StatCard
+                label={t("analytics.avgDuration")}
+                value={formatDuration(overview.avgDuration)}
+                icon={<Clock size={16} strokeWidth={1.8} />}
+              />
+              <StatCard
+                label={t("analytics.bounceRate")}
+                value={`${overview.bounceRate}%`}
+                icon={<TrendingDown size={16} strokeWidth={1.8} />}
+              />
+            </div>
           )}
-        </div>
 
-        {/* UTM Sources */}
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-sm font-semibold text-gray-700">
-            {t("analytics.trafficSources")}
-          </h3>
-          {sources.length === 0 ? (
-            <p className="text-sm text-gray-400">{t("common.noData")}</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={sources.slice(0, 8)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis
-                    dataKey="source"
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={(v) =>
-                      v.length > 12 ? v.slice(0, 12) + "..." : v
-                    }
-                  />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 8,
-                      border: "1px solid #e5e7eb",
-                      fontSize: 13,
-                    }}
-                  />
-                  <Bar
-                    dataKey="sessions"
-                    fill="#8b5cf6"
-                    radius={[4, 4, 0, 0]}
-                    name={t("analytics.sessions")}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="mt-3 max-h-48 overflow-y-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-gray-500">
-                      <th className="py-1.5 text-left font-medium">{t("analytics.source")}</th>
-                      <th className="py-1.5 text-right font-medium">
-                        {t("analytics.sessions")}
-                      </th>
-                      <th className="py-1.5 text-right font-medium">
-                        {t("analytics.avgTime")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sources.map((s) => (
-                      <tr
-                        key={s.source}
-                        className="border-b border-gray-50 text-gray-700"
-                      >
-                        <td className="py-1.5 font-medium">{s.source}</td>
-                        <td className="py-1.5 text-right font-mono">
-                          {s.sessions}
-                        </td>
-                        <td className="py-1.5 text-right font-mono">
-                          {formatDuration(s.avgDuration)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Two-column row: Devices + Browsers */}
-      {devices && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Device Types */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="mb-4 text-sm font-semibold text-gray-700">
-              {t("analytics.devices")}
+          {/* Trend chart */}
+          <div className="mt-5 rounded-[16px] border border-[#ECEEF2] bg-white p-[22px]">
+            <h3 className="mb-4 text-[13.5px] font-semibold text-[#0E1116]">
+              {t("analytics.trafficTrend")}
             </h3>
-            {devices.devices.length === 0 ? (
-              <p className="text-sm text-gray-400">{t("common.noData")}</p>
-            ) : (
-              <div className="flex items-center gap-6">
-                <ResponsiveContainer width="50%" height={180}>
-                  <PieChart>
-                    <Pie
-                      data={devices.devices}
-                      dataKey="count"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={70}
-                      innerRadius={40}
-                    >
-                      {devices.devices.map((_, i) => (
-                        <Cell
-                          key={i}
-                          fill={COLORS[i % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="space-y-2">
-                  {devices.devices.map((d, i) => (
-                    <div key={d.name} className="flex items-center gap-2 text-sm">
-                      <span
-                        className="inline-block h-3 w-3 rounded-full"
-                        style={{
-                          backgroundColor: COLORS[i % COLORS.length],
-                        }}
-                      />
-                      <DeviceIcon type={d.name} />
-                      <span className="text-gray-700 capitalize">
-                        {d.name}
-                      </span>
-                      <span className="ml-auto font-mono text-gray-500">
-                        {d.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Browsers */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="mb-4 text-sm font-semibold text-gray-700">
-              {t("analytics.browsers")}
-            </h3>
-            {devices.browsers.length === 0 ? (
-              <p className="text-sm text-gray-400">{t("common.noData")}</p>
-            ) : (
-              <div className="flex items-center gap-6">
-                <ResponsiveContainer width="50%" height={180}>
-                  <PieChart>
-                    <Pie
-                      data={devices.browsers}
-                      dataKey="count"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={70}
-                      innerRadius={40}
-                    >
-                      {devices.browsers.map((_, i) => (
-                        <Cell
-                          key={i}
-                          fill={COLORS[i % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="space-y-2">
-                  {devices.browsers.map((b, i) => (
-                    <div key={b.name} className="flex items-center gap-2 text-sm">
-                      <span
-                        className="inline-block h-3 w-3 rounded-full"
-                        style={{
-                          backgroundColor: COLORS[i % COLORS.length],
-                        }}
-                      />
-                      <span className="text-gray-700">{b.name}</span>
-                      <span className="ml-auto font-mono text-gray-500">
-                        {b.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Languages */}
-      {devices && devices.languages.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <Languages className="h-4 w-4" />
-            {t("analytics.browserLanguages")}
-          </h3>
-          <div className="flex items-start gap-6">
-            <ResponsiveContainer width="40%" height={220}>
-              <PieChart>
-                <Pie
-                  data={devices.languages}
-                  dataKey="count"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  innerRadius={45}
-                >
-                  {devices.languages.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={trends} barGap={2}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#F0F2F5"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 11, fill: "#8A93A3" }}
+                  tickLine={false}
+                  axisLine={{ stroke: "#E6E9EE" }}
+                  tickFormatter={(v) => v.slice(5)}
+                />
+                <YAxis
+                  tick={{ fontSize: 11, fill: "#8A93A3" }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={40}
+                />
+                <Tooltip
+                  cursor={{ fill: "#F7F8FA" }}
+                  contentStyle={{
+                    borderRadius: 10,
+                    border: "1px solid #ECEEF2",
+                    fontSize: 12.5,
+                  }}
+                />
+                <Bar
+                  dataKey="sessions"
+                  name={t("analytics.sessions")}
+                  fill={ACCENT}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={16}
+                />
+                <Bar
+                  dataKey="pageviews"
+                  name={t("analytics.pageviews")}
+                  fill={ACCENT_SOFT}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={16}
+                />
+              </BarChart>
             </ResponsiveContainer>
-            <div className="flex-1 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 text-gray-500">
-                    <th className="py-2 text-left font-medium">{t("common.language")}</th>
-                    <th className="py-2 text-right font-medium">{t("analytics.sessionCount")}</th>
-                    <th className="py-2 text-right font-medium">{t("analytics.share")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(() => {
-                    const total = devices.languages.reduce((s, l) => s + l.count, 0);
-                    return devices.languages.map((l, i) => (
-                      <tr
-                        key={l.name}
-                        className="border-b border-gray-50 text-gray-700"
-                      >
-                        <td className="py-2 flex items-center gap-2">
-                          <span
-                            className="inline-block h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: COLORS[i % COLORS.length] }}
-                          />
-                          {l.name}
-                        </td>
-                        <td className="py-2 text-right font-mono">{l.count}</td>
-                        <td className="py-2 text-right font-mono text-gray-500">
-                          {total > 0 ? Math.round((l.count / total) * 100) : 0}%
-                        </td>
-                      </tr>
-                    ));
-                  })()}
-                </tbody>
-              </table>
+            <div className="mt-[9px] flex items-center gap-4 text-[11.5px] text-[#8A93A3]">
+              <span className="flex items-center gap-[5px]">
+                <span
+                  className="inline-block h-2 w-2 rounded-[2px]"
+                  style={{ background: ACCENT }}
+                />
+                {t("analytics.sessions")}
+              </span>
+              <span className="flex items-center gap-[5px]">
+                <span
+                  className="inline-block h-2 w-2 rounded-[2px]"
+                  style={{ background: ACCENT_SOFT }}
+                />
+                {t("analytics.pageviews")}
+              </span>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Locations */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold text-gray-700 flex items-center gap-2">
-          <Globe className="h-4 w-4" />
-          {t("analytics.topLocations")}
-        </h3>
-        {locations.length === 0 ? (
-          <p className="text-sm text-gray-400">{t("common.noData")}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-gray-500">
-                  <th className="py-2 text-left font-medium">{t("analytics.country")}</th>
-                  <th className="py-2 text-left font-medium">{t("analytics.city")}</th>
-                  <th className="py-2 text-right font-medium">{t("analytics.sessionCount")}</th>
-                  <th className="py-2 text-right font-medium">{t("analytics.avgDuration")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {locations.map((l, i) => (
-                  <tr
-                    key={i}
-                    className="border-b border-gray-50 text-gray-700"
-                  >
-                    <td className="py-2">{l.country}</td>
-                    <td className="py-2">{l.city}</td>
-                    <td className="py-2 text-right font-mono">{l.sessions}</td>
-                    <td className="py-2 text-right font-mono">
-                      {formatDuration(l.avgDuration)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Top pages + UTM sources */}
+          <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className={cardCls}>
+              <h3 className={cardTitleCls}>{t("analytics.topPages")}</h3>
+              {pages.length === 0 ? (
+                <p className="text-[12.5px] text-ink-3">{t("common.noData")}</p>
+              ) : (
+                <div className="max-h-64 overflow-y-auto">
+                  {pages.map((p) => (
+                    <div key={p.urlPath} className={listRowCls}>
+                      <span
+                        className="min-w-0 truncate font-mono text-xs text-[#3F4754]"
+                        title={p.urlPath}
+                      >
+                        {p.urlPath}
+                      </span>
+                      <span className="shrink-0 font-mono text-[12.5px] font-semibold text-[#0E1116]">
+                        {p.views.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className={cardCls}>
+              <h3 className={cardTitleCls}>{t("analytics.trafficSources")}</h3>
+              {sources.length === 0 ? (
+                <p className="text-[12.5px] text-ink-3">{t("common.noData")}</p>
+              ) : (
+                <div className="max-h-64 overflow-y-auto">
+                  {sources.map((s) => (
+                    <div key={s.source} className={listRowCls}>
+                      <span className="min-w-0 truncate text-[12.5px] font-semibold text-[#0E1116]">
+                        {s.source}
+                      </span>
+                      <span className="shrink-0 font-mono text-[12.5px] text-[#0E1116]">
+                        {s.sessions.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Devices */}
+          {devices && (
+            <div className={`mt-5 ${cardCls}`}>
+              <h3 className={cardTitleCls}>{t("analytics.devices")}</h3>
+              {devices.devices.length === 0 ? (
+                <p className="text-[12.5px] text-ink-3">{t("common.noData")}</p>
+              ) : (
+                <div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+                  {devices.devices.map((d) => {
+                    const pct =
+                      deviceTotal > 0
+                        ? Math.round((d.count / deviceTotal) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={d.name}
+                        className="flex flex-1 items-center gap-2.5 rounded-[12px] border border-[#ECEEF2] p-[13px]"
+                        title={`${d.count.toLocaleString()}`}
+                      >
+                        <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] bg-[#EFF6FF] text-accent">
+                          <DeviceIcon type={d.name} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[12.5px] font-semibold capitalize text-[#0E1116]">
+                            {d.name}
+                          </span>
+                          <span className="mt-0.5 block font-mono text-[11px] text-[#8A93A3]">
+                            {pct}%
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Browsers + Languages */}
+          {devices && (
+            <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className={cardCls}>
+                <h3 className={cardTitleCls}>{t("analytics.browsers")}</h3>
+                {devices.browsers.length === 0 ? (
+                  <p className="text-[12.5px] text-ink-3">
+                    {t("common.noData")}
+                  </p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto">
+                    {devices.browsers.map((b) => (
+                      <div key={b.name} className={listRowCls}>
+                        <span className="min-w-0 truncate text-[12.5px] font-semibold text-[#0E1116]">
+                          {b.name}
+                        </span>
+                        <span className="shrink-0 font-mono text-[12.5px] text-[#0E1116]">
+                          {b.count.toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className={cardCls}>
+                <h3 className={cardTitleCls}>
+                  {t("analytics.browserLanguages")}
+                </h3>
+                {devices.languages.length === 0 ? (
+                  <p className="text-[12.5px] text-ink-3">
+                    {t("common.noData")}
+                  </p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto">
+                    {(() => {
+                      const total = devices.languages.reduce(
+                        (s, l) => s + l.count,
+                        0
+                      );
+                      return devices.languages.map((l) => (
+                        <div key={l.name} className={listRowCls}>
+                          <span className="min-w-0 truncate text-[12.5px] font-semibold text-[#0E1116]">
+                            {l.name}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-3">
+                            <span className="font-mono text-[12.5px] text-[#0E1116]">
+                              {l.count.toLocaleString()}
+                            </span>
+                            <span className="w-10 text-right font-mono text-[11.5px] text-[#8A93A3]">
+                              {total > 0
+                                ? Math.round((l.count / total) * 100)
+                                : 0}
+                              %
+                            </span>
+                          </span>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Locations */}
+          <div className={`mt-5 ${cardCls}`}>
+            <h3 className={cardTitleCls}>{t("analytics.topLocations")}</h3>
+            {locations.length === 0 ? (
+              <p className="text-[12.5px] text-ink-3">{t("common.noData")}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line-soft">
+                      <th className="py-2 pr-3 font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]">
+                        {t("analytics.country")}
+                      </th>
+                      <th className="py-2 pr-3 font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]">
+                        {t("analytics.city")}
+                      </th>
+                      <th className="py-2 pl-3 text-right font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]">
+                        {t("analytics.sessionCount")}
+                      </th>
+                      <th className="py-2 pl-3 text-right font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#9AA3B2]">
+                        {t("analytics.avgDuration")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {locations.map((l, i) => (
+                      <tr
+                        key={i}
+                        className="border-b border-[#F4F5F8] last:border-0"
+                      >
+                        <td className="py-[9px] pr-3 text-[12.5px] text-[#0E1116]">
+                          {l.country}
+                        </td>
+                        <td className="py-[9px] pr-3 text-[12.5px] text-ink-2">
+                          {l.city}
+                        </td>
+                        <td className="py-[9px] pl-3 text-right font-mono text-[12.5px] text-[#0E1116]">
+                          {l.sessions}
+                        </td>
+                        <td className="py-[9px] pl-3 text-right font-mono text-[12.5px] text-[#0E1116]">
+                          {formatDuration(l.avgDuration)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
