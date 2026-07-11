@@ -11,6 +11,7 @@ interface ChatWidgetProps {
     placeholder: string;
     offline: string;
     preChatTitle: string;
+    preChatSubtitle: string;
     preChatName: string;
     preChatEmail: string;
     startChat: string;
@@ -18,17 +19,49 @@ interface ChatWidgetProps {
     ratingTitle: string;
     ratingThanks: string;
     connecting: string;
+    sendFailed: string;
   };
+}
+
+// crypto.randomUUID() is missing on iOS Safari < 15.4 and older Android
+// WebViews; throwing here would take down the whole page tree, so fall back
+// to a manual v4 UUID.
+function generateId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    /* fall through */
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"));
+  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex
+    .slice(6, 8)
+    .join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
 }
 
 function getVisitorId(): string {
   if (typeof window === "undefined") return "";
-  let id = localStorage.getItem("chat_visitor_id");
-  if (!id) {
-    id = "v_" + crypto.randomUUID();
-    localStorage.setItem("chat_visitor_id", id);
+  // localStorage can throw (e.g. old Safari private mode) — degrade to a
+  // session-only id rather than breaking the widget.
+  try {
+    let id = localStorage.getItem("chat_visitor_id");
+    if (!id) {
+      id = "v_" + generateId();
+      localStorage.setItem("chat_visitor_id", id);
+    }
+    return id;
+  } catch {
+    return "v_" + generateId();
   }
-  return id;
 }
 
 export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
@@ -44,6 +77,38 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Lock body scroll while the full-screen chat is open. Without this, touch
+  // scrolling chains through to the page behind the chat (iOS especially), so
+  // closing the chat drops the visitor at a random scroll position.
+  useEffect(() => {
+    if (!(isOpen && isMobile)) return;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const prev = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.left = prev.left;
+      body.style.right = prev.right;
+      body.style.width = prev.width;
+      body.style.overflow = prev.overflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [isOpen, isMobile]);
 
   const handleOpen = useCallback(() => {
     setIsOpen(true);
@@ -82,11 +147,12 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
         </div>
       )}
 
-      {/* Floating Button */}
+      {/* Floating Button — bottom offset respects gesture-nav / home-indicator
+          safe areas on edge-to-edge mobile browsers. */}
       {!isOpen && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-6 right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all hover:scale-105 hover:bg-accent-dark hover:shadow-xl active:scale-95"
+          className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all hover:scale-105 hover:bg-accent-dark hover:shadow-xl active:scale-95"
           aria-label="Open chat"
         >
           <MessageCircle size={24} />

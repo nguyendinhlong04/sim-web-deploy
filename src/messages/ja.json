@@ -268,13 +268,15 @@
     "placeholder": "メッセージを入力...",
     "offline": "現在オフラインです",
     "preChatTitle": "チャットを開始",
+    "preChatSubtitle": "情報を入力するか、スキップしてすぐにチャットを開始できます。",
     "preChatName": "お名前（任意）",
     "preChatEmail": "メール（任意）",
     "startChat": "チャット開始",
     "skip": "スキップ",
     "ratingTitle": "会話を評価してください",
     "ratingThanks": "ご評価ありがとうございます！",
-    "connecting": "接続中..."
+    "connecting": "接続中...",
+    "sendFailed": "送信できませんでした。タップして再試行"
   },
   "Comments": {
     "title": "コメント",

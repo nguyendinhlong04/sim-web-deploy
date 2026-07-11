@@ -268,13 +268,15 @@
     "placeholder": "Nhập tin nhắn...",
     "offline": "Không có nhân viên trực tuyến",
     "preChatTitle": "Bắt đầu trò chuyện",
+    "preChatSubtitle": "Điền thông tin hoặc bỏ qua để bắt đầu chat ngay.",
     "preChatName": "Tên của bạn (tùy chọn)",
     "preChatEmail": "Email của bạn (tùy chọn)",
     "startChat": "Bắt đầu chat",
     "skip": "Bỏ qua",
     "ratingTitle": "Đánh giá cuộc trò chuyện",
     "ratingThanks": "Cảm ơn phản hồi của bạn!",
-    "connecting": "Đang kết nối..."
+    "connecting": "Đang kết nối...",
+    "sendFailed": "Gửi không thành công — chạm để thử lại"
   },
   "Comments": {
     "title": "Bình luận",

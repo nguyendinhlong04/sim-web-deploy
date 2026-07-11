@@ -268,13 +268,15 @@
     "placeholder": "Digite uma mensagem...",
     "offline": "Nenhum atendente on-line",
     "preChatTitle": "Iniciar uma conversa",
+    "preChatSubtitle": "Preencha seus dados ou pule para começar a conversar agora.",
     "preChatName": "Seu nome (opcional)",
     "preChatEmail": "Seu e-mail (opcional)",
     "startChat": "Iniciar conversa",
     "skip": "Pular",
     "ratingTitle": "Avalie esta conversa",
     "ratingThanks": "Obrigado pelo seu feedback!",
-    "connecting": "Conectando..."
+    "connecting": "Conectando...",
+    "sendFailed": "Falha ao enviar — toque para tentar novamente"
   },
   "Comments": {
     "title": "Comentários",

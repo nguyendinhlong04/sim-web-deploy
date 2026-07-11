@@ -268,13 +268,15 @@
     "placeholder": "Mag-type ng mensahe...",
     "offline": "Walang ahente online",
     "preChatTitle": "Magsimula ng pag-uusap",
+    "preChatSubtitle": "Punan ang iyong detalye o laktawan para magsimulang mag-chat agad.",
     "preChatName": "Pangalan mo (opsyonal)",
     "preChatEmail": "Email mo (opsyonal)",
     "startChat": "Simulan ang chat",
     "skip": "Laktawan",
     "ratingTitle": "I-rate ang pag-uusap",
     "ratingThanks": "Salamat sa iyong feedback!",
-    "connecting": "Kumokonekta..."
+    "connecting": "Kumokonekta...",
+    "sendFailed": "Hindi naipadala — i-tap para subukang muli"
   },
   "Comments": {
     "title": "Mga Komento",

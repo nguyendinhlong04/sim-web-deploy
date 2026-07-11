@@ -117,6 +117,9 @@ export default async function LocaleLayout({
           placeholder: chatTranslations.placeholder || "Type a message...",
           offline: chatTranslations.offline || "No agents online",
           preChatTitle: chatTranslations.preChatTitle || "Start a conversation",
+          preChatSubtitle:
+            chatTranslations.preChatSubtitle ||
+            "Fill in your details or skip to start chatting right away.",
           preChatName: chatTranslations.preChatName || "Your name (optional)",
           preChatEmail: chatTranslations.preChatEmail || "Your email (optional)",
           startChat: chatTranslations.startChat || "Start chat",
@@ -124,6 +127,7 @@ export default async function LocaleLayout({
           ratingTitle: chatTranslations.ratingTitle || "Rate this conversation",
           ratingThanks: chatTranslations.ratingThanks || "Thank you for your feedback!",
           connecting: chatTranslations.connecting || "Connecting...",
+          sendFailed: chatTranslations.sendFailed || "Failed to send — tap to retry",
         }}
       />
     </NextIntlClientProvider>

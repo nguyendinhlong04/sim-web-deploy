@@ -268,13 +268,15 @@
     "placeholder": "Ketik pesan...",
     "offline": "Tidak ada agen online",
     "preChatTitle": "Mulai percakapan",
+    "preChatSubtitle": "Isi data Anda atau lewati untuk langsung mulai mengobrol.",
     "preChatName": "Nama Anda (opsional)",
     "preChatEmail": "Email Anda (opsional)",
     "startChat": "Mulai chat",
     "skip": "Lewati",
     "ratingTitle": "Nilai percakapan ini",
     "ratingThanks": "Terima kasih atas feedback Anda!",
-    "connecting": "Menghubungkan..."
+    "connecting": "Menghubungkan...",
+    "sendFailed": "Gagal terkirim — ketuk untuk mencoba lagi"
   },
   "Comments": {
     "title": "Komentar",

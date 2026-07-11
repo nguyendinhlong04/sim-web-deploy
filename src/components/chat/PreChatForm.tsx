@@ -6,6 +6,7 @@ import { MessageCircle } from "lucide-react";
 interface PreChatFormProps {
   onSubmit: (data: { name?: string; email?: string }) => void;
   title?: string;
+  subtitle?: string;
   nameLabel?: string;
   emailLabel?: string;
   startLabel?: string;
@@ -15,6 +16,7 @@ interface PreChatFormProps {
 export default function PreChatForm({
   onSubmit,
   title = "Start a conversation",
+  subtitle = "Fill in your details or skip to start chatting right away.",
   nameLabel = "Your name (optional)",
   emailLabel = "Your email (optional)",
   startLabel = "Start chat",
@@ -47,23 +49,26 @@ export default function PreChatForm({
         <MessageCircle className="h-7 w-7 text-accent" />
       </div>
       <h3 className="mb-1 text-base font-semibold text-gray-900">{title}</h3>
-      <p className="mb-5 text-center text-xs text-gray-500">
-        Fill in your details or skip to start chatting right away.
-      </p>
+      <p className="mb-5 text-center text-xs text-gray-500">{subtitle}</p>
       <div className="w-full max-w-xs space-y-3">
+        {/* 16px font on mobile: smaller fonts make iOS Safari zoom the page
+            when the field is focused, breaking the fixed chat layout. */}
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={nameLabel}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-accent"
+          autoComplete="name"
+          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-base outline-none focus:border-accent md:text-sm"
         />
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={emailLabel}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-accent"
+          autoComplete="email"
+          enterKeyHint="done"
+          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-base outline-none focus:border-accent md:text-sm"
         />
         <button
           type="button"

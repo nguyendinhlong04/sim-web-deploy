@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { FileText, Download } from "lucide-react";
 
 interface ChatBubbleProps {
@@ -14,7 +14,7 @@ interface ChatBubbleProps {
   locale?: string;
 }
 
-export default function ChatBubble({
+function ChatBubble({
   senderType,
   messageType,
   content,
@@ -254,3 +254,7 @@ export default function ChatBubble({
     </div>
   );
 }
+
+// Memoized: the message list re-renders on every poll merge; bubbles whose
+// props are unchanged skip re-rendering.
+export default memo(ChatBubble);

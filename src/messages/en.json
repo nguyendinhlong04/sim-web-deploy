@@ -268,13 +268,15 @@
     "placeholder": "Type a message...",
     "offline": "No agents online",
     "preChatTitle": "Start a conversation",
+    "preChatSubtitle": "Fill in your details or skip to start chatting right away.",
     "preChatName": "Your name (optional)",
     "preChatEmail": "Your email (optional)",
     "startChat": "Start chat",
     "skip": "Skip",
     "ratingTitle": "Rate this conversation",
     "ratingThanks": "Thank you for your feedback!",
-    "connecting": "Connecting..."
+    "connecting": "Connecting...",
+    "sendFailed": "Failed to send — tap to retry"
   },
   "Comments": {
     "title": "Comments",
