@@ -1,0 +1,328 @@
+/**
+ * Everything the public site shows comes from the SimCard API that also feeds
+ * the SKY MOBILE customer app (contract: SimCard repo,
+ * docs/mobile-app/API-CONTRACT.md). Prices, promotions, stock and company
+ * details are decided by that server; show its fields as they are and never
+ * recompute or hard-code them here.
+ */
+export const SIMCARD_URL = (
+  process.env.NEXT_PUBLIC_SIMCARD_API_URL || "https://skymobile.vn"
+).replace(/\/+$/, "");
+
+/** Opens the right store on a phone and shows a QR code on a computer. */
+export const GET_APP_URL = `${SIMCARD_URL}/get-app`;
+
+export type Flash = {
+  id: number;
+  target: "selling" | "billing" | "gift";
+  endsAt: string;
+  soldPercent: number | null;
+  billingMonths: number | null;
+  gift: {
+    type: "cash" | "product";
+    amount: number | null;
+    productName: string | null;
+  } | null;
+};
+
+type PriceUnit = "month" | "once" | "none";
+
+export type ProductCardData = {
+  id: number;
+  name: string;
+  categoryKey: string;
+  brand: string | null;
+  imageUrl: string | null;
+  price: number;
+  originalPrice: number | null;
+  priceUnit: PriceUnit;
+  badges: string[];
+  ratingAvg: number | null;
+  ratingCount: number | null;
+  flash: Flash | null;
+  planSummary: {
+    count: number;
+    prepaidFrom: number | null;
+    maxSaving: number | null;
+  } | null;
+  promotion: string | null;
+  /** null = the shop does not check stock for this product. */
+  inStock: boolean | null;
+};
+
+export type PlanOption = {
+  productId: number;
+  label: string | null;
+  price: number;
+  originalPrice: number | null;
+  priceUnit: PriceUnit;
+  firstMonthFee: number | null;
+  firstMonthFeeOriginal: number | null;
+  nextBillingDate: string | null;
+  compareTotal: number | null;
+  saving: number | null;
+  returnSupport: string | null;
+  flash: Flash | null;
+  inStock: boolean | null;
+  requiresDocuments: boolean;
+};
+
+export type HikariCell = {
+  adminFee: number | null;
+  installVisit: number | null;
+  contractMonths: number | null;
+  cancelFee: number | null;
+  deviceFee: number | null;
+  /** 0 = free, null = not stated. */
+  routerRent: number | null;
+  openingTimeText: string | null;
+};
+
+export type Hikari = {
+  housingTypes: string[];
+  speeds: string[];
+  monthly: number[][];
+  productIds: number[][];
+  benefits: string[];
+  cells: HikariCell[][];
+};
+
+export type ProductDetailData = Omit<ProductCardData, "planSummary"> & {
+  description: string | null;
+  images: { url: string; kind: "image" | "video"; alt: string | null }[];
+  firstMonthFee: number | null;
+  firstMonthFeeOriginal: number | null;
+  nextBillingDate: string | null;
+  planOptions: PlanOption[];
+  specs: { key: string; label: string; value: string; unit: string | null }[];
+  activationSteps: string[];
+  perks: string[];
+  policies: { kind: string; title: string | null; content: string }[];
+  promotions: { type: string; title: string; subtitle: string | null }[];
+  requiresDocuments: boolean;
+  hikari: Hikari | null;
+  electricity: { allowMoveIn: boolean; allowSwitch: boolean } | null;
+};
+
+export type Category = { key: string; name: string; productCount: number };
+
+export type Banner = {
+  id: number;
+  tag: string | null;
+  title: string;
+  subtitle: string | null;
+  cta: string | null;
+  imageUrl: string | null;
+  targetType: string | null;
+  targetValue: string | null;
+};
+
+export type FlashSale = {
+  id: number;
+  productId: number;
+  name: string;
+  categoryKey: string;
+  imageUrl: string | null;
+  price: number;
+  originalPrice: number | null;
+  priceUnit: PriceUnit;
+  flash: Flash;
+};
+
+export type Home = {
+  banners: Banner[];
+  categories: Category[];
+  featured: ProductCardData[];
+  flashSales: FlashSale[];
+};
+
+export type NewsCard = {
+  id: number;
+  slug: string;
+  category: string;
+  categoryName: string | null;
+  title: string;
+  summary: string | null;
+  coverUrl: string | null;
+  readTimeMin: number | null;
+  publishedAt: string;
+};
+
+export type NewsArticle = NewsCard & {
+  body: {
+    type: string;
+    text: string | null;
+    url: string | null;
+    caption: string | null;
+  }[];
+};
+
+export type ShopEvent = {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  coverUrl: string | null;
+  startsAt: string;
+  locationName: string | null;
+  feeJpy: number;
+};
+
+/** Company details staff edit in SimCard ("Nội dung app"), shared with the app. */
+export type Company = {
+  name: string;
+  logoUrl: string | null;
+  address: string | null;
+  hotline: string | null;
+  email: string | null;
+  storeUrls: { ios: string | null; android: string | null };
+  links: { label: string; url: string }[];
+};
+
+export type Faq = { id: number; question: string; answer: string };
+
+/** The API speaks the app's 8 languages; Hindi readers get English. */
+export function apiLang(locale: string): string {
+  return locale === "hi" ? "en" : locale;
+}
+
+/**
+ * Returns null on 404. Any other failure throws, so a page being regenerated
+ * keeps its last good version instead of caching an empty one.
+ */
+async function get<T>(
+  path: string,
+  params: Record<string, string>,
+  revalidate = 60
+): Promise<T | null> {
+  const url = `${SIMCARD_URL}/api/app${path}?${new URLSearchParams(params)}`;
+  const request = () =>
+    fetch(url, {
+      next: { revalidate },
+      signal: AbortSignal.timeout(8_000),
+    });
+  // One retry: a single stalled connection should not become an error page.
+  const res = await request().catch(request);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`SimCard API ${res.status}: ${path}`);
+  return res.json() as Promise<T>;
+}
+
+async function getRequired<T>(
+  ...args: Parameters<typeof get>
+): Promise<T> {
+  const data = await get<T>(...args);
+  if (data === null) throw new Error(`SimCard API 404: ${args[0]}`);
+  return data;
+}
+
+export function getHome(locale: string) {
+  return getRequired<Home>("/home", { lang: apiLang(locale) });
+}
+
+export function getCategories(locale: string) {
+  return getRequired<Category[]>("/catalog/categories", {
+    lang: apiLang(locale),
+  });
+}
+
+export async function getProducts(locale: string, category = "all") {
+  const items: ProductCardData[] = [];
+  for (let page = 1; ; page++) {
+    const res = await getRequired<{
+      items: ProductCardData[];
+      hasMore: boolean;
+    }>("/catalog/products", {
+      lang: apiLang(locale),
+      category,
+      page: String(page),
+      size: "50",
+    });
+    items.push(...res.items);
+    if (!res.hasMore) return items;
+  }
+}
+
+export function getProduct(locale: string, id: string) {
+  return get<ProductDetailData>(`/catalog/products/${id}`, {
+    lang: apiLang(locale),
+  });
+}
+
+export async function getNews(locale: string): Promise<NewsCard[]> {
+  const res = await getRequired<{ lead: NewsCard | null; latest: NewsCard[] }>(
+    "/news",
+    { lang: apiLang(locale), size: "50" },
+    300
+  );
+  return res.lead ? [res.lead, ...res.latest] : res.latest;
+}
+
+export function getArticle(locale: string, slug: string) {
+  return get<NewsArticle>(
+    `/news/${encodeURIComponent(slug)}`,
+    { lang: apiLang(locale) },
+    300
+  );
+}
+
+export async function getEvents(locale: string) {
+  const res = await getRequired<{ items: ShopEvent[] }>(
+    "/events",
+    { lang: apiLang(locale) },
+    300
+  );
+  return res.items;
+}
+
+export function getContentPage(locale: string, slug: string) {
+  return get<{ title: string; body: string }>(
+    `/content/${slug}`,
+    { lang: apiLang(locale) },
+    300
+  );
+}
+
+export async function getFaqs(locale: string) {
+  const res = await getRequired<{ faqs: Faq[] }>(
+    "/support",
+    { lang: apiLang(locale) },
+    300
+  );
+  return res.faqs;
+}
+
+const CONTACT_LABELS: Record<string, string> = {
+  messengerUrl: "Messenger",
+  zaloUrl: "Zalo",
+  lineUrl: "LINE",
+  instagramUrl: "Instagram",
+  whatsappUrl: "WhatsApp",
+  tiktokUrl: "TikTok",
+  xUrl: "X",
+};
+
+export async function getCompany(): Promise<Company> {
+  // Company details are the same in every language, and this endpoint has the
+  // tightest rate limit, so all pages share one cached request.
+  const res = await getRequired<{
+    brand: { name: string; logoUrl: string | null };
+    companyAddress: string | null;
+    hotline: { number: string | null } | null;
+    supportEmail: string | null;
+    storeUrls: Company["storeUrls"];
+    contacts: Record<string, string | null>;
+  }>("/public/bootstrap", { lang: "ja" });
+
+  return {
+    name: res.brand.name,
+    logoUrl: res.brand.logoUrl,
+    address: res.companyAddress,
+    hotline: res.hotline?.number ?? null,
+    email: res.supportEmail,
+    storeUrls: res.storeUrls,
+    links: Object.entries(CONTACT_LABELS).flatMap(([key, label]) => {
+      const url = res.contacts[key];
+      return url ? [{ label, url }] : [];
+    }),
+  };
+}

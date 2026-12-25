@@ -6,11 +6,11 @@ import ChatInput from "./ChatInput";
 import ChatRating from "./ChatRating";
 import PreChatForm from "./PreChatForm";
 import { X, Minus, RefreshCw } from "lucide-react";
+import { SIMCARD_URL as SIMCARD_API } from "@/lib/simcard";
 
 // Chat backend is SimCard (ASP.NET Core) — endpoints are public/anonymous
 // (WebChatController), CORS-whitelisted for this site's origin. visitorId acts
 // as the "auth": a random UUID nobody else can guess.
-const SIMCARD_API = process.env.NEXT_PUBLIC_SIMCARD_API_URL || "http://localhost:5002";
 
 const POLL_INTERVAL = 3000;
 const POLL_MAX_BACKOFF = 15000;
@@ -126,6 +126,7 @@ async function compressImage(file: File): Promise<File> {
 interface ChatWindowProps {
   visitorId: string;
   locale: string;
+  draft: string;
   onClose: () => void;
   onMinimize: () => void;
   isFullScreen?: boolean;
@@ -149,6 +150,7 @@ interface ChatWindowProps {
 export default function ChatWindow({
   visitorId,
   locale,
+  draft,
   onClose,
   onMinimize,
   isFullScreen = false,
@@ -647,6 +649,7 @@ export default function ChatWindow({
       {/* Input */}
       {!showPreChat && conversationStatus !== "CLOSED" && (
         <ChatInput
+          draft={draft}
           onSend={sendMessage}
           onSendFile={sendFile}
           placeholder={t.placeholder}

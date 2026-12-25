@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { navLinks } from "./nav-links";
 
 type MobileNavProps = {
   locale: string;
@@ -34,17 +35,13 @@ export default function MobileNav({ locale }: MobileNavProps) {
   }, [open]);
 
   const links = [
-    { href: `/${locale}`, label: t("home"), icon: "🏠" },
-    { href: `/${locale}/san-pham`, label: t("products"), icon: "🛍️" },
-    { href: `/${locale}/dien`, label: t("electric"), icon: "⚡" },
-    { href: `/${locale}/sim-the`, label: t("sim"), icon: "📱" },
-    { href: `/${locale}/gioi-thieu`, label: t("about"), icon: "ℹ️" },
-    { href: `/${locale}/tin-tuc`, label: t("news"), icon: "📰" },
-    { href: `/${locale}/lien-he`, label: t("contact"), icon: "✉️" },
+    ...navLinks(locale, t),
+    { href: `/${locale}/lien-he`, label: t("contact") },
   ];
 
-  const isActive = (href: string) =>
-    pathname === href || (href !== `/${locale}` && pathname.startsWith(href));
+  const isActive = (link: { href: string; exact?: boolean }) =>
+    pathname === link.href ||
+    (!link.exact && pathname.startsWith(`${link.href}/`));
 
   return (
     <>
@@ -115,7 +112,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
               href={link.href}
               onClick={close}
               className={`flex items-center gap-3 rounded-[9px] px-3 py-2.5 text-sm transition-colors ${
-                isActive(link.href)
+                isActive(link)
                   ? "bg-accent/[.07] font-semibold text-accent"
                   : "font-medium text-ink-2 hover:bg-[#F7F8FA]"
               }`}
@@ -123,9 +120,8 @@ export default function MobileNav({ locale }: MobileNavProps) {
                 animationDelay: open ? `${i * 40}ms` : "0ms",
               }}
             >
-              <span className="text-base">{link.icon}</span>
               <span>{link.label}</span>
-              {isActive(link.href) && (
+              {isActive(link) && (
                 <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />
               )}
             </Link>

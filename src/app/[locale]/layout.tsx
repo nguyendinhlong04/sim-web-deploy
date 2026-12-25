@@ -5,18 +5,11 @@ import { notFound } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import VisitorTracker from "@/components/visitor/VisitorTracker";
-import CartProvider from "@/components/cart/CartProvider";
 import SiteStructuredData from "@/components/seo/SiteStructuredData";
-import { getSiteConfig } from "@/lib/site-config";
-import { getNavCategories } from "@/lib/nav-data";
+import { getCompany } from "@/lib/simcard";
 import { SITE_URL, ogLocale } from "@/lib/seo";
 
 const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), {
-  ssr: false,
-});
-
-const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer"), {
   ssr: false,
 });
 
@@ -25,12 +18,12 @@ export async function generateMetadata({
 }: {
   params: { locale: string };
 }) {
-  const [t, config] = await Promise.all([
+  const [t, company] = await Promise.all([
     getTranslations({ locale: params.locale, namespace: "Home" }),
-    getSiteConfig(),
+    getCompany(),
   ]);
 
-  const siteName = config.companyName || "Company Website";
+  const siteName = company.name;
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -39,8 +32,8 @@ export async function generateMetadata({
       template: `%s | ${siteName}`,
     },
     description: t("heroSubtitle"),
-    icons: config.logoUrl
-      ? { icon: config.logoUrl, apple: config.logoUrl }
+    icons: company.logoUrl
+      ? { icon: company.logoUrl, apple: company.logoUrl }
       : undefined,
     openGraph: {
       siteName,
@@ -52,8 +45,10 @@ export async function generateMetadata({
   };
 }
 
+// Empty list = pages are built on their first visit and then cached, so a
+// deploy never depends on the SimCard API being reachable at build time.
 export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
+  return [];
 }
 
 export default async function LocaleLayout({
@@ -72,44 +67,16 @@ export default async function LocaleLayout({
   // becomes dynamic, disabling all `revalidate` ISR declarations.
   setRequestLocale(params.locale);
 
-  const [messages, config, navCategories] = await Promise.all([
-    getMessages(),
-    getSiteConfig(),
-    getNavCategories(),
-  ]);
-
-  const footerCategories = navCategories.map((cat) => ({
-    slug: cat.slug,
-    name:
-      cat.translations.find((t) => t.locale === params.locale)?.name ??
-      cat.name,
-  }));
-
-  const siteConfig = {
-    companyName: config.companyName,
-    companyDesc: config.companyDesc,
-    companyAddress: config.companyAddress,
-    companyPhone: config.companyPhone,
-    companyEmail: config.companyEmail,
-    logoUrl: config.logoUrl,
-  };
+  const [messages, company] = await Promise.all([getMessages(), getCompany()]);
 
   const chatTranslations = (messages as Record<string, Record<string, string>>).Chat || {};
 
   return (
     <NextIntlClientProvider locale={params.locale} messages={messages}>
-      <SiteStructuredData locale={params.locale} siteConfig={siteConfig} />
-      <CartProvider>
-        <Header locale={params.locale} siteConfig={siteConfig} />
-        <VisitorTracker />
-        <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">{children}</main>
-        <Footer
-          siteConfig={siteConfig}
-          locale={params.locale}
-          categories={footerCategories}
-        />
-        <CartDrawer />
-      </CartProvider>
+      <SiteStructuredData locale={params.locale} company={company} />
+      <Header locale={params.locale} company={company} />
+      <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">{children}</main>
+      <Footer locale={params.locale} company={company} />
       <ChatWidget
         locale={params.locale}
         translations={{
