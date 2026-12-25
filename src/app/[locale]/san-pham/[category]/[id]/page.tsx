@@ -185,13 +185,18 @@ export default async function ProductPage({
         {product.policies
           // Shown next to the plan it belongs to.
           .filter((policy) => policy.kind !== "return_support")
-          .map((policy) => (
-            <TextSection
-              key={policy.kind}
-              title={policy.title ?? t("policy")}
-              text={policy.content}
-            />
-          ))}
+          .map((policy) => {
+            // `title` is a staff-only label, always in Vietnamese. The heading
+            // written for customers is the first line of the content.
+            const [heading, ...body] = policy.content.split("\n");
+            return (
+              <TextSection
+                key={policy.kind}
+                title={body.length ? heading : t("policy")}
+                text={body.length ? body.join("\n") : heading}
+              />
+            );
+          })}
       </div>
     </article>
   );
@@ -199,14 +204,11 @@ export default async function ProductPage({
 
 /** Staff write these as plain text; line breaks carry the layout. */
 function TextSection({ title, text }: { title: string; text: string }) {
-  const body = text.startsWith(`${title}\n`)
-    ? text.slice(title.length + 1)
-    : text;
   return (
     <section>
       <h2 className="mb-4 text-xl font-semibold text-ink">{title}</h2>
       <p className="whitespace-pre-line text-[15px] leading-[1.7] text-ink-2">
-        {body}
+        {text}
       </p>
     </section>
   );
