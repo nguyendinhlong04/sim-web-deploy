@@ -1,337 +1,149 @@
-import { prisma } from "@/lib/prisma";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
+import { cache } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Prisma } from "@prisma/client";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import NewsCardLink from "@/components/posts/NewsCardLink";
 import ShareButtons from "@/components/posts/ShareButtons";
-import PostProductCard from "@/components/posts/PostProductCard";
-import CommentSection from "@/components/posts/CommentSection";
+import ShopImage from "@/components/shop/ShopImage";
+import { shopDate } from "@/lib/format";
+import { localizedAlternates } from "@/lib/seo";
+import { getArticle, getNews, type NewsArticle } from "@/lib/simcard";
 
-export const revalidate = 300;
+type Props = { params: { locale: string; slug: string } };
 
-// Empty list + dynamicParams (default true) = on-demand ISR: each post is
-// generated on first request, then served from cache for `revalidate` seconds.
+const loadArticle = cache(getArticle);
+
+// Built and cached on first visit (see the layout).
 export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { locale: string; slug: string };
-}) {
-  const { locale, slug } = params;
-  const post = await findPost(slug, locale);
-
-  if (!post) return {};
-
-  const translation = post.translations[0];
+export async function generateMetadata({ params: { locale, slug } }: Props) {
+  const article = await loadArticle(locale, slug);
+  if (!article) return {};
   return {
-    title: translation?.metaTitle || translation?.title || slug,
-    description: translation?.metaDesc || translation?.excerpt || "",
+    title: article.title,
+    description: article.summary,
+    alternates: localizedAlternates(locale, `/tin-tuc/${slug}`),
     openGraph: {
-      title: translation?.metaTitle || translation?.title || slug,
-      description: translation?.metaDesc || translation?.excerpt || "",
-      images: translation?.featuredImg ? [{ url: translation.featuredImg }] : [],
+      title: article.title,
+      description: article.summary ?? undefined,
+      images: article.coverUrl ? [{ url: article.coverUrl }] : [],
     },
   };
 }
 
-async function findPost(slug: string, locale: string) {
-  // Try per-locale slug first
-  let post = await prisma.post.findFirst({
-    where: {
-      status: "PUBLISHED",
-      translations: { some: { slug, locale } },
-    },
-    include: {
-      translations: { where: { locale } },
-      author: { select: { name: true } },
-      postProducts: {
-        include: {
-          product: {
-            include: {
-              media: { take: 1, orderBy: { sortOrder: "asc" } },
-              translations: { where: { locale } },
-              category: { select: { slug: true } },
-            },
-          },
-        },
-        orderBy: { sortOrder: "asc" },
-      },
-      _count: { select: { comments: { where: { status: "APPROVED" } } } },
-    },
-  });
-
-  if (!post) {
-    post = await prisma.post.findFirst({
-      where: { slug, status: "PUBLISHED" },
-      include: {
-        translations: { where: { locale } },
-        author: { select: { name: true } },
-        postProducts: {
-          include: {
-            product: {
-              include: {
-                media: { take: 1, orderBy: { sortOrder: "asc" } },
-                translations: { where: { locale } },
-                category: { select: { slug: true } },
-              },
-            },
-          },
-          orderBy: { sortOrder: "asc" },
-        },
-        _count: { select: { comments: { where: { status: "APPROVED" } } } },
-      },
-    });
-  }
-
-  return post;
-}
-
-export default async function NewsDetailPage({
-  params,
-}: {
-  params: { locale: string; slug: string };
-}) {
-  const { locale, slug } = params;
+export default async function ArticlePage({ params: { locale, slug } }: Props) {
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "Pages" });
+  const [t, article, news] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages" }),
+    loadArticle(locale, slug),
+    getNews(locale),
+  ]);
+  if (!article) notFound();
 
-  const post = await findPost(slug, locale);
-
-  if (!post) notFound();
-
-  // Locale guard
-  if (post.allowedLocales.length > 0 && !post.allowedLocales.includes(locale)) {
-    notFound();
-  }
-
-  const translation = post.translations[0];
-  const title = translation?.title ?? post.slug;
-  const content = translation?.content ?? "";
-  const featuredImg = translation?.featuredImg;
-  const excerpt = translation?.excerpt;
-
-  const formatDate = (date: Date | null) => {
-    if (!date) return "";
-    return date.toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
-  const wordCount = content.replace(/<[^>]*>/g, "").split(/\s+/).length;
-  const readTime = Math.max(1, Math.ceil(wordCount / 200));
-
-  // Related posts
-  const relatedWhere: Prisma.PostWhereInput = {
-    status: "PUBLISHED",
-    id: { not: post.id },
-    OR: [
-      { allowedLocales: { isEmpty: true } },
-      { allowedLocales: { has: locale } },
-    ],
-    ...(post.category ? { category: post.category } : {}),
-  };
-
-  const relatedPosts = await prisma.post.findMany({
-    where: relatedWhere,
-    include: {
-      translations: { where: { locale } },
-      author: { select: { name: true } },
-    },
-    orderBy: { publishedAt: "desc" },
-    take: 3,
-  });
+  const related = news.filter((n) => n.slug !== slug).slice(0, 3);
 
   return (
     <article>
       <div className="mx-auto w-full max-w-[820px]">
-        {/* Back link */}
         <Link
           href={`/${locale}/tin-tuc`}
           className="inline-flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[.08em] text-[#A6AEBB] transition-colors hover:text-accent"
         >
-          &larr; {t("news")}
+          ← {t("news")}
         </Link>
-
-        {/* Article header */}
         <header className="mt-7">
-          {post.category && (
+          {article.categoryName && (
             <span className="inline-block rounded-[7px] bg-accent/[.08] px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[.06em] text-accent">
-              {post.category}
+              {article.categoryName}
             </span>
           )}
           <h1 className="mt-4 text-[30px] font-semibold leading-[1.18] tracking-[-.03em] text-ink md:text-[38px]">
-            {title}
+            {article.title}
           </h1>
-          {excerpt && (
-            <p className="mt-4 text-[17px] leading-[1.6] text-ink-2">{excerpt}</p>
+          {article.summary && (
+            <p className="mt-4 text-[17px] leading-[1.6] text-ink-2">
+              {article.summary}
+            </p>
           )}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-line-soft py-4">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[.06em] text-[#9AA3B2]">
-              {post.author?.name && (
-                <>
-                  <span className="font-semibold text-ink-2">{post.author.name}</span>
-                  <span>&middot;</span>
-                </>
-              )}
-              {post.publishedAt && (
-                <>
-                  <span>{formatDate(post.publishedAt)}</span>
-                  <span>&middot;</span>
-                </>
-              )}
-              <span>
-                {readTime} {t("minRead")}
-              </span>
-              {post._count.comments > 0 && (
-                <>
-                  <span>&middot;</span>
-                  <span>
-                    {post._count.comments} {t("commentsCount")}
-                  </span>
-                </>
-              )}
-            </div>
+            <span className="font-mono text-[11px] uppercase tracking-[.06em] text-[#9AA3B2]">
+              {shopDate(article.publishedAt, locale)}
+            </span>
             <ShareButtons
-              url={`/${locale}/tin-tuc/${translation?.slug || post.slug}`}
-              title={title}
+              url={`/${locale}/tin-tuc/${slug}`}
+              title={article.title}
             />
           </div>
         </header>
-
-        {/* Featured image */}
-        {featuredImg && (
-          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)] md:aspect-[21/9] md:rounded-[24px]">
-            <Image
-              src={featuredImg}
-              alt={title}
-              fill
+        {article.coverUrl && (
+          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)] md:rounded-[24px]">
+            <ShopImage
+              src={article.coverUrl}
+              alt=""
               sizes="(max-width: 880px) 100vw, 820px"
               className="object-cover"
               priority
             />
           </div>
         )}
-
-        {/* Article content */}
-        <div className="py-8">
-          {content ? (
-            <div
-              className="prose max-w-none text-[#3F4754]
-                prose-headings:font-semibold prose-headings:tracking-[-.02em] prose-headings:text-ink
-                prose-h1:text-[28px] prose-h2:text-2xl prose-h3:text-[19px]
-                prose-p:text-base prose-p:leading-[1.7]
-                prose-a:text-accent prose-a:underline prose-a:decoration-accent/40 hover:prose-a:decoration-accent
-                prose-img:rounded-[18px]
-                prose-blockquote:border-l-accent prose-blockquote:text-ink-2
-                prose-strong:text-ink
-                prose-li:leading-[1.7]
-                prose-table:text-sm
-                [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-[18px]"
-              dangerouslySetInnerHTML={{ __html: content }}
-            />
-          ) : (
-            <p className="text-base leading-[1.7] text-ink-2">{t("newsDetailDesc")}</p>
-          )}
-        </div>
-
-        {/* Embedded products */}
-        {post.postProducts.length > 0 && (
-          <div className="border-t border-line-soft pt-8">
-            <h3 className="mb-5 font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-ink-3">
-              {t("featuredProducts")}
-            </h3>
-            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
-              {post.postProducts.map((pp) => {
-                const pTranslation = pp.product.translations[0];
-                return (
-                  <PostProductCard
-                    key={pp.id}
-                    name={pTranslation?.name || pp.product.name}
-                    slug={pp.product.slug}
-                    imageUrl={pp.product.media[0]?.url}
-                    originalPrice={pp.product.originalPrice}
-                    salePrice={pp.product.salePrice}
-                    locale={locale}
-                    categorySlug={(pp.product as unknown as { category: { slug: string } }).category?.slug}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Tags */}
-        {post.tags && post.tags.length > 0 && (
-          <div className="pt-6">
-            <div className="flex flex-wrap gap-2">
-              {post.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-badge bg-[#F2F4F7] px-3 py-1 font-mono text-[11px] text-ink-2"
-                >
-                  #{tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Comments */}
-        <div className="mt-8 border-t border-line-soft pt-8">
-          <CommentSection postSlug={post.slug} locale={locale} />
+        <div className="flex flex-col gap-5 py-8 text-base leading-[1.7] text-[#3F4754]">
+          {article.body.map((block, i) => (
+            <Block key={i} block={block} />
+          ))}
         </div>
       </div>
 
-      {/* Related posts */}
-      {relatedPosts.length > 0 && (
+      {related.length > 0 && (
         <div className="mt-14 border-t border-line-soft pt-10">
-          <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-ink-3">
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-ink-3">
             {t("relatedArticles")}
-          </h3>
+          </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {relatedPosts.map((rp) => {
-              const rTranslation = rp.translations[0];
-              const rSlug = rTranslation?.slug || rp.slug;
-              const rMeta = [rp.category, formatDate(rp.publishedAt)]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <Link
-                  key={rp.id}
-                  href={`/${locale}/tin-tuc/${rSlug}`}
-                  className="group flex flex-col"
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_12px,#F7F9FC_12px_24px)] transition-all duration-200 group-hover:-translate-y-[3px] group-hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]">
-                    {rTranslation?.featuredImg && (
-                      <Image
-                        src={rTranslation.featuredImg}
-                        alt={rTranslation?.title || rp.slug}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
-                  {rMeta && (
-                    <div className="mt-[15px] font-mono text-[10.5px] uppercase tracking-[.06em] text-accent">
-                      {rMeta}
-                    </div>
-                  )}
-                  <h4 className="mt-[9px] text-lg font-semibold leading-[1.32] tracking-[-.01em] text-ink line-clamp-2">
-                    {rTranslation?.title || rp.slug}
-                  </h4>
-                </Link>
-              );
-            })}
+            {related.map((n) => (
+              <NewsCardLink key={n.id} article={n} />
+            ))}
           </div>
         </div>
       )}
     </article>
   );
+}
+
+function Block({ block }: { block: NewsArticle["body"][number] }) {
+  if (block.type === "h2") {
+    return (
+      <h2 className="mt-4 text-2xl font-semibold leading-snug tracking-[-.02em] text-ink">
+        {block.text}
+      </h2>
+    );
+  }
+  if (block.type === "quote") {
+    return (
+      <blockquote className="rounded-input bg-accent/5 px-5 py-4 text-ink-2">
+        {block.text}
+      </blockquote>
+    );
+  }
+  if (block.type === "img" && block.url) {
+    return (
+      <figure>
+        {/* Size is unknown until loaded, which next/image cannot lay out. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={block.url}
+          alt={block.caption ?? ""}
+          loading="lazy"
+          className="w-full rounded-[18px]"
+        />
+        {block.caption && (
+          <figcaption className="mt-2 text-sm text-ink-2">
+            {block.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+  return <p className="whitespace-pre-line">{block.text}</p>;
 }

@@ -1,10 +1,10 @@
 import StructuredData from "./StructuredData";
 import { SITE_URL, absoluteUrl } from "@/lib/seo";
-import type { SiteConfigProps } from "@/components/layout/Header";
+import type { Company } from "@/lib/simcard";
 
 type Props = {
   locale: string;
-  siteConfig: SiteConfigProps;
+  company: Company;
 };
 
 /**
@@ -13,8 +13,8 @@ type Props = {
  * panel / brand result) and links the website to that entity. Category-level
  * ItemList / Breadcrumb markup lives on the individual pages.
  */
-export default function SiteStructuredData({ locale, siteConfig }: Props) {
-  const name = siteConfig.companyName || "Company";
+export default function SiteStructuredData({ locale, company }: Props) {
+  const name = company.name;
   const home = absoluteUrl(`/${locale}`);
 
   const organization: Record<string, unknown> = {
@@ -24,24 +24,23 @@ export default function SiteStructuredData({ locale, siteConfig }: Props) {
     name,
     url: SITE_URL,
   };
-  if (siteConfig.companyDesc) organization.description = siteConfig.companyDesc;
-  if (siteConfig.logoUrl) {
-    organization.logo = siteConfig.logoUrl;
-    organization.image = siteConfig.logoUrl;
+  if (company.logoUrl) {
+    organization.logo = company.logoUrl;
+    organization.image = company.logoUrl;
   }
-  if (siteConfig.companyEmail) organization.email = siteConfig.companyEmail;
-  if (siteConfig.companyPhone) {
+  if (company.email) organization.email = company.email;
+  if (company.hotline) {
     organization.contactPoint = {
       "@type": "ContactPoint",
-      telephone: siteConfig.companyPhone,
+      telephone: company.hotline,
       contactType: "customer service",
-      ...(siteConfig.companyEmail ? { email: siteConfig.companyEmail } : {}),
+      ...(company.email ? { email: company.email } : {}),
     };
   }
-  if (siteConfig.companyAddress) {
+  if (company.address) {
     organization.address = {
       "@type": "PostalAddress",
-      streetAddress: siteConfig.companyAddress,
+      streetAddress: company.address,
     };
   }
 

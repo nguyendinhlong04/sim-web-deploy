@@ -4,23 +4,23 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ["playwright-core", "@sparticuz/chromium"],
-    // Tree-shake large icon/UI libraries so only used exports ship to the client.
-    optimizePackageImports: ["lucide-react", "recharts", "@tiptap/react", "@tiptap/starter-kit"],
+  // Addresses of the previous site.
+  async redirects() {
+    return [
+      { source: "/:locale/sim-the", destination: "/:locale/san-pham/sim", permanent: true },
+      { source: "/:locale/sim-the/:slug", destination: "/:locale/san-pham/sim", permanent: true },
+      { source: "/:locale/dien/details", destination: "/:locale/dien", permanent: true },
+      { source: "/:locale/gio-hang", destination: "/:locale/san-pham", permanent: true },
+    ];
   },
   images: {
-    // Serve smaller modern formats; Next caches the encoded results.
-    formats: ["image/avif", "image/webp"],
+    // WebP only: AVIF takes much longer to encode, so the first visitor to see
+    // an image would wait for it.
+    formats: ["image/webp"],
     remotePatterns: [
       {
         protocol: "https",
         hostname: "storage.googleapis.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "img.youtube.com",
         pathname: "/**",
       },
     ],

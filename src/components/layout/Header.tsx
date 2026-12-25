@@ -4,57 +4,45 @@ import { useTranslations } from "next-intl";
 import LanguageSwitcher from "./LanguageSwitcher";
 import MobileNav from "./MobileNav";
 import NavLinks from "./NavLinks";
-import { CartIconButton } from "@/components/cart/CartDrawer";
-
-export type SiteConfigProps = {
-  companyName: string;
-  companyDesc: string;
-  companyAddress: string;
-  companyPhone: string;
-  companyEmail: string;
-  logoUrl: string;
-};
+import { navLinks } from "./nav-links";
+import type { Company } from "@/lib/simcard";
 
 type HeaderProps = {
   locale: string;
-  siteConfig: SiteConfigProps;
+  company: Company;
 };
 
-export default function Header({ locale, siteConfig }: HeaderProps) {
+export default function Header({ locale, company }: HeaderProps) {
   const t = useTranslations("Nav");
-  const displayName = siteConfig.companyName || "Company";
-
-  const links = [
-    { href: `/${locale}`, label: t("home"), exact: true },
-    { href: `/${locale}/san-pham`, label: t("products") },
-    { href: `/${locale}/dien`, label: t("electric") },
-    { href: `/${locale}/sim-the`, label: t("sim") },
-    { href: `/${locale}/gioi-thieu`, label: t("about") },
-    { href: `/${locale}/tin-tuc`, label: t("news") },
-  ];
+  const links = navLinks(locale, t);
 
   return (
     <>
       {/* Utility bar */}
-      <div className="border-b border-line-soft bg-surface">
-        <div className="mx-auto flex w-full max-w-container items-center justify-between px-4 py-2 sm:px-8">
-          <span className="font-mono text-[11px] tracking-[.04em] text-ink-3">
-            {t("utilNote")}
-          </span>
-          <span className="hidden font-mono text-[11px] tracking-[.04em] text-ink-3 sm:inline">
-            Facebook · Zalo · LinkedIn
-          </span>
+      {(company.address || company.hotline) && (
+        <div className="border-b border-line-soft bg-surface">
+          <div className="mx-auto flex w-full max-w-container items-center justify-between gap-6 px-4 py-2 font-mono text-[11px] tracking-[.04em] text-ink-3 sm:px-8">
+            <span className="hidden truncate sm:inline">{company.address}</span>
+            {company.hotline && (
+              <a
+                href={`tel:${company.hotline}`}
+                className="shrink-0 hover:text-ink"
+              >
+                {company.hotline}
+              </a>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Main nav */}
       <header className="sticky top-0 z-40 border-b border-line-soft bg-page/90 backdrop-blur-[10px]">
         <div className="mx-auto flex w-full max-w-container items-center justify-between px-4 py-4 sm:px-8">
           <Link href={`/${locale}`} className="flex items-center gap-[11px]">
-            {siteConfig.logoUrl ? (
+            {company.logoUrl ? (
               <Image
-                src={siteConfig.logoUrl}
-                alt={displayName}
+                src={company.logoUrl}
+                alt={company.name}
                 width={30}
                 height={30}
                 className="h-[30px] w-auto object-contain"
@@ -66,7 +54,7 @@ export default function Header({ locale, siteConfig }: HeaderProps) {
               </span>
             )}
             <span className="text-[17px] font-semibold tracking-[-.02em] text-ink sm:text-[19px]">
-              {displayName}
+              {company.name}
             </span>
           </Link>
 
@@ -74,7 +62,6 @@ export default function Header({ locale, siteConfig }: HeaderProps) {
 
           <div className="hidden items-center gap-4 lg:flex">
             <LanguageSwitcher />
-            <CartIconButton />
             <Link
               href={`/${locale}/lien-he`}
               prefetch={false}
@@ -86,7 +73,6 @@ export default function Header({ locale, siteConfig }: HeaderProps) {
 
           <div className="flex items-center gap-2 lg:hidden">
             <LanguageSwitcher />
-            <CartIconButton />
             <MobileNav locale={locale} />
           </div>
         </div>

@@ -10,6 +10,7 @@ web**, chỉ đề xuất bổ sung sản phẩm và tính năng mới đang có
 - Phần bổ sung phải được chủ dự án duyệt trước khi làm.
 - **Đặt hàng**: web không nhận đơn. Nút đặt hàng mở cửa hàng ứng dụng theo hệ điều hành của khách: iPhone, iPad mở App Store, Android mở
   Google Play. Link cửa hàng lấy từ SimCard (`storeUrls` trong bootstrap của app), không viết cứng.
+  Bên cạnh luôn có nút chat với nhân viên (Hoàng chọn 25/12/2026).
 
 ## Gemini DemoLab: chỉ áp cho phần bổ sung
 

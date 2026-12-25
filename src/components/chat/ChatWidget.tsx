@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MessageCircle } from "lucide-react";
 import ChatWindow from "./ChatWindow";
+import { OPEN_CHAT_EVENT } from "@/lib/chat";
 
 interface ChatWidgetProps {
   locale: string;
@@ -68,6 +69,7 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [visitorId, setVisitorId] = useState("");
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     setVisitorId(getVisitorId());
@@ -110,6 +112,17 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
     };
   }, [isOpen, isMobile]);
 
+  // Buttons elsewhere on the site open the chat, with a message about the
+  // product being viewed ready to send.
+  useEffect(() => {
+    const open = (e: Event) => {
+      setDraft((e as CustomEvent<string | undefined>).detail ?? "");
+      setIsOpen(true);
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+  }, []);
+
   const handleOpen = useCallback(() => {
     setIsOpen(true);
   }, []);
@@ -139,6 +152,7 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
           <ChatWindow
             visitorId={visitorId}
             locale={locale}
+            draft={draft}
             onClose={handleClose}
             onMinimize={handleMinimize}
             isFullScreen={isMobile}

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/prisma";
 import { locales, defaultLocale } from "@/i18n/routing";
 import { absoluteUrl } from "@/lib/seo";
+import { getCategories, getNews, getProducts } from "@/lib/simcard";
 
-// Re-generate at most once an hour so new products/categories show up without
-// hitting the DB on every crawl.
-export const revalidate = 3600;
+// Built on request: listing products must not make a deploy depend on the
+// SimCard API. The API responses themselves are cached.
+export const dynamic = "force-dynamic";
 
 /** hreflang alternates for a locale-agnostic path, e.g. "/san-pham/abc". */
 function languagesFor(path: string): Record<string, string> {
@@ -16,68 +16,30 @@ function languagesFor(path: string): Record<string, string> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes = [
+  const [categories, products, news] = await Promise.all([
+    getCategories(defaultLocale),
+    getProducts(defaultLocale),
+    getNews(defaultLocale),
+  ]);
+
+  const paths = [
     "",
     "/san-pham",
     "/dien",
-    "/sim-the",
     "/home-wifi",
     "/gioi-thieu",
     "/tin-tuc",
     "/lien-he",
+    ...categories.map((c) => `/san-pham/${c.key}`),
+    ...products.map((p) => `/san-pham/${p.categoryKey}/${p.id}`),
+    ...news.map((n) => `/tin-tuc/${n.slug}`),
   ];
 
-  let categoryPaths: string[] = [];
-  let productEntries: { path: string; updatedAt: Date }[] = [];
-
-  try {
-    const [categories, products] = await Promise.all([
-      prisma.productCategory.findMany({
-        where: { status: "PUBLISHED" },
-        select: { slug: true },
-      }),
-      prisma.product.findMany({
-        where: { status: "PUBLISHED" },
-        select: {
-          slug: true,
-          updatedAt: true,
-          category: { select: { slug: true } },
-        },
-      }),
-    ]);
-    categoryPaths = categories.map((c) => `/san-pham/${c.slug}`);
-    productEntries = products.map((p) => ({
-      path: `/san-pham/${p.category.slug}/${p.slug}`,
-      updatedAt: p.updatedAt,
+  return paths.flatMap((path) => {
+    const languages = languagesFor(path);
+    return locales.map((locale) => ({
+      url: absoluteUrl(`/${locale}${path}`),
+      alternates: { languages },
     }));
-  } catch {
-    // DB unavailable (e.g. at build time) — fall back to static routes only.
-  }
-
-  const now = new Date();
-  const entries: MetadataRoute.Sitemap = [];
-
-  for (const path of [...staticRoutes, ...categoryPaths]) {
-    const languages = languagesFor(path);
-    for (const locale of locales) {
-      entries.push({
-        url: absoluteUrl(`/${locale}${path}`),
-        lastModified: now,
-        alternates: { languages },
-      });
-    }
-  }
-
-  for (const { path, updatedAt } of productEntries) {
-    const languages = languagesFor(path);
-    for (const locale of locales) {
-      entries.push({
-        url: absoluteUrl(`/${locale}${path}`),
-        lastModified: updatedAt,
-        alternates: { languages },
-      });
-    }
-  }
-
-  return entries;
+  });
 }

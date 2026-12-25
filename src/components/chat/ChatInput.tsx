@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { Send, Paperclip, X } from "lucide-react";
 
 interface ChatInputProps {
+  draft: string;
   onSend: (message: string) => void;
   onSendFile?: (file: File, caption?: string) => void;
   onTyping?: (isTyping: boolean) => void;
@@ -18,6 +19,7 @@ interface ChatInputProps {
 const keepFocus = (e: React.SyntheticEvent) => e.preventDefault();
 
 export default function ChatInput({
+  draft,
   onSend,
   onSendFile,
   onTyping,
@@ -32,6 +34,10 @@ export default function ChatInput({
   const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (draft) setMessage(draft);
+  }, [draft]);
 
   // Auto-grow the textarea with its content (capped by max-h below) so long
   // messages stay readable on small screens.

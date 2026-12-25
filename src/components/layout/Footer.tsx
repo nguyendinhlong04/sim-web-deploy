@@ -1,20 +1,17 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
-import type { SiteConfigProps } from "./Header";
-
-type FooterCategory = { slug: string; name: string };
+import FooterAppLinks from "./FooterAppLinks";
+import type { Company } from "@/lib/simcard";
 
 type FooterProps = {
-  siteConfig: SiteConfigProps;
   locale: string;
-  categories: FooterCategory[];
+  company: Company;
 };
 
-export default function Footer({ siteConfig, locale }: FooterProps) {
+export default function Footer({ locale, company }: FooterProps) {
   const t = useTranslations("Footer");
   const tNav = useTranslations("Nav");
-  const displayName = siteConfig.companyName || t("company");
   const year = new Date().getFullYear();
 
   return (
@@ -22,10 +19,10 @@ export default function Footer({ siteConfig, locale }: FooterProps) {
       <div className="mx-auto flex w-full max-w-container flex-col justify-between gap-10 px-4 pb-9 pt-12 sm:px-8 md:flex-row md:items-start">
         <div className="max-w-[300px]">
           <div className="flex items-center gap-2.5">
-            {siteConfig.logoUrl ? (
+            {company.logoUrl ? (
               <Image
-                src={siteConfig.logoUrl}
-                alt={displayName}
+                src={company.logoUrl}
+                alt={company.name}
                 width={27}
                 height={27}
                 className="h-[27px] w-auto object-contain"
@@ -36,11 +33,11 @@ export default function Footer({ siteConfig, locale }: FooterProps) {
               </span>
             )}
             <span className="text-[17px] font-semibold tracking-[-.02em] text-ink">
-              {displayName}
+              {company.name}
             </span>
           </div>
           <p className="mt-3.5 text-[13.5px] leading-relaxed text-ink-3">
-            {siteConfig.companyDesc || t("tagline")}
+            {t("tagline")}
           </p>
         </div>
 
@@ -56,7 +53,7 @@ export default function Footer({ siteConfig, locale }: FooterProps) {
               {tNav("electric")}
             </Link>
             <Link
-              href={`/${locale}/sim-the`}
+              href={`/${locale}/san-pham/sim`}
               className="text-sm text-ink-2 transition-colors hover:text-ink"
             >
               {tNav("sim")}
@@ -79,15 +76,26 @@ export default function Footer({ siteConfig, locale }: FooterProps) {
             <span className="font-mono text-[10.5px] uppercase tracking-[.08em] text-[#B0B7C2]">
               {t("contact")}
             </span>
-            {siteConfig.companyPhone && (
-              <span className="text-sm text-ink-2">{siteConfig.companyPhone}</span>
+            {company.hotline && (
+              <span className="text-sm text-ink-2">{company.hotline}</span>
             )}
-            {siteConfig.companyEmail && (
-              <span className="text-sm text-ink-2">{siteConfig.companyEmail}</span>
+            {company.email && (
+              <span className="text-sm text-ink-2">{company.email}</span>
             )}
-            {siteConfig.companyAddress && (
-              <span className="text-sm text-ink-2">{siteConfig.companyAddress}</span>
+            {company.address && (
+              <span className="text-sm text-ink-2">{company.address}</span>
             )}
+            {company.links.map((link) => (
+              <a
+                key={link.label}
+                href={link.url}
+                target="_blank"
+                rel="noopener"
+                className="text-sm text-ink-2 transition-colors hover:text-ink"
+              >
+                {link.label}
+              </a>
+            ))}
             <Link
               href={`/${locale}/lien-he`}
               className="text-sm text-ink-2 transition-colors hover:text-ink"
@@ -99,17 +107,11 @@ export default function Footer({ siteConfig, locale }: FooterProps) {
       </div>
 
       <div className="mx-auto w-full max-w-container px-4 pb-9 sm:px-8">
-        <div className="flex items-center justify-between border-t border-line-soft pt-[22px]">
+        <div className="flex items-center justify-between gap-4 border-t border-line-soft pt-[22px]">
           <span className="font-mono text-[11px] text-[#A6AEBB]">
-            © {year} {displayName}
+            © {year} {company.name}
           </span>
-          <Link
-            href="/admin"
-            prefetch={false}
-            className="font-mono text-[11px] text-[#A6AEBB] transition-colors hover:text-ink"
-          >
-            {tNav("admin")}
-          </Link>
+          <FooterAppLinks />
         </div>
       </div>
     </footer>

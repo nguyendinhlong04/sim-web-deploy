@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { navLinks } from "./nav-links";
 
 type MobileNavProps = {
   locale: string;
@@ -34,17 +35,13 @@ export default function MobileNav({ locale }: MobileNavProps) {
   }, [open]);
 
   const links = [
-    { href: `/${locale}`, label: t("home"), icon: "🏠" },
-    { href: `/${locale}/san-pham`, label: t("products"), icon: "🛍️" },
-    { href: `/${locale}/dien`, label: t("electric"), icon: "⚡" },
-    { href: `/${locale}/sim-the`, label: t("sim"), icon: "📱" },
-    { href: `/${locale}/gioi-thieu`, label: t("about"), icon: "ℹ️" },
-    { href: `/${locale}/tin-tuc`, label: t("news"), icon: "📰" },
+    ...navLinks(locale, t),
     { href: `/${locale}/lien-he`, label: t("contact"), icon: "✉️" },
   ];
 
-  const isActive = (href: string) =>
-    pathname === href || (href !== `/${locale}` && pathname.startsWith(href));
+  const isActive = (link: { href: string; exact?: boolean }) =>
+    pathname === link.href ||
+    (!link.exact && pathname.startsWith(`${link.href}/`));
 
   return (
     <>
@@ -87,21 +84,29 @@ export default function MobileNav({ locale }: MobileNavProps) {
       <div
         ref={menuRef}
         className={`fixed left-0 right-0 z-50 border-b border-line bg-white shadow-pop transition-all duration-300 ease-out ${
-          open
-            ? "translate-y-0 opacity-100"
-            : "-translate-y-full opacity-0"
+          open ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         }`}
         style={{ top: 0 }}
       >
         {/* Panel header */}
         <div className="flex items-center justify-between border-b border-line-soft px-5 py-3">
-          <span className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">{common("menu")}</span>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">
+            {common("menu")}
+          </span>
           <button
             onClick={close}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-line-soft hover:text-ink"
             aria-label="Close menu"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <path d="M4 4l8 8M12 4l-8 8" />
             </svg>
           </button>
@@ -115,7 +120,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
               href={link.href}
               onClick={close}
               className={`flex items-center gap-3 rounded-[9px] px-3 py-2.5 text-sm transition-colors ${
-                isActive(link.href)
+                isActive(link)
                   ? "bg-accent/[.07] font-semibold text-accent"
                   : "font-medium text-ink-2 hover:bg-[#F7F8FA]"
               }`}
@@ -125,7 +130,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
             >
               <span className="text-base">{link.icon}</span>
               <span>{link.label}</span>
-              {isActive(link.href) && (
+              {isActive(link) && (
                 <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />
               )}
             </Link>
