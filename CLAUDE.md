@@ -19,13 +19,23 @@ Chủ dự án chốt 25/12/2026: mọi thiết kế giao diện của web tuân
 Tạo ảnh bằng Nano Banana cần biến môi trường `GEMINI_API_KEY` (không ghi khoá vào repo). Chưa có khoá thì vẽ SVG hoặc dùng ảnh thật của
 sản phẩm.
 
+### Đồng bộ với app khách SKY MOBILE
+
+Chủ dự án chốt 25/12/2026: phong cách web đồng bộ với app khách hàng.
+
+- Màu, gradient, họ chữ, bo góc, icon `lucide` lấy theo app: repo SimCard, `docs/mobile-app/KE-HOACH-APP-KHACH-HANG.md` mục 3.4. Họ chữ
+  chính là Be Vietnam Pro, tiếng Nhật dùng phông hệ thống.
+- Bố cục, nhịp trang, màn mở đầu, câu chữ, hiệu ứng theo DemoLab. App là màn hình điện thoại nên không chép nguyên bố cục hay thang cỡ
+  chữ của app: web vẫn tối đa 3 cỡ ở thân trang, và 13px trở lên ở màn đầu.
+- Web không nhận đơn: khách đặt hàng qua app hoặc chat, nên nút chính dẫn tới một trong hai nơi đó.
+
 ### Áp vào web này
 
 Phần này là cách hiểu quy tắc cho web bán hàng 9 ngôn ngữ. Mâu thuẫn với skill thì chủ dự án quyết.
 
 - **Màn mở đầu**: trang chủ và trang giới thiệu dịch vụ có hero (tiêu đề chiếm cả chiều ngang, không chia đôi 50/50, tối đa 25 từ phụ,
-  một nút chính). Danh sách sản phẩm, chi tiết, giỏ hàng, tra cứu, tin tức vào thẳng nội dung.
-- **Chữ**: một họ chữ chính, phông cho tiếng Nhật, Thái, Myanmar, Hindi chỉ là phông dự phòng của họ đó. Giá, mã đơn dùng
+  một nút chính). Danh sách sản phẩm, chi tiết, tra cứu, tin tức vào thẳng nội dung.
+- **Chữ**: một họ chữ chính (Be Vietnam Pro), phông cho tiếng Nhật, Thái, Myanmar, Hindi chỉ là phông dự phòng của họ đó. Giá, mã đơn dùng
   `tabular-nums`, không dùng phông mono. Thân trang tối đa 3 cỡ chữ, màn đầu không có chữ dưới 13px.
 - **Dấu tiếng Việt**: skill gợi ý tiêu đề lớn giãn dòng 0.9-1.0. Kiểm bằng ảnh chụp với `vi`, `th`, `my`, `hi`; dấu chạm dòng trên thì
   nới ra.
