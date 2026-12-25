@@ -1,4 +1,5 @@
 import { useLocale } from "next-intl";
+import BannerCarousel from "./BannerCarousel";
 import ShopImage from "./ShopImage";
 import { productPath } from "@/lib/format";
 import { GET_APP_URL, type Banner, type ProductCardData } from "@/lib/simcard";
@@ -21,7 +22,7 @@ export default function Banners({ banners, products }: Props) {
   }
 
   return (
-    <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[22px] sm:px-0">
+    <BannerCarousel labels={banners.map((banner) => banner.title)}>
       {banners.map((banner) => {
         const href = hrefOf(banner);
         const external = href?.startsWith("http");
@@ -33,15 +34,15 @@ export default function Banners({ banners, products }: Props) {
               href,
               ...(external && { target: "_blank", rel: "noopener" }),
             })}
-            className={`relative flex min-h-[210px] w-[86%] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[22px] bg-[#0B0F1A] p-6 sm:w-auto sm:p-[30px] ${href ? "transition-transform duration-200 hover:-translate-y-[3px]" : ""}`}
+            className="relative flex min-h-[210px] w-full shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[22px] bg-[#0B0F1A] p-6 sm:w-[calc(50%-11px)] sm:p-[30px]"
           >
             {banner.imageUrl ? (
               <>
                 <ShopImage
                   src={banner.imageUrl}
                   alt=""
-                  sizes="(max-width: 640px) 86vw, 560px"
-                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, 560px"
+                  className="object-cover object-top"
                 />
                 <span className="absolute inset-0 bg-gradient-to-t from-[#0B0F1A]/90 via-[#0B0F1A]/55 to-[#0B0F1A]/20" />
               </>
@@ -71,6 +72,6 @@ export default function Banners({ banners, products }: Props) {
           </Box>
         );
       })}
-    </div>
+    </BannerCarousel>
   );
 }
