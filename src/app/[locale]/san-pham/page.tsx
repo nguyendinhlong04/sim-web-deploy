@@ -1,35 +1,104 @@
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import CategoryTabs from "@/components/shop/CategoryTabs";
+import { ChevronRight } from "lucide-react";
 import PageHeading from "@/components/shop/PageHeading";
+import { categoryIcon } from "@/components/shop/ProductCard";
 import ProductGrid from "@/components/shop/ProductGrid";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 import { localizedAlternates } from "@/lib/seo";
 import { getCategories, getProducts } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
 export async function generateMetadata({ params: { locale } }: Props) {
-  const t = await getTranslations({ locale, namespace: "Shop" });
+  const t = await getTranslations({ locale, namespace: "Products" });
   return {
-    title: t("allProducts"),
+    title: t("catalogTitle"),
     alternates: localizedAlternates(locale, "/san-pham"),
   };
 }
 
 export default async function ProductsPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
-  const [t, categories, products] = await Promise.all([
-    getTranslations({ locale, namespace: "Shop" }),
+  const [t, home, allCategories, products] = await Promise.all([
+    getTranslations({ locale, namespace: "Products" }),
+    getTranslations({ locale, namespace: "Home" }),
     getCategories(locale),
     getProducts(locale),
   ]);
+  // SIM and electricity have their own entries in the main menu.
+  const categories = allCategories.filter(
+    (c) => c.key !== "sim" && c.key !== "electricity" && c.productCount > 0,
+  );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="space-y-12">
       <RefreshIfStale renderedAt={Date.now()} />
-      <PageHeading title={t("allProducts")} />
-      <CategoryTabs categories={categories} />
-      <ProductGrid products={products} />
+      <div>
+        <Breadcrumb
+          items={[
+            { label: t("home"), href: `/${locale}` },
+            { label: t("title") },
+          ]}
+        />
+        <div className="mt-5">
+          <PageHeading
+            eyebrow={home("techEyebrow")}
+            title={t("catalogTitle")}
+          />
+        </div>
+        <div className="mt-[30px] grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-3">
+          {categories.map((category) => {
+            const Icon = categoryIcon(category.key);
+            return (
+              <Link
+                key={category.key}
+                href={`/${locale}/san-pham/${category.key}`}
+                prefetch={false}
+                className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#ECEEF2] bg-white px-3.5 py-4 transition-all duration-200 hover:-translate-y-[2px] hover:border-accent/40 hover:shadow-[0_14px_28px_-20px_rgba(16,24,40,.3)] sm:px-[18px]"
+              >
+                <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-accent/[.08] text-accent">
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={1.6} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-[1.25] text-ink">
+                    {category.name}
+                  </span>
+                  <span className="mt-[3px] block font-mono text-[10px] text-[#9AA3B2]">
+                    {category.productCount}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {categories.map((category) => (
+        <section key={category.key}>
+          <div className="flex items-center justify-between gap-4 border-b border-line-soft pb-5">
+            <h2 className="text-2xl font-semibold tracking-[-.025em] text-ink">
+              {category.name}
+            </h2>
+            <Link
+              href={`/${locale}/san-pham/${category.key}`}
+              prefetch={false}
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-accent transition hover:text-accent-dark"
+            >
+              {t("viewAll")}
+              <ChevronRight className="h-4 w-4" strokeWidth={2} />
+            </Link>
+          </div>
+          <div className="mt-[26px]">
+            <ProductGrid
+              products={products
+                .filter((p) => p.categoryKey === category.key)
+                .slice(0, 4)}
+            />
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

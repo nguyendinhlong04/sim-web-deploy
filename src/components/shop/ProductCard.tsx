@@ -1,80 +1,121 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { ImageOff, Star, Wifi, Zap } from "lucide-react";
-import FlashNote from "./FlashNote";
+import { Laptop, Smartphone, Tablet, Wifi, Zap } from "lucide-react";
 import Price from "./Price";
 import ShopImage from "./ShopImage";
 import { productPath, yen } from "@/lib/format";
+import { simFacts } from "@/lib/sim";
 import type { ProductCardData } from "@/lib/simcard";
+
+const ICONS: Record<string, typeof Smartphone> = {
+  electricity: Zap,
+  fixed_broadband: Wifi,
+  home_wifi: Wifi,
+  pocket_wifi: Wifi,
+  tablet: Tablet,
+  laptop: Laptop,
+};
+
+export function categoryIcon(key: string) {
+  return ICONS[key] ?? Smartphone;
+}
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const t = useTranslations("Shop");
+  const common = useTranslations("Common");
   const locale = useLocale();
-  const soldOut = product.inStock === false;
-  const plans = product.planSummary;
-  // Some electricity and fibre plans have no photo in SimCard.
-  const Placeholder =
-    { electricity: Zap, fixed_broadband: Wifi }[product.categoryKey] ?? ImageOff;
+  const isSim = product.categoryKey === "sim";
+  const sim = isSim ? simFacts(product.name) : null;
+  const Icon = categoryIcon(product.categoryKey);
+  const { flashFirstPayment: flashPrice, planSummary } = product;
+  const badge = product.flash
+    ? { text: t("flashSale"), className: "bg-danger" }
+    : product.badges.includes("sale")
+      ? { text: common("sale"), className: "bg-accent" }
+      : product.badges.includes("new")
+        ? { text: t("new"), className: "bg-[#0B0F1A]" }
+        : null;
 
   return (
     <Link
       href={productPath(locale, product)}
       prefetch={false}
-      className={`flex flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow hover:shadow-pop ${soldOut ? "opacity-60" : ""}`}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-card border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)] ${product.inStock === false ? "opacity-60" : ""}`}
     >
-      <div className="relative aspect-square bg-white">
-        {!product.imageUrl && (
-          <span className="grid h-full place-items-center bg-accent/5 text-accent">
-            <Placeholder size={44} strokeWidth={1.5} />
-          </span>
-        )}
-        {product.imageUrl && (
+      <div
+        className={`relative aspect-square overflow-hidden ${product.imageUrl ? "bg-white" : "bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]"}`}
+      >
+        {product.imageUrl ? (
           <ShopImage
             src={product.imageUrl}
             alt={product.name}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
-            className="object-contain p-3"
+            className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
           />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Icon className="h-12 w-12 text-[#C2CAD6]" strokeWidth={1.3} />
+          </div>
         )}
-        <div className="absolute left-3 top-3 flex gap-1.5">
-          {product.badges.includes("sale") && (
-            <span className="rounded-badge bg-danger px-2.5 py-1 text-[11px] font-semibold text-white">
-              {t("sale")}
-            </span>
-          )}
-          {product.badges.includes("new") && (
-            <span className="rounded-badge bg-ok px-2.5 py-1 text-[11px] font-semibold text-white">
-              {t("new")}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-2 border-t border-line-soft p-4">
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">
-          {product.name}
-        </h3>
-        {product.ratingAvg !== null && product.ratingCount !== null && (
-          <span className="flex items-center gap-1 text-xs text-ink-2">
-            <Star size={13} className="fill-warn text-warn" />
-            {product.ratingAvg} ({product.ratingCount})
+        {badge && (
+          <span
+            className={`absolute left-3 top-3 rounded-md px-2 py-[3px] font-mono text-[10px] font-semibold tracking-[.04em] text-white ${badge.className}`}
+          >
+            {badge.text}
           </span>
         )}
-        <div className="mt-auto flex flex-col gap-1.5">
+        {sim?.data ? (
+          <span className="absolute bottom-3 right-3 rounded-md bg-white/[.88] px-2 py-[3px] font-mono text-[10px] font-medium text-ink-2">
+            {sim.data}
+          </span>
+        ) : (
+          product.ratingAvg !== null && (
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-[3px] rounded-md bg-white/[.88] px-2 py-[3px] font-mono text-[10px] font-medium text-ink-2">
+              <span className="text-accent">★</span>
+              {product.ratingAvg.toFixed(1)}
+            </span>
+          )
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-4 sm:p-[18px]">
+        {(sim?.carrier ?? product.brand) && (
+          <span
+            className={`font-mono text-[10px] uppercase tracking-[.05em] ${isSim ? "text-accent" : "text-[#9AA3B2]"}`}
+          >
+            {sim?.carrier ?? product.brand}
+          </span>
+        )}
+        <h3 className="mt-2 line-clamp-3 text-[15.5px] font-semibold leading-[1.3] text-ink">
+          {product.name}
+        </h3>
+        <div className="mt-auto pt-[13px]">
           <Price {...product} />
-          {product.promotion ? (
-            <p className="text-[13px] text-ok">{product.promotion}</p>
-          ) : (
-            plans?.prepaidFrom != null && (
-              <p className="text-[13px] text-ink-2">
-                {t("prepaidFrom", { amount: yen(plans.prepaidFrom) })}
-                {plans.maxSaving != null &&
-                  ` · ${t("saveUpTo", { amount: yen(plans.maxSaving) })}`}
-              </p>
-            )
+          {flashPrice && (
+            <p className="mt-1.5 text-xs leading-[1.45] text-[#697186]">
+              {t("firstPayment")}{" "}
+              <b className="font-semibold text-danger">
+                {yen(flashPrice.price)}
+              </b>
+              {flashPrice.originalPrice !== null && (
+                <s className="ml-1 text-[#A6AEBB]">
+                  {yen(flashPrice.originalPrice)}
+                </s>
+              )}
+            </p>
           )}
-          {product.flash && <FlashNote flash={product.flash} />}
-          {soldOut && (
-            <p className="text-[13px] font-semibold text-danger">
+          {planSummary?.prepaidFrom != null && (
+            <p className="mt-1.5 text-xs leading-[1.45] text-[#697186]">
+              {t("prepaidFrom", { amount: yen(planSummary.prepaidFrom) })}
+              {planSummary.maxSaving !== null && (
+                <span className="text-ok">
+                  {" · "}
+                  {t("saveUpTo", { amount: yen(planSummary.maxSaving) })}
+                </span>
+              )}
+            </p>
+          )}
+          {product.inStock === false && (
+            <p className="mt-1.5 text-xs font-semibold text-danger">
               {t("soldOut")}
             </p>
           )}

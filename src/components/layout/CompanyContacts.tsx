@@ -32,17 +32,21 @@ export default function CompanyContacts({ company }: { company: Company }) {
   ].filter((row) => !!row);
 
   return (
-    <ul className="grid max-w-[760px] gap-3 sm:grid-cols-2">
+    <ul className="flex flex-col gap-3.5">
       {rows.map(({ Icon, label, value, href }) => (
         <li key={label}>
           <a
             href={href}
-            className="flex h-full items-center gap-4 rounded-[16px] border border-line bg-surface p-5 transition-colors hover:border-accent"
+            className="flex items-center gap-[15px] rounded-[16px] border border-[#ECEEF2] bg-white p-5 transition-colors hover:border-accent/40"
           >
-            <Icon size={21} className="shrink-0 text-accent" />
-            <span>
-              <span className="block text-[13px] text-ink-2">{label}</span>
-              <span className="block text-[15px] font-semibold text-ink">
+            <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[13px] bg-accent/[.08] text-accent">
+              <Icon size={21} strokeWidth={1.7} />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-mono text-[10px] uppercase text-[#9AA3B2]">
+                {label}
+              </span>
+              <span className="mt-[3px] block break-words text-[16px] font-semibold text-ink">
                 {value}
               </span>
             </span>

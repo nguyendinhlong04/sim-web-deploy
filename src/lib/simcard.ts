@@ -48,6 +48,8 @@ export type ProductCardData = {
   promotion: string | null;
   /** null = the shop does not check stock for this product. */
   inStock: boolean | null;
+  /** Flash-sale price of a monthly product, paid on delivery. */
+  flashFirstPayment?: { price: number; originalPrice: number | null };
 };
 
 export type PlanOption = {
@@ -176,6 +178,28 @@ export type Company = {
   email: string | null;
   storeUrls: { ios: string | null; android: string | null };
   links: { label: string; url: string }[];
+  /** App features staff have switched on or off, by flag name. */
+  features: Record<string, boolean>;
+};
+
+export type Reviews = {
+  items: {
+    id: number;
+    rating: number;
+    title: string | null;
+    body: string | null;
+    imageUrls: string[];
+    customerDisplayName: string | null;
+    verifiedPurchase: boolean;
+    createdAt: string;
+    staffReply: { body: string; createdAt: string } | null;
+  }[];
+  summary: {
+    avg: number;
+    count: number;
+    /** Number of reviews with 1, 2, 3, 4 and 5 stars. */
+    histogram: number[];
+  };
 };
 
 export type Faq = { id: number; question: string; answer: string };
@@ -186,13 +210,14 @@ export function apiLang(locale: string): string {
 }
 
 /**
- * Returns null on 404. Any other failure throws, so a page being regenerated
+ * Returns null on 404 and `nullStatuses`. Any other failure throws, so a page being regenerated
  * keeps its last good version instead of caching an empty one.
  */
 async function get<T>(
   path: string,
   params: Record<string, string>,
-  revalidate = 60
+  revalidate = 60,
+  nullStatuses: number[] = [],
 ): Promise<T | null> {
   const url = `${SIMCARD_URL}/api/app${path}?${new URLSearchParams(params)}`;
   const request = () =>
@@ -202,14 +227,12 @@ async function get<T>(
     });
   // One retry: a single stalled connection should not become an error page.
   const res = await request().catch(request);
-  if (res.status === 404) return null;
+  if (res.status === 404 || nullStatuses.includes(res.status)) return null;
   if (!res.ok) throw new Error(`SimCard API ${res.status}: ${path}`);
   return res.json() as Promise<T>;
 }
 
-async function getRequired<T>(
-  ...args: Parameters<typeof get>
-): Promise<T> {
+async function getRequired<T>(...args: Parameters<typeof get>): Promise<T> {
   const data = await get<T>(...args);
   if (data === null) throw new Error(`SimCard API 404: ${args[0]}`);
   return data;
@@ -226,6 +249,7 @@ export function getCategories(locale: string) {
 }
 
 export async function getProducts(locale: string, category = "all") {
+  const { flashSales } = await getHome(locale);
   const items: ProductCardData[] = [];
   for (let page = 1; ; page++) {
     const res = await getRequired<{
@@ -238,8 +262,21 @@ export async function getProducts(locale: string, category = "all") {
       size: "50",
     });
     items.push(...res.items);
-    if (!res.hasMore) return items;
+    if (!res.hasMore) break;
   }
+  return items.map((product) => {
+    // The product list says a flash sale is on, but not its price.
+    const sale = flashSales.find((s) => s.productId === product.id);
+    return sale && product.priceUnit === "month" && sale.priceUnit === "once"
+      ? {
+          ...product,
+          flashFirstPayment: {
+            price: sale.price,
+            originalPrice: sale.originalPrice,
+          },
+        }
+      : product;
+  });
 }
 
 export function getProduct(locale: string, id: string) {
@@ -248,11 +285,21 @@ export function getProduct(locale: string, id: string) {
   });
 }
 
+/** Approved reviews; null when staff have turned reviews off in the app. */
+export function getReviews(locale: string, productId: number) {
+  return get<Reviews>(
+    `/products/${productId}/reviews`,
+    { lang: apiLang(locale), size: "20" },
+    300,
+    [403],
+  );
+}
+
 export async function getNews(locale: string): Promise<NewsCard[]> {
   const res = await getRequired<{ lead: NewsCard | null; latest: NewsCard[] }>(
     "/news",
     { lang: apiLang(locale), size: "50" },
-    300
+    300,
   );
   return res.lead ? [res.lead, ...res.latest] : res.latest;
 }
@@ -261,7 +308,7 @@ export function getArticle(locale: string, slug: string) {
   return get<NewsArticle>(
     `/news/${encodeURIComponent(slug)}`,
     { lang: apiLang(locale) },
-    300
+    300,
   );
 }
 
@@ -269,7 +316,7 @@ export async function getEvents(locale: string) {
   const res = await getRequired<{ items: ShopEvent[] }>(
     "/events",
     { lang: apiLang(locale) },
-    300
+    300,
   );
   return res.items;
 }
@@ -278,7 +325,7 @@ export function getContentPage(locale: string, slug: string) {
   return get<{ title: string; body: string }>(
     `/content/${slug}`,
     { lang: apiLang(locale) },
-    300
+    300,
   );
 }
 
@@ -286,7 +333,7 @@ export async function getFaqs(locale: string) {
   const res = await getRequired<{ faqs: Faq[] }>(
     "/support",
     { lang: apiLang(locale) },
-    300
+    300,
   );
   return res.faqs;
 }
@@ -311,6 +358,7 @@ export async function getCompany(): Promise<Company> {
     supportEmail: string | null;
     storeUrls: Company["storeUrls"];
     contacts: Record<string, string | null>;
+    features: Record<string, boolean>;
   }>("/public/bootstrap", { lang: "ja" });
 
   return {
@@ -320,6 +368,7 @@ export async function getCompany(): Promise<Company> {
     hotline: res.hotline?.number ?? null,
     email: res.supportEmail,
     storeUrls: res.storeUrls,
+    features: res.features,
     links: Object.entries(CONTACT_LABELS).flatMap(([key, label]) => {
       const url = res.contacts[key];
       return url ? [{ label, url }] : [];

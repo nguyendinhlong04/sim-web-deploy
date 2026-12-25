@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
-import { GET_APP_URL, type Company } from "@/lib/simcard";
+import FooterAppLinks from "./FooterAppLinks";
+import type { Company } from "@/lib/simcard";
 
 type FooterProps = {
   locale: string;
@@ -11,7 +12,6 @@ type FooterProps = {
 export default function Footer({ locale, company }: FooterProps) {
   const t = useTranslations("Footer");
   const tNav = useTranslations("Nav");
-  const tShop = useTranslations("Shop");
   const year = new Date().getFullYear();
 
   return (
@@ -107,18 +107,11 @@ export default function Footer({ locale, company }: FooterProps) {
       </div>
 
       <div className="mx-auto w-full max-w-container px-4 pb-9 sm:px-8">
-        <div className="flex items-center justify-between border-t border-line-soft pt-[22px]">
+        <div className="flex items-center justify-between gap-4 border-t border-line-soft pt-[22px]">
           <span className="font-mono text-[11px] text-[#A6AEBB]">
             © {year} {company.name}
           </span>
-          <a
-            href={GET_APP_URL}
-            target="_blank"
-            rel="noopener"
-            className="text-sm font-semibold text-accent hover:text-accent-dark"
-          >
-            {tShop("getApp")}
-          </a>
+          <FooterAppLinks />
         </div>
       </div>
     </footer>

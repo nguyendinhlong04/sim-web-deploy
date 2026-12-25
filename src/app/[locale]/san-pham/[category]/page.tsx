@@ -1,10 +1,10 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import CategoryTabs from "@/components/shop/CategoryTabs";
 import PageHeading from "@/components/shop/PageHeading";
-import ProductGrid from "@/components/shop/ProductGrid";
+import ProductBrowser from "@/components/shop/ProductBrowser";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 import { localizedAlternates } from "@/lib/seo";
 import { getCategories, getProducts } from "@/lib/simcard";
 
@@ -17,7 +17,9 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params: { locale, category } }: Props) {
+export async function generateMetadata({
+  params: { locale, category },
+}: Props) {
   const categories = await loadCategories(locale);
   return {
     title: categories.find((c) => c.key === category)?.name,
@@ -33,21 +35,41 @@ export default async function CategoryPage({
   const current = categories.find((c) => c.key === category);
   if (!current) notFound();
 
-  const [t, products] = await Promise.all([
-    getTranslations({ locale, namespace: "Shop" }),
+  const isSim = category === "sim";
+  const [nav, pages, t, products] = await Promise.all([
+    getTranslations({ locale, namespace: "Nav" }),
+    getTranslations({ locale, namespace: "Pages" }),
+    getTranslations({ locale, namespace: "Products" }),
     getProducts(locale, category),
   ]);
+  const crumbs = [{ label: nav("home"), href: `/${locale}` }];
 
   return (
-    <div className="flex flex-col gap-8">
+    <section>
       <RefreshIfStale renderedAt={Date.now()} />
-      <PageHeading title={current.name} />
-      <CategoryTabs categories={categories} current={category} />
-      {products.length > 0 ? (
-        <ProductGrid products={products} />
-      ) : (
-        <p className="py-16 text-center text-ink-2">{t("noProducts")}</p>
-      )}
-    </div>
+      <Breadcrumb
+        items={
+          isSim
+            ? [...crumbs, { label: nav("sim") }]
+            : [
+                ...crumbs,
+                { label: t("title"), href: `/${locale}/san-pham` },
+                { label: current.name },
+              ]
+        }
+      />
+      <div className="mt-5">
+        {isSim ? (
+          <PageHeading
+            eyebrow={pages("simEyebrow")}
+            title={pages("sim")}
+            description={pages("simDesc")}
+          />
+        ) : (
+          <PageHeading eyebrow={t("title")} title={current.name} />
+        )}
+      </div>
+      <ProductBrowser products={products} isSim={isSim} />
+    </section>
   );
 }

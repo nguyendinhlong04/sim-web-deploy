@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ChevronDown } from "lucide-react";
 import CompanyContacts from "@/components/layout/CompanyContacts";
 import OrderButtons from "@/components/shop/OrderButtons";
 import PageHeading from "@/components/shop/PageHeading";
@@ -25,29 +26,46 @@ export default async function ContactPage({ params: { locale } }: Props) {
   ]);
 
   return (
-    <div className="flex flex-col gap-10">
-      <PageHeading title={t("contactTitle")} description={tShop("contactDesc")} />
-      <OrderButtons />
-      <CompanyContacts company={company} />
-      {faqs.length > 0 && (
-        <section className="max-w-[760px]">
-          <h2 className="mb-4 text-[22px] font-semibold tracking-[-.02em] text-ink">
-            {tShop("faq")}
-          </h2>
-          <div className="divide-y divide-line-soft border-y border-line-soft">
-            {faqs.map((faq) => (
-              <details key={faq.id} className="py-4">
-                <summary className="cursor-pointer text-[15px] font-semibold text-ink">
-                  {faq.question}
-                </summary>
-                <p className="mt-3 whitespace-pre-line text-[15px] leading-[1.7] text-ink-2">
-                  {faq.answer}
-                </p>
-              </details>
-            ))}
+    <section>
+      <PageHeading
+        eyebrow={t("contact")}
+        title={t("contactTitle")}
+        description={tShop("contactDesc")}
+      />
+      <div className="mt-9 grid items-start gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+        <CompanyContacts company={company} />
+        <div className="flex min-w-0 flex-col gap-8">
+          <div className="rounded-[22px] border border-[#ECEEF2] bg-white p-6 sm:p-[30px]">
+            <h2 className="mb-5 text-[20px] font-semibold tracking-[-.01em] text-ink">
+              {t("contactFormTitle")}
+            </h2>
+            <OrderButtons />
           </div>
-        </section>
-      )}
-    </div>
+          {faqs.length > 0 && (
+            <div>
+              <h2 className="font-mono text-xs uppercase tracking-[.16em] text-[#9AA3B2]">
+                {t("dienFaq")}
+              </h2>
+              <div className="mt-5 divide-y divide-[#F4F5F8] overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+                {faqs.map((faq) => (
+                  <details key={faq.id} className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0">{faq.question}</span>
+                      <ChevronDown
+                        className="h-5 w-5 shrink-0 text-[#9AA3B2] transition-transform group-open:rotate-180"
+                        strokeWidth={2}
+                      />
+                    </summary>
+                    <p className="whitespace-pre-line px-5 pb-5 text-sm leading-[1.65] text-ink-2">
+                      {faq.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

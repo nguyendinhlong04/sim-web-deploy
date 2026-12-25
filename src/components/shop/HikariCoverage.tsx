@@ -38,7 +38,11 @@ export default function HikariCoverage({ productId }: { productId: number }) {
       if (res.ok) setCoverage(await res.json());
       else
         setError(
-          t(res.status === 400 || res.status === 404 ? "postalNotFound" : "tryAgain")
+          t(
+            res.status === 400 || res.status === 404
+              ? "postalNotFound"
+              : "tryAgain",
+          ),
         );
     } catch {
       setError(t("tryAgain"));
@@ -48,7 +52,10 @@ export default function HikariCoverage({ productId }: { productId: number }) {
   }
 
   return (
-    <form onSubmit={check} className="rounded-input bg-line-soft p-4">
+    <form
+      onSubmit={check}
+      className="rounded-[18px] border border-accent/[.14] bg-accent/5 p-5"
+    >
       <label htmlFor="hikari-postal" className="text-sm font-semibold text-ink">
         {t("checkArea")}
       </label>
@@ -61,11 +68,11 @@ export default function HikariCoverage({ productId }: { productId: number }) {
           autoComplete="postal-code"
           placeholder="123-4567"
           required
-          className="h-11 min-w-0 flex-1 rounded-input border border-line bg-white px-3 text-base text-ink outline-none focus:border-accent"
+          className="h-12 min-w-0 flex-1 rounded-[13px] border border-line bg-white px-3 text-base text-ink outline-none focus:border-accent"
         />
         <button
           disabled={busy}
-          className="h-11 rounded-input bg-ink px-5 text-sm font-semibold text-white disabled:opacity-50"
+          className="h-12 shrink-0 rounded-[13px] bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark disabled:opacity-50"
         >
           {t("check")}
         </button>

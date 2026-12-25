@@ -36,7 +36,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
 
   const links = [
     ...navLinks(locale, t),
-    { href: `/${locale}/lien-he`, label: t("contact") },
+    { href: `/${locale}/lien-he`, label: t("contact"), icon: "✉️" },
   ];
 
   const isActive = (link: { href: string; exact?: boolean }) =>
@@ -84,21 +84,29 @@ export default function MobileNav({ locale }: MobileNavProps) {
       <div
         ref={menuRef}
         className={`fixed left-0 right-0 z-50 border-b border-line bg-white shadow-pop transition-all duration-300 ease-out ${
-          open
-            ? "translate-y-0 opacity-100"
-            : "-translate-y-full opacity-0"
+          open ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         }`}
         style={{ top: 0 }}
       >
         {/* Panel header */}
         <div className="flex items-center justify-between border-b border-line-soft px-5 py-3">
-          <span className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">{common("menu")}</span>
+          <span className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">
+            {common("menu")}
+          </span>
           <button
             onClick={close}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-line-soft hover:text-ink"
             aria-label="Close menu"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <path d="M4 4l8 8M12 4l-8 8" />
             </svg>
           </button>
@@ -120,6 +128,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
                 animationDelay: open ? `${i * 40}ms` : "0ms",
               }}
             >
+              <span className="text-base">{link.icon}</span>
               <span>{link.label}</span>
               {isActive(link) && (
                 <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />

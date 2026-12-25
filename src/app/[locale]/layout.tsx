@@ -1,10 +1,15 @@
 import dynamic from "next/dynamic";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import {
+  getMessages,
+  getTranslations,
+  setRequestLocale,
+} from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { StoreUrlsProvider } from "@/components/shop/StoreLinks";
 import SiteStructuredData from "@/components/seo/SiteStructuredData";
 import { getCompany } from "@/lib/simcard";
 import { SITE_URL, ogLocale } from "@/lib/seo";
@@ -69,14 +74,19 @@ export default async function LocaleLayout({
 
   const [messages, company] = await Promise.all([getMessages(), getCompany()]);
 
-  const chatTranslations = (messages as Record<string, Record<string, string>>).Chat || {};
+  const chatTranslations =
+    (messages as Record<string, Record<string, string>>).Chat || {};
 
   return (
     <NextIntlClientProvider locale={params.locale} messages={messages}>
       <SiteStructuredData locale={params.locale} company={company} />
       <Header locale={params.locale} company={company} />
-      <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">{children}</main>
-      <Footer locale={params.locale} company={company} />
+      <StoreUrlsProvider value={company.storeUrls}>
+        <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">
+          {children}
+        </main>
+        <Footer locale={params.locale} company={company} />
+      </StoreUrlsProvider>
       <ChatWidget
         locale={params.locale}
         translations={{
@@ -88,13 +98,16 @@ export default async function LocaleLayout({
             chatTranslations.preChatSubtitle ||
             "Fill in your details or skip to start chatting right away.",
           preChatName: chatTranslations.preChatName || "Your name (optional)",
-          preChatEmail: chatTranslations.preChatEmail || "Your email (optional)",
+          preChatEmail:
+            chatTranslations.preChatEmail || "Your email (optional)",
           startChat: chatTranslations.startChat || "Start chat",
           skip: chatTranslations.skip || "Skip",
           ratingTitle: chatTranslations.ratingTitle || "Rate this conversation",
-          ratingThanks: chatTranslations.ratingThanks || "Thank you for your feedback!",
+          ratingThanks:
+            chatTranslations.ratingThanks || "Thank you for your feedback!",
           connecting: chatTranslations.connecting || "Connecting...",
-          sendFailed: chatTranslations.sendFailed || "Failed to send — tap to retry",
+          sendFailed:
+            chatTranslations.sendFailed || "Failed to send — tap to retry",
         }}
       />
     </NextIntlClientProvider>

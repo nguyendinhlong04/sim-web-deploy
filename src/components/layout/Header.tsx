@@ -21,10 +21,13 @@ export default function Header({ locale, company }: HeaderProps) {
       {/* Utility bar */}
       {(company.address || company.hotline) && (
         <div className="border-b border-line-soft bg-surface">
-          <div className="mx-auto flex w-full max-w-container items-center justify-between gap-6 px-4 py-2 text-xs text-ink-2 sm:px-8">
+          <div className="mx-auto flex w-full max-w-container items-center justify-between gap-6 px-4 py-2 font-mono text-[11px] tracking-[.04em] text-ink-3 sm:px-8">
             <span className="hidden truncate sm:inline">{company.address}</span>
             {company.hotline && (
-              <a href={`tel:${company.hotline}`} className="shrink-0 hover:text-ink">
+              <a
+                href={`tel:${company.hotline}`}
+                className="shrink-0 hover:text-ink"
+              >
                 {company.hotline}
               </a>
             )}

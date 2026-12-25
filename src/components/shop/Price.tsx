@@ -5,33 +5,29 @@ type Props = {
   price: number;
   originalPrice: number | null;
   priceUnit: "month" | "once" | "none";
-  large?: boolean;
 };
 
-export default function Price({ price, originalPrice, priceUnit, large }: Props) {
+/** Price line of a product card. */
+export default function Price({ price, originalPrice, priceUnit }: Props) {
   const t = useTranslations("Shop");
   // Electricity has no single price; it depends on area and usage.
   if (priceUnit === "none") {
     return (
-      <span className="text-sm font-semibold text-accent">
+      <span className="text-[13px] font-medium leading-[1.4] text-accent">
         {t("priceByUsage")}
       </span>
     );
   }
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2">
-      <span
-        className={`font-semibold tracking-[-.02em] text-ink ${large ? "text-[32px]" : "text-lg"}`}
-      >
+    <span className="flex flex-wrap items-baseline gap-1.5">
+      <span className="text-xl font-semibold tracking-[-.02em] text-ink">
         {yen(price)}
-        {priceUnit === "month" && (
-          <span className="text-[.6em] font-medium text-ink-2">
-            {t("perMonth")}
-          </span>
-        )}
       </span>
+      {priceUnit === "month" && (
+        <span className="text-xs text-[#A6AEBB]">{t("perMonth")}</span>
+      )}
       {originalPrice !== null && (
-        <s className="text-sm text-ink-3">{yen(originalPrice)}</s>
+        <s className="text-xs text-[#A6AEBB]">{yen(originalPrice)}</s>
       )}
     </span>
   );
