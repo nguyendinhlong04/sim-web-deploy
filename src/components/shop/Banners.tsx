@@ -34,7 +34,7 @@ export default function Banners({ banners, products }: Props) {
               href,
               ...(external && { target: "_blank", rel: "noopener" }),
             })}
-            className="relative flex min-h-[210px] w-full shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[22px] bg-[#0B0F1A] p-6 sm:w-[calc(50%-11px)] sm:p-[30px]"
+            className="relative flex min-h-[210px] lg:min-h-[260px] w-full shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[22px] bg-[#0B0F1A] p-6 sm:w-[calc(50%-11px)] sm:p-[30px]"
           >
             {banner.imageUrl ? (
               <>
