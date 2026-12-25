@@ -12,4 +12,5 @@ design-reference/
 
 .vercel
 .env*
-.claude/
+.claude/*
+!.claude/skills/
