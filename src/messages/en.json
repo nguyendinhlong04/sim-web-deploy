@@ -14,9 +14,6 @@
     "heroSubtitle": "Smart electricity, stable Home WiFi, and flexible SIM plans.",
     "newsTitle": "Latest News",
     "cta": "Contact us",
-    "aboutTitle": "About us",
-    "aboutHeadline": "Standing with our community in Japan",
-    "aboutDesc": "Experienced team committed to service quality.",
     "ctaButton": "Contact us now",
     "catSim": "Budget SIM",
     "catPocketWifi": "Pocket WiFi",
@@ -152,7 +149,6 @@
     "perMonth": "/mo"
   },
   "Pages": {
-    "about": "About the company",
     "contact": "Contact",
     "news": "News",
     "noPostsAvailable": "No posts available at the moment.",
@@ -247,5 +243,105 @@
     "loading": "Building the 3D model",
     "scroll": "Scroll down to explore",
     "close": "Close"
+  },
+  "About": {
+    "title": "About SKY MOBILE",
+    "slogan": "Service without barriers — experience without limits",
+    "visionTitle": "Vision",
+    "vision": "To be the number-one platform for telecommunications and essential services for the foreign community in Japan. SKY MOBILE is building a complete ecosystem where every need of a newcomer — connectivity, devices and daily life — is met quickly, reliably and in full.",
+    "missionTitle": "Mission",
+    "mission": "To remove the language barrier and the difficulty of accessing basic services in Japan. We deliver telecom, electronics and energy solutions at the best possible cost, standing beside newcomers as they build a stable, comfortable life.",
+    "valuesTitle": "Core values",
+    "values": {
+      "v1": {
+        "title": "Empathy & care",
+        "desc": "We serve with real empathy for people far from home, with multilingual support so you always feel welcome."
+      },
+      "v2": {
+        "title": "Trust & quality",
+        "desc": "Lasting trust comes from consistent product quality, transparent processes and after-sales support that actually shows up."
+      },
+      "v3": {
+        "title": "Strong partnerships",
+        "desc": "We work with the largest telecom and energy groups in Japan to secure perks and the most competitive prices."
+      },
+      "v4": {
+        "title": "Innovation & variety",
+        "desc": "We keep refreshing our tech line-up and adding new services to match a community whose needs keep growing."
+      }
+    },
+    "ecoTitle": "The SKY MOBILE ecosystem",
+    "ecoIntro": "Run by a team of more than 150 people, our ecosystem covers what matters most in digital and everyday life.",
+    "eco": {
+      "telecom": {
+        "title": "Telecom solutions",
+        "desc": "Partnered with Softbank, Docomo and au — voice and data SIMs, pocket WiFi and high-speed Hikari fibre with no drop-outs."
+      },
+      "energy": {
+        "title": "Essential energy",
+        "desc": "Low-cost Tokusuru Denki electricity that trims the monthly bill for individuals and families alike."
+      },
+      "devices": {
+        "title": "Devices",
+        "desc": "Phones, laptops and other devices for study, work and entertainment."
+      }
+    },
+    "historyTitle": "Our journey",
+    "history": {
+      "h1": {
+        "year": "2018",
+        "title": "The beginning",
+        "desc": "SKY MOBILE was founded to solve how hard it was for newcomers to get telecom services in Japan — blocked by language and paperwork."
+      },
+      "h2": {
+        "year": "Growth",
+        "title": "A wider line-up",
+        "desc": "From SIM cards, the range quickly grew into pocket WiFi, home fibre, phones and laptops, backed by multilingual customer service."
+      },
+      "h3": {
+        "year": "Partnerships",
+        "title": "Strategic partner",
+        "desc": "We met strict standards to become an official distribution partner of major carriers and power providers."
+      },
+      "h4": {
+        "year": "Today",
+        "title": "A trusted name",
+        "desc": "More than 50,000 customers — not just a provider, but a support system and travelling companion for the foreign community building a life in Japan."
+      }
+    },
+    "stats": {
+      "staff": {
+        "value": "150+",
+        "label": "Staff"
+      },
+      "customers": {
+        "value": "50,000+",
+        "label": "Customers"
+      },
+      "founded": {
+        "value": "2018",
+        "label": "Founded"
+      },
+      "carriers": {
+        "value": "3",
+        "label": "Major carriers"
+      }
+    },
+    "legalTitle": "Legal",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "dataDeletion": "Data deletion",
+    "updatedOn": "Updated {date}",
+    "company": {
+      "title": "Company information",
+      "brand": "Brand",
+      "owner": "Owned by",
+      "address": "Address",
+      "phone": "Phone",
+      "storeSite": "Store website",
+      "companySite": "Company website",
+      "copy": "Copy",
+      "copied": "Copied"
+    }
   }
 }

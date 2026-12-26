@@ -14,9 +14,6 @@
     "heroSubtitle": "Listrik cerdas, WiFi Rumah stabil, dan paket SIM fleksibel.",
     "newsTitle": "Berita Terbaru",
     "cta": "Hubungi kami",
-    "aboutTitle": "Tentang kami",
-    "aboutHeadline": "Mendampingi komunitas kami di Jepang",
-    "aboutDesc": "Tim berpengalaman yang berkomitmen pada kualitas layanan.",
     "ctaButton": "Hubungi kami sekarang",
     "catSim": "SIM murah",
     "catPocketWifi": "WiFi portabel",
@@ -152,7 +149,6 @@
     "perMonth": "/bln"
   },
   "Pages": {
-    "about": "Tentang perusahaan",
     "contact": "Hubungi Kami",
     "news": "Berita",
     "noPostsAvailable": "Tidak ada artikel yang tersedia saat ini.",
@@ -247,5 +243,105 @@
     "loading": "Menyiapkan model 3D",
     "scroll": "Gulir ke bawah untuk menjelajah",
     "close": "Tutup"
+  },
+  "About": {
+    "title": "Tentang SKY MOBILE",
+    "slogan": "Layanan tanpa hambatan — pengalaman tanpa batas",
+    "visionTitle": "Visi",
+    "vision": "Menjadi platform telekomunikasi dan layanan penting nomor satu bagi komunitas warga asing di Jepang. SKY MOBILE membangun ekosistem lengkap, di mana kebutuhan komunikasi, perangkat, dan kehidupan sehari-hari pendatang bisa dipenuhi dengan cepat, terpercaya, dan tuntas.",
+    "missionTitle": "Misi",
+    "mission": "Menghapus hambatan bahasa dan kesulitan mengakses layanan dasar di Jepang. Kami menghadirkan telekomunikasi, elektronik, dan layanan energi dengan biaya paling optimal, mendampingi pendatang membangun hidup yang stabil dan nyaman.",
+    "valuesTitle": "Nilai inti",
+    "values": {
+      "v1": {
+        "title": "Empati & sepenuh hati",
+        "desc": "Kami melayani dengan empati kepada mereka yang jauh dari rumah, dengan dukungan multibahasa supaya kamu merasa seperti di rumah sendiri."
+      },
+      "v2": {
+        "title": "Terpercaya & berkualitas",
+        "desc": "Kepercayaan dibangun dari kualitas produk yang terjaga, proses transparan, dan layanan purnajual yang benar-benar hadir."
+      },
+      "v3": {
+        "title": "Kemitraan kuat",
+        "desc": "Kami bekerja bersama operator telekomunikasi dan perusahaan energi terbesar di Jepang untuk memberi keuntungan dan harga terbaik."
+      },
+      "v4": {
+        "title": "Inovasi & keberagaman",
+        "desc": "Kami terus memperbarui produk teknologi dan menambah layanan baru mengikuti kebutuhan komunitas."
+      }
+    },
+    "ecoTitle": "Ekosistem SKY MOBILE",
+    "ecoIntro": "Dijalankan oleh lebih dari 150 orang, ekosistem kami mencakup hal-hal paling penting untuk kehidupan digital dan sehari-hari.",
+    "eco": {
+      "telecom": {
+        "title": "Solusi telekomunikasi",
+        "desc": "Bermitra dengan Softbank, Docomo, dan au — SIM data/telepon, WiFi portabel, dan fiber Hikari berkecepatan tinggi tanpa putus."
+      },
+      "energy": {
+        "title": "Energi penting",
+        "desc": "Listrik Tokusuru Denki dengan harga hemat untuk menekan biaya bulanan perorangan maupun keluarga."
+      },
+      "devices": {
+        "title": "Perangkat teknologi",
+        "desc": "HP, laptop, dan perangkat lain untuk belajar, bekerja, dan hiburan."
+      }
+    },
+    "historyTitle": "Perjalanan kami",
+    "history": {
+      "h1": {
+        "year": "2018",
+        "title": "Awal mula",
+        "desc": "SKY MOBILE lahir untuk menjawab kesulitan pendatang mengakses layanan telekomunikasi di Jepang — yang terhambat bahasa dan prosedur rumit."
+      },
+      "h2": {
+        "year": "Berkembang",
+        "title": "Menambah layanan",
+        "desc": "Dari SIM, portofolio cepat meluas ke WiFi portabel, fiber rumah, HP, dan laptop, dengan layanan pelanggan multibahasa."
+      },
+      "h3": {
+        "year": "Kemitraan",
+        "title": "Mitra strategis",
+        "desc": "Memenuhi standar ketat untuk menjadi mitra distribusi resmi operator besar dan penyedia listrik."
+      },
+      "h4": {
+        "year": "Sekarang",
+        "title": "Jadi rujukan",
+        "desc": "Lebih dari 50,000 pelanggan — bukan cuma penyedia layanan, tapi sandaran dan teman perjalanan komunitas warga asing yang membangun hidup di Jepang."
+      }
+    },
+    "stats": {
+      "staff": {
+        "value": "150+",
+        "label": "Karyawan"
+      },
+      "customers": {
+        "value": "50,000+",
+        "label": "Pelanggan"
+      },
+      "founded": {
+        "value": "2018",
+        "label": "Tahun berdiri"
+      },
+      "carriers": {
+        "value": "3",
+        "label": "Operator besar"
+      }
+    },
+    "legalTitle": "Informasi hukum",
+    "privacy": "Kebijakan Privasi",
+    "terms": "Ketentuan Layanan",
+    "dataDeletion": "Penghapusan data",
+    "updatedOn": "Diperbarui {date}",
+    "company": {
+      "title": "Informasi perusahaan",
+      "brand": "Merek",
+      "owner": "Perusahaan pemilik",
+      "address": "Alamat",
+      "phone": "Telepon",
+      "storeSite": "Situs web toko",
+      "companySite": "Situs web perusahaan",
+      "copy": "Salin",
+      "copied": "Tersalin"
+    }
   }
 }

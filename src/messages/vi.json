@@ -14,9 +14,6 @@
     "heroSubtitle": "Cung cấp điện thông minh, Home WiFi ổn định và SIM data linh hoạt.",
     "newsTitle": "Tin tức mới nhất",
     "cta": "Liên hệ ngay",
-    "aboutTitle": "Về chúng tôi",
-    "aboutHeadline": "Đồng hành cùng người Việt tại Nhật Bản",
-    "aboutDesc": "Đội ngũ giàu kinh nghiệm, cam kết chất lượng dịch vụ.",
     "ctaButton": "Liên hệ ngay",
     "catSim": "SIM giá rẻ",
     "catPocketWifi": "WiFi bỏ túi",
@@ -152,7 +149,6 @@
     "perMonth": "/tháng"
   },
   "Pages": {
-    "about": "Về công ty",
     "contact": "Liên hệ",
     "news": "Tin tức",
     "noPostsAvailable": "Chưa có bài viết nào.",
@@ -247,5 +243,105 @@
     "loading": "Đang dựng mô hình 3D",
     "scroll": "Lăn chuột xuống để khám phá",
     "close": "Đóng"
+  },
+  "About": {
+    "title": "Về SKY MOBILE",
+    "slogan": "Dịch vụ không rào cản — Trải nghiệm không giới hạn",
+    "visionTitle": "Tầm nhìn",
+    "vision": "Trở thành nền tảng cung cấp dịch vụ viễn thông và tiện ích thiết yếu số 1 dành cho cộng đồng người nước ngoài tại Nhật Bản. SKY MOBILE hướng tới xây dựng một hệ sinh thái toàn diện, nơi mọi nhu cầu từ liên lạc, thiết bị công nghệ đến sinh hoạt thường ngày của người nhập cư đều được đáp ứng nhanh chóng, tin cậy và trọn vẹn.",
+    "missionTitle": "Sứ mệnh",
+    "mission": "Xóa bỏ rào cản ngôn ngữ và những khó khăn trong việc tiếp cận các dịch vụ cơ bản tại Nhật Bản. Chúng tôi cam kết mang đến các giải pháp viễn thông, thiết bị điện tử và dịch vụ năng lượng với chi phí tối ưu, đồng hành cùng người nhập cư xây dựng một cuộc sống ổn định, tiện nghi và phát triển.",
+    "valuesTitle": "Giá trị cốt lõi",
+    "values": {
+      "v1": {
+        "title": "Thấu hiểu & Tận tâm",
+        "desc": "Phục vụ bằng sự đồng cảm sâu sắc với người xa xứ, hỗ trợ đa ngôn ngữ tận tình để khách hàng luôn cảm thấy được chào đón như ở nhà."
+      },
+      "v2": {
+        "title": "Uy tín & Chất lượng",
+        "desc": "Xây dựng niềm tin bền vững qua chất lượng sản phẩm chuẩn mực, thủ tục minh bạch và hỗ trợ sau bán hàng chu đáo."
+      },
+      "v3": {
+        "title": "Hợp tác vững chắc",
+        "desc": "Bắt tay cùng các tập đoàn viễn thông và năng lượng lớn nhất Nhật Bản để mang lại đặc quyền, ưu đãi và mức giá cạnh tranh nhất."
+      },
+      "v4": {
+        "title": "Đổi mới & Đa dạng",
+        "desc": "Không ngừng cập nhật sản phẩm công nghệ và mở rộng dịch vụ mới để bắt kịp nhu cầu ngày càng phong phú của thị trường."
+      }
+    },
+    "ecoTitle": "Hệ sinh thái SKY MOBILE",
+    "ecoIntro": "Được vận hành bởi đội ngũ hơn 150 nhân sự chuyên nghiệp, hệ sinh thái của chúng tôi bao phủ những khía cạnh thiết yếu nhất cho đời sống số và sinh hoạt hàng ngày.",
+    "eco": {
+      "telecom": {
+        "title": "Giải pháp Viễn thông",
+        "desc": "Hợp tác cùng Softbank, Docomo, au — đa dạng SIM nghe gọi/data, WiFi cầm tay và cáp quang WiFi Home tốc độ cao, đường truyền xuyên suốt."
+      },
+      "energy": {
+        "title": "Năng lượng thiết yếu",
+        "desc": "Dịch vụ điện giá rẻ Tokusuru Denki, tối ưu chi phí sinh hoạt hàng tháng cho cá nhân và gia đình."
+      },
+      "devices": {
+        "title": "Thiết bị Công nghệ",
+        "desc": "Phân phối điện thoại, máy tính xách tay và thiết bị công nghệ cao, đáp ứng nhu cầu học tập, làm việc và giải trí."
+      }
+    },
+    "historyTitle": "Quá trình hình thành & phát triển",
+    "history": {
+      "h1": {
+        "year": "2018",
+        "title": "Đặt nền móng",
+        "desc": "SKY MOBILE thành lập với mục tiêu giải quyết khó khăn của người nhập cư khi tiếp cận dịch vụ viễn thông tại Nhật — vốn bị cản trở bởi rào cản ngôn ngữ và thủ tục phức tạp."
+      },
+      "h2": {
+        "year": "Phát triển",
+        "title": "Mở rộng danh mục",
+        "desc": "Từ SIM thẻ cốt lõi, nhanh chóng đa dạng hóa sang WiFi cầm tay, WiFi Home và thiết bị điện thoại, máy tính; kiện toàn dịch vụ khách hàng đa ngôn ngữ."
+      },
+      "h3": {
+        "year": "Đối tác",
+        "title": "Đối tác chiến lược",
+        "desc": "Đáp ứng các tiêu chuẩn khắt khe để trở thành đối tác phân phối chính thức của các nhà mạng hàng đầu và đơn vị cung cấp điện năng."
+      },
+      "h4": {
+        "year": "Hiện tại",
+        "title": "Khẳng định vị thế",
+        "desc": "Cán mốc hơn 50.000 khách hàng tin dùng — không chỉ là nhà cung cấp dịch vụ, mà là điểm tựa và người bạn đồng hành của cộng đồng người nước ngoài trên hành trình an cư, lập nghiệp tại Nhật."
+      }
+    },
+    "stats": {
+      "staff": {
+        "value": "150+",
+        "label": "Nhân sự"
+      },
+      "customers": {
+        "value": "50,000+",
+        "label": "Khách hàng"
+      },
+      "founded": {
+        "value": "2018",
+        "label": "Năm thành lập"
+      },
+      "carriers": {
+        "value": "3",
+        "label": "Nhà mạng lớn"
+      }
+    },
+    "legalTitle": "Pháp lý",
+    "privacy": "Chính sách bảo mật",
+    "terms": "Điều khoản dịch vụ",
+    "dataDeletion": "Hướng dẫn xoá dữ liệu",
+    "updatedOn": "Cập nhật ngày {date}",
+    "company": {
+      "title": "Thông tin doanh nghiệp",
+      "brand": "Thương hiệu",
+      "owner": "Công ty sở hữu",
+      "address": "Địa chỉ",
+      "phone": "Điện thoại",
+      "storeSite": "Trang web cửa hàng",
+      "companySite": "Trang web công ty",
+      "copy": "Sao chép",
+      "copied": "Đã chép"
+    }
   }
 }

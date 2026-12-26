@@ -14,9 +14,6 @@
     "heroSubtitle": "Matalinong kuryente, maaasahang Home WiFi, at flexible na SIM plans.",
     "newsTitle": "Pinakabagong Balita",
     "cta": "Makipag-ugnayan",
-    "aboutTitle": "Tungkol sa amin",
-    "aboutHeadline": "Kasama ng aming komunidad sa Japan",
-    "aboutDesc": "Karanasang koponan na dedikado sa kalidad ng serbisyo.",
     "ctaButton": "Makipag-ugnayan ngayon",
     "catSim": "Murang SIM",
     "catPocketWifi": "Pocket WiFi",
@@ -152,7 +149,6 @@
     "perMonth": "/buwan"
   },
   "Pages": {
-    "about": "Tungkol sa kumpanya",
     "contact": "Makipag-ugnayan",
     "news": "Balita",
     "noPostsAvailable": "Walang mga post sa ngayon.",
@@ -247,5 +243,105 @@
     "loading": "Inihahanda ang 3D model",
     "scroll": "Mag-scroll pababa para tumuklas",
     "close": "Isara"
+  },
+  "About": {
+    "title": "Tungkol sa SKY MOBILE",
+    "slogan": "Serbisyong walang hadlang — karanasang walang hangganan",
+    "visionTitle": "Bisyon",
+    "vision": "Maging numero unong plataporma ng telekomunikasyon at mahahalagang serbisyo para sa komunidad ng mga dayuhan sa Japan. Binubuo ng SKY MOBILE ang isang buong ekosistema kung saan ang pangangailangan sa komunikasyon, gadget at pang-araw-araw na buhay ng mga migrante ay natutugunan nang mabilis, maaasahan at kumpleto.",
+    "missionTitle": "Misyon",
+    "mission": "Alisin ang hadlang sa lengguwahe at ang hirap sa pag-access ng pangunahing serbisyo sa Japan. Nagbibigay kami ng telekomunikasyon, electronics at enerhiya sa pinakamainam na halaga, kasama ang mga migrante sa pagbuo ng matatag at komportableng buhay.",
+    "valuesTitle": "Pangunahing halaga",
+    "values": {
+      "v1": {
+        "title": "Malasakit at pag-unawa",
+        "desc": "Nagseserbisyo kami nang may pag-unawa sa mga malayo sa pamilya, may suporta sa iba-ibang lengguwahe para maramdaman mong tanggap ka."
+      },
+      "v2": {
+        "title": "Maaasahan at may kalidad",
+        "desc": "Ang tiwala ay nabubuo sa tamang kalidad ng produkto, malinaw na proseso at tunay na after-sales support."
+      },
+      "v3": {
+        "title": "Matatag na pakikipagtulungan",
+        "desc": "Katuwang namin ang pinakamalalaking telecom at power company sa Japan para sa mga perks at pinakamagandang presyo."
+      },
+      "v4": {
+        "title": "Inobasyon at pagkakaiba-iba",
+        "desc": "Patuloy naming inaayos ang linya ng produkto at nagdadagdag ng bagong serbisyo ayon sa pangangailangan ng komunidad."
+      }
+    },
+    "ecoTitle": "Ekosistema ng SKY MOBILE",
+    "ecoIntro": "Pinapatakbo ng mahigit 150 tauhan, sinasaklaw ng ekosistema namin ang pinakamahalaga sa digital at pang-araw-araw na buhay.",
+    "eco": {
+      "telecom": {
+        "title": "Solusyon sa telekomunikasyon",
+        "desc": "Katuwang ang Softbank, Docomo at au — SIM para sa data at tawag, pocket WiFi at mabilis na Hikari fiber na walang patid."
+      },
+      "energy": {
+        "title": "Mahalagang enerhiya",
+        "desc": "Murang kuryenteng Tokusuru Denki para ibaba ang buwanang gastos ng indibidwal at pamilya."
+      },
+      "devices": {
+        "title": "Mga gadget",
+        "desc": "Cellphone, laptop at ibang gadget para sa pag-aaral, trabaho at libangan."
+      }
+    },
+    "historyTitle": "Ang paglalakbay namin",
+    "history": {
+      "h1": {
+        "year": "2018",
+        "title": "Simula",
+        "desc": "Itinatag ang SKY MOBILE para sagutin ang hirap ng mga migrante sa pag-avail ng telecom sa Japan — hadlang ang lengguwahe at masalimuot na proseso."
+      },
+      "h2": {
+        "year": "Paglago",
+        "title": "Dumami ang serbisyo",
+        "desc": "Mula sa SIM, mabilis na lumawak sa pocket WiFi, home fiber at gadget, kasama ang multilingual customer service."
+      },
+      "h3": {
+        "year": "Partnership",
+        "title": "Strategic partner",
+        "desc": "Naabot ang mahigpit na standard para maging opisyal na distribution partner ng malalaking telecom at power provider."
+      },
+      "h4": {
+        "year": "Ngayon",
+        "title": "Pinagkakatiwalaan",
+        "desc": "Mahigit 50,000 customer — hindi lang provider, kundi sandalan at kasama ng komunidad ng mga dayuhang nagtatayo ng buhay sa Japan."
+      }
+    },
+    "stats": {
+      "staff": {
+        "value": "150+",
+        "label": "Empleyado"
+      },
+      "customers": {
+        "value": "50,000+",
+        "label": "Customer"
+      },
+      "founded": {
+        "value": "2018",
+        "label": "Taon ng pagtatag"
+      },
+      "carriers": {
+        "value": "3",
+        "label": "Malalaking telecom"
+      }
+    },
+    "legalTitle": "Legal",
+    "privacy": "Patakaran sa Privacy",
+    "terms": "Mga Tuntunin ng Serbisyo",
+    "dataDeletion": "Pagbura ng data",
+    "updatedOn": "Na-update noong {date}",
+    "company": {
+      "title": "Impormasyon ng kompanya",
+      "brand": "Tatak",
+      "owner": "Kompanyang may-ari",
+      "address": "Address",
+      "phone": "Telepono",
+      "storeSite": "Website ng tindahan",
+      "companySite": "Website ng kompanya",
+      "copy": "Kopyahin",
+      "copied": "Nakopya"
+    }
   }
 }
