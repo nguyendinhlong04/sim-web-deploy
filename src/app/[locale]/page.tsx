@@ -9,8 +9,8 @@ import { categoryIcon } from "@/components/shop/category-icons";
 import FlashSales from "@/components/shop/FlashSales";
 import ProductGrid from "@/components/shop/ProductGrid";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
-import { categoryPath, yen } from "@/lib/format";
-import { cheapest, pageMetadata } from "@/lib/page-metadata";
+import { categoryPath } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-metadata";
 import { absoluteUrl } from "@/lib/seo";
 import {
   getCategories,
@@ -22,36 +22,10 @@ import {
 
 type Props = { params: { locale: string } };
 
-const WIFI_KEYS = ["home_wifi", "fixed_broadband", "pocket_wifi"];
-
+/** No prices here: a shared post keeps its text after the shop changes them. */
 export async function generateMetadata({ params: { locale } }: Props) {
-  const [t, nav, shop, products] = await Promise.all([
-    getTranslations({ locale, namespace: "Home" }),
-    getTranslations({ locale, namespace: "Nav" }),
-    getTranslations({ locale, namespace: "Shop" }),
-    getProducts(locale),
-  ]);
-  const prices = [
-    { name: nav("sim"), keys: ["sim"] },
-    { name: "WiFi", keys: WIFI_KEYS },
-  ].flatMap(({ name, keys }) => {
-    const lowest = cheapest(
-      products.filter((p) => keys.includes(p.categoryKey)),
-      "month",
-    );
-    return lowest
-      ? [
-          `${name}: ${shop("from", { price: `${yen(lowest.price)}${shop("perMonth")}` })}`,
-        ]
-      : [];
-  });
-  return pageMetadata({
-    locale,
-    path: "",
-    description: [t("heroSubtitle"), prices.join(" · ")]
-      .filter(Boolean)
-      .join(" "),
-  });
+  const t = await getTranslations({ locale, namespace: "Home" });
+  return pageMetadata({ locale, path: "", description: t("heroSubtitle") });
 }
 
 /** The app's order of categories, with its short names. */
