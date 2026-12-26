@@ -8,7 +8,11 @@ type FadeInProps = {
   delay?: number;
 };
 
-export default function FadeIn({ children, className = "", delay = 0 }: FadeInProps) {
+export default function FadeIn({
+  children,
+  className = "",
+  delay = 0,
+}: FadeInProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -23,7 +27,7 @@ export default function FadeIn({ children, className = "", delay = 0 }: FadeInPr
           observer.unobserve(el);
         }
       },
-      { rootMargin: "-60px", threshold: 0 }
+      { rootMargin: "-60px", threshold: 0 },
     );
 
     observer.observe(el);

@@ -2,7 +2,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import CompanyContacts from "@/components/layout/CompanyContacts";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getCompany, getContentPage } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
@@ -11,11 +11,17 @@ type Props = { params: { locale: string } };
 const loadAbout = cache((locale: string) => getContentPage(locale, "about"));
 
 export async function generateMetadata({ params: { locale } }: Props) {
-  const t = await getTranslations({ locale, namespace: "Pages" });
-  return {
-    title: (await loadAbout(locale))?.title ?? t("about"),
-    alternates: localizedAlternates(locale, "/gioi-thieu"),
-  };
+  const [t, footer, about] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages" }),
+    getTranslations({ locale, namespace: "Footer" }),
+    loadAbout(locale),
+  ]);
+  return pageMetadata({
+    locale,
+    path: "/gioi-thieu",
+    title: about?.title ?? t("about"),
+    description: footer("tagline"),
+  });
 }
 
 export default async function AboutPage({ params: { locale } }: Props) {
@@ -42,7 +48,7 @@ export default async function AboutPage({ params: { locale } }: Props) {
         </p>
       </section>
       <section className="mt-14 grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="relative overflow-hidden rounded-[24px] bg-[#0B0F1A] p-7 sm:p-[34px]">
+        <div className="relative overflow-hidden rounded-[24px] bg-[#0E2450] p-7 sm:p-[34px]">
           <div className="absolute -right-10 -top-[50px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.34]" />
           <div className="relative">
             <div className="font-mono text-[10.5px] uppercase tracking-[.1em] text-[#87A3F1]">
@@ -56,7 +62,7 @@ export default async function AboutPage({ params: { locale } }: Props) {
             </p>
             <Link
               href={`/${locale}/lien-he`}
-              className="mt-7 inline-flex items-center gap-2 rounded-[13px] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0B0F1A] transition-transform duration-200 hover:-translate-y-px"
+              className="mt-7 inline-flex items-center gap-2 rounded-[13px] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0E2450] transition-transform duration-200 hover:-translate-y-px"
             >
               {home("ctaButton")}
               <span aria-hidden>→</span>

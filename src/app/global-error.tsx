@@ -19,8 +19,8 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           textAlign: "center",
-          background: "#FCFCFD",
-          color: "#0B1015",
+          background: "#F4F6FB",
+          color: "#101B33",
           fontFamily: "system-ui, sans-serif",
           padding: "24px",
         }}
@@ -52,7 +52,7 @@ export default function GlobalError({
             maxWidth: 460,
             fontSize: 15,
             lineHeight: 1.6,
-            color: "#5B6472",
+            color: "#5B6883",
           }}
         >
           Máy chủ đang gặp sự cố tạm thời. Vui lòng thử lại sau ít phút.
@@ -64,7 +64,7 @@ export default function GlobalError({
             marginTop: 28,
             border: "none",
             cursor: "pointer",
-            background: "#2557E6",
+            background: "#1E63D0",
             color: "#fff",
             fontSize: 14.5,
             fontWeight: 600,

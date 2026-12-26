@@ -10,8 +10,9 @@ import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { StoreUrlsProvider } from "@/components/shop/StoreLinks";
+import Analytics from "@/components/seo/Analytics";
 import SiteStructuredData from "@/components/seo/SiteStructuredData";
-import { getCompany } from "@/lib/simcard";
+import { getCategories, getCompany } from "@/lib/simcard";
 import { SITE_URL, ogLocale } from "@/lib/seo";
 
 const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), {
@@ -72,20 +73,34 @@ export default async function LocaleLayout({
   // becomes dynamic, disabling all `revalidate` ISR declarations.
   setRequestLocale(params.locale);
 
-  const [messages, company] = await Promise.all([getMessages(), getCompany()]);
+  const [messages, company, allCategories] = await Promise.all([
+    getMessages(),
+    getCompany(),
+    getCategories(params.locale),
+  ]);
+  const categories = allCategories.filter((c) => c.productCount > 0);
 
   const chatTranslations =
     (messages as Record<string, Record<string, string>>).Chat || {};
 
   return (
     <NextIntlClientProvider locale={params.locale} messages={messages}>
+      <Analytics />
       <SiteStructuredData locale={params.locale} company={company} />
-      <Header locale={params.locale} company={company} />
+      <Header
+        locale={params.locale}
+        company={company}
+        categories={categories}
+      />
       <StoreUrlsProvider value={company.storeUrls}>
         <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">
           {children}
         </main>
-        <Footer locale={params.locale} company={company} />
+        <Footer
+          locale={params.locale}
+          company={company}
+          categories={categories}
+        />
       </StoreUrlsProvider>
       <ChatWidget
         locale={params.locale}

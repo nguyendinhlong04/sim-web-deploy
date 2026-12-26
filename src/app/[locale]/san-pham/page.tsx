@@ -2,35 +2,38 @@ import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import PageHeading from "@/components/shop/PageHeading";
-import { categoryIcon } from "@/components/shop/ProductCard";
+import { categoryIcon } from "@/components/shop/category-icons";
 import ProductGrid from "@/components/shop/ProductGrid";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
+import { categoryPath } from "@/lib/format";
 import { getCategories, getProducts } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
 export async function generateMetadata({ params: { locale } }: Props) {
-  const t = await getTranslations({ locale, namespace: "Products" });
-  return {
-    title: t("catalogTitle"),
-    alternates: localizedAlternates(locale, "/san-pham"),
-  };
+  const [shop, categories] = await Promise.all([
+    getTranslations({ locale, namespace: "Shop" }),
+    getCategories(locale),
+  ]);
+  return pageMetadata({
+    locale,
+    path: "/san-pham",
+    title: shop("allProducts"),
+    description: categories.map((c) => c.name).join(", "),
+  });
 }
 
 export default async function ProductsPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
-  const [t, home, allCategories, products] = await Promise.all([
+  const [t, shop, allCategories, products] = await Promise.all([
     getTranslations({ locale, namespace: "Products" }),
-    getTranslations({ locale, namespace: "Home" }),
+    getTranslations({ locale, namespace: "Shop" }),
     getCategories(locale),
     getProducts(locale),
   ]);
-  // SIM and electricity have their own entries in the main menu.
-  const categories = allCategories.filter(
-    (c) => c.key !== "sim" && c.key !== "electricity" && c.productCount > 0,
-  );
+  const categories = allCategories.filter((c) => c.productCount > 0);
 
   return (
     <div className="space-y-12">
@@ -44,19 +47,19 @@ export default async function ProductsPage({ params: { locale } }: Props) {
         />
         <div className="mt-5">
           <PageHeading
-            eyebrow={home("techEyebrow")}
-            title={t("catalogTitle")}
+            eyebrow={shop("categories")}
+            title={shop("allProducts")}
           />
         </div>
-        <div className="mt-[30px] grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-3">
+        <div className="mt-[30px] grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
           {categories.map((category) => {
             const Icon = categoryIcon(category.key);
             return (
               <Link
                 key={category.key}
-                href={`/${locale}/san-pham/${category.key}`}
+                href={categoryPath(locale, category.key)}
                 prefetch={false}
-                className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#ECEEF2] bg-white px-3.5 py-4 transition-all duration-200 hover:-translate-y-[2px] hover:border-accent/40 hover:shadow-[0_14px_28px_-20px_rgba(16,24,40,.3)] sm:px-[18px]"
+                className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#E7EBF4] bg-white px-3.5 py-4 transition-all duration-200 hover:-translate-y-[2px] hover:border-accent/40 hover:shadow-[0_14px_28px_-20px_rgba(16,24,40,.3)] sm:px-[18px]"
               >
                 <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-accent/[.08] text-accent">
                   <Icon className="h-[21px] w-[21px]" strokeWidth={1.6} />
@@ -82,7 +85,7 @@ export default async function ProductsPage({ params: { locale } }: Props) {
               {category.name}
             </h2>
             <Link
-              href={`/${locale}/san-pham/${category.key}`}
+              href={categoryPath(locale, category.key)}
               prefetch={false}
               className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-accent transition hover:text-accent-dark"
             >

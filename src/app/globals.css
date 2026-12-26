@@ -4,15 +4,15 @@
 
 :root {
   /* Màu */
-  --accent: #2557e6; /* xanh chủ đạo — nút, link, badge */
-  --accent-dark: #1b44bd; /* hover */
-  --ink: #0b1015; /* chữ chính */
-  --ink-2: #5b6472; /* chữ phụ */
-  --ink-3: #8a93a3; /* chú thích, meta */
-  --bg: #fcfcfd; /* nền trang */
+  --accent: #1e63d0; /* xanh chủ đạo — nút, link, badge */
+  --accent-dark: #14337f; /* hover */
+  --ink: #101b33; /* chữ chính */
+  --ink-2: #5b6883; /* chữ phụ */
+  --ink-3: #717c92; /* chú thích, meta */
+  --bg: #f4f6fb; /* nền trang */
   --surface: #ffffff; /* card, header */
-  --line: #e6e9ee; /* viền đậm */
-  --line-soft: #f0f2f5; /* viền nhạt, divider */
+  --line: #dde3f0; /* viền đậm */
+  --line-soft: #edf0f7; /* viền nhạt, divider */
 
   /* Màu trạng thái (đơn hàng, badge) */
   --warn: #b7791f;
@@ -21,8 +21,8 @@
   --danger: #e4483b;
 
   /* Chữ */
-  --font-sans: var(--font-geist-sans), "Noto Sans JP Variable", system-ui,
-    sans-serif;
+  --font-sans:
+    var(--font-geist-sans), "Noto Sans JP Variable", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), monospace; /* eyebrow, mã đơn, giá */
 
   /* Bo góc & bóng */
@@ -68,4 +68,14 @@ body {
 
 .hero-animate {
   animation: heroFadeIn 0.6s ease-out both;
+}
+
+/* Phones: the order bar of a product page (OrderButtons) stays at the bottom. */
+@media (max-width: 767px) {
+  .has-order-bar {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .has-order-bar .chat-bubble {
+    display: none;
+  }
 }

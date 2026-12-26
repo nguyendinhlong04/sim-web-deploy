@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MessageCircle } from "lucide-react";
 import ChatWindow from "./ChatWindow";
+import { track } from "@/lib/analytics";
 import { OPEN_CHAT_EVENT } from "@/lib/chat";
 
 interface ChatWidgetProps {
@@ -29,7 +30,10 @@ interface ChatWidgetProps {
 // to a manual v4 UUID.
 function generateId(): string {
   try {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    if (
+      typeof crypto !== "undefined" &&
+      typeof crypto.randomUUID === "function"
+    ) {
       return crypto.randomUUID();
     }
   } catch {
@@ -124,6 +128,7 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
   }, []);
 
   const handleOpen = useCallback(() => {
+    track("chat_click", { button: "bubble" });
     setIsOpen(true);
   }, []);
 
@@ -166,7 +171,7 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
       {!isOpen && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all hover:scale-105 hover:bg-accent-dark hover:shadow-xl active:scale-95"
+          className="chat-bubble fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-[9998] flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all hover:scale-105 hover:bg-accent-dark hover:shadow-xl active:scale-95"
           aria-label="Open chat"
         >
           <MessageCircle size={24} />

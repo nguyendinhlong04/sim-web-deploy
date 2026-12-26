@@ -4,12 +4,21 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // Read at run time by the share-image route.
+    outputFileTracingIncludes: {
+      "/api/og/[group]": [
+        "./node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf",
+      ],
+    },
+  },
   // Addresses of the previous site.
   async redirects() {
     return [
       { source: "/:locale/sim-the", destination: "/:locale/san-pham/sim", permanent: true },
       { source: "/:locale/sim-the/:slug", destination: "/:locale/san-pham/sim", permanent: true },
       { source: "/:locale/dien/details", destination: "/:locale/dien", permanent: true },
+      { source: "/:locale/home-wifi", destination: "/:locale/san-pham/home_wifi", permanent: true },
       { source: "/:locale/gio-hang", destination: "/:locale/san-pham", permanent: true },
     ];
   },

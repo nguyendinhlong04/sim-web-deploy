@@ -5,15 +5,20 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { navLinks } from "./nav-links";
+import { categoryIcon } from "@/components/shop/category-icons";
+import { categoryPath } from "@/lib/format";
+import type { Category } from "@/lib/simcard";
 
 type MobileNavProps = {
   locale: string;
+  categories: Category[];
 };
 
-export default function MobileNav({ locale }: MobileNavProps) {
+export default function MobileNav({ locale, categories }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("Nav");
   const common = useTranslations("Common");
+  const shop = useTranslations("Shop");
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +40,11 @@ export default function MobileNav({ locale }: MobileNavProps) {
   }, [open]);
 
   const links = [
-    ...navLinks(locale, t),
+    // Electricity and SIM cards are among the categories below.
+    ...navLinks(locale, t).filter(
+      ({ href }) =>
+        !categories.some(({ key }) => categoryPath(locale, key) === href),
+    ),
     { href: `/${locale}/lien-he`, label: t("contact"), icon: "✉️" },
   ];
 
@@ -83,7 +92,7 @@ export default function MobileNav({ locale }: MobileNavProps) {
       {/* Dropdown panel */}
       <div
         ref={menuRef}
-        className={`fixed left-0 right-0 z-50 border-b border-line bg-white shadow-pop transition-all duration-300 ease-out ${
+        className={`fixed left-0 right-0 z-50 max-h-dvh overflow-y-auto border-b border-line bg-white shadow-pop transition-all duration-300 ease-out ${
           open ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         }`}
         style={{ top: 0 }}
@@ -135,6 +144,40 @@ export default function MobileNav({ locale }: MobileNavProps) {
               )}
             </Link>
           ))}
+        </nav>
+
+        <nav
+          aria-label={shop("categories")}
+          className="border-t border-line-soft px-3 pb-4 pt-3"
+        >
+          <div className="px-3 pb-1.5 font-mono text-xs font-semibold uppercase tracking-[.08em] text-ink-3">
+            {shop("categories")}
+          </div>
+          <div className="grid grid-cols-2">
+            {categories.map(({ key, name }) => {
+              const Icon = categoryIcon(key);
+              const href = categoryPath(locale, key);
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  prefetch={false}
+                  onClick={close}
+                  className={`flex min-w-0 items-center gap-2.5 rounded-[9px] px-3 py-2.5 text-sm transition-colors ${
+                    isActive({ href })
+                      ? "bg-accent/[.07] font-semibold text-accent"
+                      : "font-medium text-ink-2 hover:bg-[#F7F8FA]"
+                  }`}
+                >
+                  <Icon
+                    className="h-[18px] w-[18px] shrink-0 text-accent"
+                    strokeWidth={1.8}
+                  />
+                  <span className="min-w-0">{name}</span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
       </div>
     </>

@@ -13,16 +13,17 @@ export default function ShareButtons({ url, title }: ShareButtonsProps) {
   const t = useTranslations("Comments");
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = typeof window !== "undefined"
-    ? `${window.location.origin}${url}`
-    : url;
+  const fullUrl =
+    typeof window !== "undefined" ? `${window.location.origin}${url}` : url;
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
@@ -50,7 +51,11 @@ export default function ShareButtons({ url, title }: ShareButtonsProps) {
         className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E5EA] bg-white text-ink-2 transition-colors hover:border-ink hover:text-ink"
         title={t("copyLink")}
       >
-        {copied ? <Check size={15} strokeWidth={1.7} className="text-ok" /> : <Link2 size={15} strokeWidth={1.7} />}
+        {copied ? (
+          <Check size={15} strokeWidth={1.7} className="text-ok" />
+        ) : (
+          <Link2 size={15} strokeWidth={1.7} />
+        )}
       </button>
     </div>
   );

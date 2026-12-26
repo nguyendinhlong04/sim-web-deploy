@@ -72,7 +72,9 @@ function ChatBubble({
     try {
       const product = JSON.parse(metadata);
       return (
-        <div className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}>
+        <div
+          className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}
+        >
           <div className="max-w-[280px] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
             {product.productImage && (
               <img
@@ -82,7 +84,9 @@ function ChatBubble({
               />
             )}
             <div className="p-3">
-              <p className="text-sm font-semibold text-gray-900">{product.productName}</p>
+              <p className="text-sm font-semibold text-gray-900">
+                {product.productName}
+              </p>
               <p className="text-xs text-gray-500">{product.productGroup}</p>
               <div className="mt-1 flex items-center gap-2">
                 {product.productPromoPrice ? (
@@ -119,7 +123,9 @@ function ChatBubble({
                 {viewDetailText[locale || "vi"] || viewDetailText.en}
               </a>
             </div>
-            <div className="px-3 pb-2 text-right text-[10px] text-gray-400">{time}</div>
+            <div className="px-3 pb-2 text-right text-[10px] text-gray-400">
+              {time}
+            </div>
           </div>
         </div>
       );
@@ -133,12 +139,21 @@ function ChatBubble({
     try {
       const data = JSON.parse(metadata);
       return (
-        <div className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}>
+        <div
+          className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}
+        >
           <div className="max-w-[280px]">
             {!isVisitor && senderName && (
-              <p className="mb-0.5 text-[10px] font-semibold text-accent">{senderName}</p>
+              <p className="mb-0.5 text-[10px] font-semibold text-accent">
+                {senderName}
+              </p>
             )}
-            <a href={data.url} target="_blank" rel="noopener noreferrer" className="block">
+            <a
+              href={data.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+            >
               <img
                 src={data.url}
                 alt={data.fileName || "Image"}
@@ -147,14 +162,20 @@ function ChatBubble({
               />
             </a>
             {content && content !== data.fileName && (
-              <p className={`mt-1 whitespace-pre-wrap text-sm ${isVisitor ? "text-gray-700" : "text-gray-700"}`}>
+              <p
+                className={`mt-1 whitespace-pre-wrap text-sm ${isVisitor ? "text-gray-700" : "text-gray-700"}`}
+              >
                 {content}
               </p>
             )}
             <div className={`mt-0.5 text-right text-[10px] text-gray-400`}>
               <span>{time}</span>
               {isVisitor && isRead && (
-                <svg className="ml-1 inline h-3 w-3" viewBox="0 0 16 16" fill="currentColor">
+                <svg
+                  className="ml-1 inline h-3 w-3"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                >
                   <path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 10.293 2.354 7.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z" />
                   <path d="M15.354 4.354a.5.5 0 0 0-.708-.708L8 10.293l-.708-.708a.5.5 0 1 0-.708.708l1.062 1.061a.5.5 0 0 0 .708 0l7-7z" />
                 </svg>
@@ -173,7 +194,9 @@ function ChatBubble({
     try {
       const data = JSON.parse(metadata);
       return (
-        <div className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}>
+        <div
+          className={`my-1 flex ${isVisitor ? "justify-end" : "justify-start"}`}
+        >
           <div
             className={`max-w-[280px] rounded-2xl px-3.5 py-2.5 ${
               isVisitor
@@ -182,7 +205,9 @@ function ChatBubble({
             }`}
           >
             {!isVisitor && senderName && (
-              <p className="mb-1 text-[10px] font-semibold text-accent">{senderName}</p>
+              <p className="mb-1 text-[10px] font-semibold text-accent">
+                {senderName}
+              </p>
             )}
             <a
               href={data.url}
@@ -194,26 +219,42 @@ function ChatBubble({
                   : "border-gray-200 bg-white hover:bg-gray-50"
               }`}
             >
-              <FileText size={24} className={isVisitor ? "text-white" : "text-red-500"} />
+              <FileText
+                size={24}
+                className={isVisitor ? "text-white" : "text-red-500"}
+              />
               <div className="flex-1 truncate">
-                <p className={`truncate text-sm font-medium ${isVisitor ? "text-white" : "text-gray-700"}`}>
+                <p
+                  className={`truncate text-sm font-medium ${isVisitor ? "text-white" : "text-gray-700"}`}
+                >
                   {data.fileName || "Document"}
                 </p>
                 {data.fileSize && (
-                  <p className={`text-xs ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
+                  <p
+                    className={`text-xs ${isVisitor ? "text-white/70" : "text-gray-400"}`}
+                  >
                     {(data.fileSize / 1024).toFixed(1)} KB
                   </p>
                 )}
               </div>
-              <Download size={16} className={isVisitor ? "text-white" : "text-gray-400"} />
+              <Download
+                size={16}
+                className={isVisitor ? "text-white" : "text-gray-400"}
+              />
             </a>
             {content && content !== data.fileName && (
               <p className="mt-1 whitespace-pre-wrap text-sm">{content}</p>
             )}
-            <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
+            <div
+              className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}
+            >
               <span>{time}</span>
               {isVisitor && isRead && (
-                <svg className="h-3 w-3" viewBox="0 0 16 16" fill="currentColor">
+                <svg
+                  className="h-3 w-3"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                >
                   <path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 10.293 2.354 7.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z" />
                   <path d="M15.354 4.354a.5.5 0 0 0-.708-.708L8 10.293l-.708-.708a.5.5 0 1 0-.708.708l1.062 1.061a.5.5 0 0 0 .708 0l7-7z" />
                 </svg>
@@ -238,10 +279,14 @@ function ChatBubble({
         }`}
       >
         {!isVisitor && senderName && (
-          <p className="mb-0.5 text-[10px] font-semibold text-accent">{senderName}</p>
+          <p className="mb-0.5 text-[10px] font-semibold text-accent">
+            {senderName}
+          </p>
         )}
         <p className="whitespace-pre-wrap text-sm leading-relaxed">{content}</p>
-        <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}>
+        <div
+          className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${isVisitor ? "text-white/70" : "text-gray-400"}`}
+        >
           <span>{time}</span>
           {isVisitor && isRead && (
             <svg className="h-3 w-3" viewBox="0 0 16 16" fill="currentColor">

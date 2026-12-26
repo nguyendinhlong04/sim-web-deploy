@@ -54,7 +54,7 @@ export default function HikariCoverage({ productId }: { productId: number }) {
   return (
     <form
       onSubmit={check}
-      className="rounded-[18px] border border-accent/[.14] bg-accent/5 p-5"
+      className="rounded-[18px] border border-accent/[.14] bg-accent/5 p-5 lg:border-white lg:bg-white"
     >
       <label htmlFor="hikari-postal" className="text-sm font-semibold text-ink">
         {t("checkArea")}

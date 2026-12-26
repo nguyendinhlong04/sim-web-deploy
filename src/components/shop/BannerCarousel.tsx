@@ -85,7 +85,7 @@ export default function BannerCarousel({
     >
       <div
         ref={track}
-        className="scrollbar-none relative flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-[22px] sm:gap-[22px]"
+        className="scrollbar-none relative flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-[16px] sm:gap-4"
       >
         {children}
       </div>

@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CornerUpLeft } from "lucide-react";
+import AssuranceCard from "./AssuranceCard";
+import BesideGallery from "./BesideGallery";
 import FlashNote from "./FlashNote";
 import OrderButtons from "./OrderButtons";
 import { PriceCard, PriceRow } from "./PriceCard";
 import { shopDate, yen } from "@/lib/format";
+import type { Assurance } from "@/lib/assurance";
 import type { PlanOption, ProductDetailData } from "@/lib/simcard";
 
 type Props = {
@@ -25,10 +28,12 @@ type Props = {
     | "requiresDocuments"
     | "planOptions"
   >;
+  /** Trial and warranty of each plan, by product id. */
+  assurances: Record<number, Assurance[]>;
 };
 
 /** Price, ways to pay and order buttons. Numbers follow the selected plan. */
-export default function ProductDetail({ product }: Props) {
+export default function ProductDetail({ product, assurances }: Props) {
   const t = useTranslations("Shop");
   const locale = useLocale();
   const plans: PlanOption[] = product.planOptions.length
@@ -38,6 +43,7 @@ export default function ProductDetail({ product }: Props) {
           ...product,
           productId: product.id,
           label: null,
+          months: null,
           compareTotal: null,
           saving: null,
           returnSupport: null,
@@ -54,7 +60,7 @@ export default function ProductDetail({ product }: Props) {
       {plan.priceUnit === "once" && plans.length === 1 ? (
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-4xl font-semibold tracking-[-.025em] text-ink">
+            <span className="text-4xl font-semibold tracking-[-.025em] text-ink lg:text-[42px] lg:text-accent">
               {yen(plan.price)}
             </span>
             {plan.originalPrice !== null && (
@@ -73,14 +79,16 @@ export default function ProductDetail({ product }: Props) {
             )}
             price={plan.price}
             originalPrice={plan.originalPrice}
+            main
           >
-            {plan.saving !== null && (
-              <p className="mt-2 inline-flex rounded-md bg-ok/10 px-2 py-0.5 text-xs font-semibold text-ok">
-                ✓ {t("saving", { amount: yen(plan.saving) })}
+            {plan.priceUnit === "once" && plan.months !== null && (
+              <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">
+                {t("useWhole", { months: plan.months })}
               </p>
             )}
             {plan.flash && <FlashNote flash={plan.flash} />}
           </PriceRow>
+          {plan.priceUnit === "once" && <PrepaidRows plan={plan} />}
           {plan.firstMonthFee !== null && (
             <PriceRow
               label={t("firstPayment")}
@@ -89,7 +97,7 @@ export default function ProductDetail({ product }: Props) {
             />
           )}
           {plan.nextBillingDate && (
-            <p className="bg-[#FAFBFC] px-5 py-4 text-[13px] text-ink-2">
+            <p className="bg-[#FAFBFC] px-5 py-4 lg:bg-white text-[13px] text-ink-2">
               {t("nextBilling", {
                 date: shopDate(plan.nextBillingDate, locale),
               })}
@@ -108,6 +116,10 @@ export default function ProductDetail({ product }: Props) {
         </p>
       )}
 
+      <BesideGallery>
+        <AssuranceCard items={assurances[plan.productId] ?? []} />
+      </BesideGallery>
+
       {plans.length > 1 && (
         <div className="mt-6" role="group" aria-label={t("choosePlan")}>
           <div className="font-mono text-[11px] uppercase tracking-[.08em] text-[#9AA3B2]">
@@ -122,18 +134,22 @@ export default function ProductDetail({ product }: Props) {
                 onClick={() => setSelectedId(option.productId)}
                 className={`relative rounded-[12px] px-2 py-[11px] text-center text-[13.5px] leading-tight transition-colors ${
                   option === plan
-                    ? "border-[1.4px] border-accent font-semibold text-accent"
+                    ? "border-[1.4px] border-accent bg-accent/[.05] font-semibold text-accent"
                     : "border border-line font-medium text-ink-2 hover:border-ink"
                 }`}
               >
                 {option.label}
+                <span className="mt-1 block text-[12px] font-medium text-ink-2">
+                  {yen(option.price)}
+                  {option.priceUnit === "month" && t("perMonth")}
+                </span>
                 {option.inStock === false && (
                   <span className="mt-1 block text-[11px] text-danger">
                     {t("soldOut")}
                   </span>
                 )}
                 {option.saving !== null && (
-                  <span className="absolute -top-2.5 right-1.5 rounded-md bg-[#0B0F1A] px-1.5 py-[2px] font-mono text-[9.5px] font-semibold text-white">
+                  <span className="absolute -top-2.5 right-1.5 rounded-md bg-[#0E2450] px-1.5 py-[2px] font-mono text-[9.5px] font-semibold text-white">
                     −{yen(option.saving)}
                   </span>
                 )}
@@ -155,10 +171,54 @@ export default function ProductDetail({ product }: Props) {
       )}
       <div className="mt-6">
         <OrderButtons
+          product={{ id: plan.productId, name: title }}
+          bar={
+            <>
+              {yen(plan.price)}{" "}
+              {plan.priceUnit === "month" && (
+                <span className="whitespace-nowrap text-xs font-medium text-ink-2">
+                  {t("perMonth")}
+                </span>
+              )}
+            </>
+          }
           soldOut={soldOut}
           chatDraft={t("chatDraft", { product: title })}
         />
       </div>
     </div>
+  );
+}
+
+/** What a prepaid plan costs next to paying by the month, as in the app. */
+function PrepaidRows({ plan }: { plan: PlanOption }) {
+  const t = useTranslations("Shop");
+  const { months, compareTotal, saving } = plan;
+  const row = "flex items-baseline justify-between gap-4 px-5 py-3 text-[13px]";
+
+  return (
+    <>
+      {months !== null && (
+        <p className={`${row} text-ink-2`}>
+          {t("equivalent")}
+          <b className="shrink-0 font-semibold text-ink">
+            ≈ {yen(Math.round(plan.price / months))}
+            {t("perMonth")}
+          </b>
+        </p>
+      )}
+      {months !== null && compareTotal !== null && (
+        <p className={`${row} text-ink-2`}>
+          {t("ifMonthly", { months })}
+          <b className="shrink-0 font-semibold text-ink">{yen(compareTotal)}</b>
+        </p>
+      )}
+      {saving !== null && saving > 0 && (
+        <p className={`${row} bg-ok/[.06] font-semibold text-[#157A51]`}>
+          {t("youSave")}
+          <b className="shrink-0 font-semibold">{yen(saving)}</b>
+        </p>
+      )}
+    </>
   );
 }

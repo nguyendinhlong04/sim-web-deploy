@@ -1,24 +1,11 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Laptop, Smartphone, Tablet, Wifi, Zap } from "lucide-react";
+import { categoryIcon } from "./category-icons";
 import Price from "./Price";
 import ShopImage from "./ShopImage";
 import { productPath, yen } from "@/lib/format";
 import { simFacts } from "@/lib/sim";
 import type { ProductCardData } from "@/lib/simcard";
-
-const ICONS: Record<string, typeof Smartphone> = {
-  electricity: Zap,
-  fixed_broadband: Wifi,
-  home_wifi: Wifi,
-  pocket_wifi: Wifi,
-  tablet: Tablet,
-  laptop: Laptop,
-};
-
-export function categoryIcon(key: string) {
-  return ICONS[key] ?? Smartphone;
-}
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const t = useTranslations("Shop");
@@ -33,14 +20,14 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
     : product.badges.includes("sale")
       ? { text: common("sale"), className: "bg-accent" }
       : product.badges.includes("new")
-        ? { text: t("new"), className: "bg-[#0B0F1A]" }
+        ? { text: t("new"), className: "bg-[#0E2450]" }
         : null;
 
   return (
     <Link
       href={productPath(locale, product)}
       prefetch={false}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-card border border-[#ECEEF2] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)] ${product.inStock === false ? "opacity-60" : ""}`}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-card border border-[#E7EBF4] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)] ${product.inStock === false ? "opacity-60" : ""}`}
     >
       <div
         className={`relative aspect-square overflow-hidden ${product.imageUrl ? "bg-white" : "bg-[repeating-linear-gradient(135deg,#F1F4F8_0_10px,#F7F9FC_10px_20px)]"}`}
