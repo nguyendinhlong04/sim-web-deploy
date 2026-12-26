@@ -21,7 +21,7 @@
   --danger: #e4483b;
 
   /* Chữ */
-  --font-sans: var(--font-geist-sans), var(--font-noto-jp), system-ui,
+  --font-sans: var(--font-geist-sans), "Noto Sans JP Variable", system-ui,
     sans-serif;
   --font-mono: var(--font-geist-mono), monospace; /* eyebrow, mã đơn, giá */
 

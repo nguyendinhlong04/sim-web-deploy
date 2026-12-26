@@ -1,14 +1,9 @@
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Noto_Sans_JP } from "next/font/google";
+// From npm, not next/font/google: Google's font server sometimes answers in a
+// form that makes `next build` fail.
+import "@fontsource-variable/noto-sans-jp";
 import "./globals.css";
-
-const notoSansJP = Noto_Sans_JP({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-noto-jp",
-});
 
 export default function RootLayout({
   children,
@@ -16,10 +11,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${notoSansJP.variable}`}
-    >
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>{children}</body>
     </html>
   );

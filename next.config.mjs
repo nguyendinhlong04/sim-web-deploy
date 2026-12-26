@@ -14,16 +14,11 @@ const nextConfig = {
     ];
   },
   images: {
-    // WebP only: AVIF takes much longer to encode, so the first visitor to see
-    // an image would wait for it.
-    formats: ["image/webp"],
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "storage.googleapis.com",
-        pathname: "/**",
-      },
-    ],
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
+    // Keep in step with WIDTHS in src/app/api/image/route.ts.
+    imageSizes: [32, 64, 96, 128, 256, 384],
+    deviceSizes: [640, 828, 1200, 1920],
   },
 };
 
