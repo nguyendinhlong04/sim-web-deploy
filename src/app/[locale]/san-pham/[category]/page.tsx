@@ -1,11 +1,14 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import CategoryRail from "@/components/shop/CategoryRail";
+import FibreCheck from "@/components/shop/FibreCheck";
 import PageHeading from "@/components/shop/PageHeading";
 import ProductBrowser from "@/components/shop/ProductBrowser";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-import { localizedAlternates } from "@/lib/seo";
+import { describeProducts, pageMetadata } from "@/lib/page-metadata";
+import { ogImage } from "@/lib/seo";
 import { getCategories, getProducts } from "@/lib/simcard";
 
 type Props = { params: { locale: string; category: string } };
@@ -20,11 +23,22 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params: { locale, category },
 }: Props) {
-  const categories = await loadCategories(locale);
-  return {
-    title: categories.find((c) => c.key === category)?.name,
-    alternates: localizedAlternates(locale, `/san-pham/${category}`),
-  };
+  const [t, categories, products] = await Promise.all([
+    getTranslations({ locale, namespace: "Shop" }),
+    loadCategories(locale),
+    getProducts(locale, category),
+  ]);
+  const name = categories.find((c) => c.key === category)?.name;
+  if (!name) return {};
+  return pageMetadata({
+    locale,
+    path: `/san-pham/${category}`,
+    title: name,
+    // Electricity has no list price.
+    description:
+      (await describeProducts(locale, name, products)) ?? t("denkiDesc"),
+    image: ogImage(category),
+  });
 }
 
 export default async function CategoryPage({
@@ -69,6 +83,14 @@ export default async function CategoryPage({
           <PageHeading eyebrow={t("title")} title={current.name} />
         )}
       </div>
+      <CategoryRail categories={categories} current={category} />
+      {category === "fixed_broadband" && products.length > 0 && (
+        <div className="mt-7">
+          <FibreCheck
+            providers={products.map(({ id, name }) => ({ id, name }))}
+          />
+        </div>
+      )}
       <ProductBrowser products={products} isSim={isSim} />
     </section>
   );

@@ -9,11 +9,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        accent: { DEFAULT: "#2557E6", dark: "#1B44BD" },
-        ink: { DEFAULT: "#0B1015", 2: "#5B6472", 3: "#8A93A3" },
-        page: "#FCFCFD",
+        accent: { DEFAULT: "#1E63D0", dark: "#14337F" },
+        ink: { DEFAULT: "#101B33", 2: "#5B6883", 3: "#717C92" },
+        page: "#F4F6FB",
         surface: "#FFFFFF",
-        line: { DEFAULT: "#E6E9EE", soft: "#F0F2F5" },
+        line: { DEFAULT: "#DDE3F0", soft: "#EDF0F7" },
         warn: "#B7791F",
         ok: "#1F8A5B",
         info: "#6D4FE0",

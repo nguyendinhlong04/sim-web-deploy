@@ -6,7 +6,7 @@ import NewsCardLink from "@/components/posts/NewsCardLink";
 import ShareButtons from "@/components/posts/ShareButtons";
 import ShopImage from "@/components/shop/ShopImage";
 import { shopDate } from "@/lib/format";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getArticle, getNews, type NewsArticle } from "@/lib/simcard";
 
 type Props = { params: { locale: string; slug: string } };
@@ -21,16 +21,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params: { locale, slug } }: Props) {
   const article = await loadArticle(locale, slug);
   if (!article) return {};
-  return {
+  return pageMetadata({
+    locale,
+    path: `/tin-tuc/${slug}`,
     title: article.title,
-    description: article.summary,
-    alternates: localizedAlternates(locale, `/tin-tuc/${slug}`),
-    openGraph: {
-      title: article.title,
-      description: article.summary ?? undefined,
-      images: article.coverUrl ? [{ url: article.coverUrl }] : [],
-    },
-  };
+    description: article.summary ?? undefined,
+    image: article.coverUrl ?? undefined,
+  });
 }
 
 export default async function ArticlePage({ params: { locale, slug } }: Props) {

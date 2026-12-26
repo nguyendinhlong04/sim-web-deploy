@@ -17,7 +17,9 @@ export default function RootNotFound() {
       <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-ink-2">
         Đường dẫn có thể đã đổi hoặc nội dung đã bị gỡ.
         <br />
-        <span className="text-ink-3">The page you are looking for does not exist.</span>
+        <span className="text-ink-3">
+          The page you are looking for does not exist.
+        </span>
       </p>
       <Link
         href="/"

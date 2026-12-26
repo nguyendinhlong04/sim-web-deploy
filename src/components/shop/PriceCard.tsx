@@ -4,7 +4,7 @@ import { yen } from "@/lib/format";
 /** White card with one row per price, as on the product pages. */
 export function PriceCard({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y divide-line-soft overflow-hidden rounded-card border border-[#ECEEF2] bg-white">
+    <div className="divide-y divide-line-soft overflow-hidden rounded-card border border-[#E7EBF4] bg-white lg:border-accent/[.16] lg:bg-[#F6F9FF]">
       {children}
     </div>
   );
@@ -14,19 +14,29 @@ type RowProps = {
   label: string;
   price: number;
   originalPrice: number | null;
+  /** The price that decides, set larger and in the brand colour. */
+  main?: boolean;
   children?: ReactNode;
 };
 
-export function PriceRow({ label, price, originalPrice, children }: RowProps) {
+export function PriceRow({
+  label,
+  price,
+  originalPrice,
+  main,
+  children,
+}: RowProps) {
   return (
     <div className="px-5 py-[18px]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="font-mono text-[10.5px] uppercase tracking-[.04em] text-[#9AA3B2]">
+          <div className="font-mono text-[10.5px] uppercase tracking-[.04em] text-[#9AA3B2] lg:text-[11px] lg:text-ink-2">
             {label}
           </div>
           <div className="mt-[7px] flex flex-wrap items-baseline gap-2">
-            <span className="text-[26px] font-semibold tracking-[-.02em] text-ink">
+            <span
+              className={`text-[26px] font-semibold tracking-[-.02em] text-ink ${main ? "lg:text-[36px] lg:leading-none lg:text-accent" : "lg:text-[20px]"}`}
+            >
               {yen(price)}
             </span>
             {originalPrice !== null && (

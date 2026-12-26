@@ -67,3 +67,8 @@ export function localizedAlternates(locale: string, path = "") {
     languages,
   };
 }
+
+/** Share image (logo and product photos) for "home" or a product category. */
+export function ogImage(group = "home"): string {
+  return absoluteUrl(`/api/og/${group}`);
+}

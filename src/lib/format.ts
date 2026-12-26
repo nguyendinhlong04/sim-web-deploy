@@ -30,7 +30,14 @@ export function shopDateTime(iso: string, locale: string): string {
 
 export function productPath(
   locale: string,
-  product: { categoryKey: string; id: number }
+  product: { categoryKey: string; id: number },
 ): string {
   return `/${locale}/san-pham/${product.categoryKey}/${product.id}`;
+}
+
+/** Electricity has its own page, where plans are compared by usage. */
+export function categoryPath(locale: string, key: string): string {
+  return key === "electricity"
+    ? `/${locale}/dien`
+    : `/${locale}/san-pham/${key}`;
 }

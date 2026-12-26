@@ -26,7 +26,7 @@ export default function ProductReviews({ reviews, shopName }: Props) {
         {t("reviewsTitle")}
       </h2>
       <div className="grid items-start gap-5 lg:grid-cols-[300px_1fr] lg:gap-[22px]">
-        <div className="rounded-[18px] border border-[#ECEEF2] bg-white p-6">
+        <div className="rounded-[18px] border border-[#E7EBF4] bg-white p-6">
           <div className="flex items-baseline gap-3">
             <span className="text-[40px] font-semibold leading-none tracking-[-.025em] text-ink">
               {avg.toFixed(1)}
@@ -53,7 +53,7 @@ export default function ProductReviews({ reviews, shopName }: Props) {
             ))}
           </div>
         </div>
-        <ul className="divide-y divide-[#F4F5F8] rounded-[18px] border border-[#ECEEF2] bg-white">
+        <ul className="divide-y divide-[#F4F5F8] rounded-[18px] border border-[#E7EBF4] bg-white">
           {reviews.items.map((review) => (
             <li key={review.id} className="px-5 py-5 sm:px-6">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -90,7 +90,7 @@ export default function ProductReviews({ reviews, shopName }: Props) {
                       href={url}
                       target="_blank"
                       rel="noopener"
-                      className="relative h-[76px] w-[76px] overflow-hidden rounded-[14px] border border-[#ECEEF2]"
+                      className="relative h-[76px] w-[76px] overflow-hidden rounded-[14px] border border-[#E7EBF4]"
                     >
                       <ShopImage
                         src={url}

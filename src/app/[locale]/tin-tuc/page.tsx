@@ -4,18 +4,19 @@ import NewsCardLink from "@/components/posts/NewsCardLink";
 import PageHeading from "@/components/shop/PageHeading";
 import ShopImage from "@/components/shop/ShopImage";
 import { shopDate, shopDateTime, yen } from "@/lib/format";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { GET_APP_URL, getEvents, getNews } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
 export async function generateMetadata({ params: { locale } }: Props) {
   const t = await getTranslations({ locale, namespace: "Pages" });
-  return {
+  return pageMetadata({
+    locale,
+    path: "/tin-tuc",
     title: t("news"),
     description: t("newsSub"),
-    alternates: localizedAlternates(locale, "/tin-tuc"),
-  };
+  });
 }
 
 export default async function NewsPage({ params: { locale } }: Props) {
@@ -50,7 +51,7 @@ export default async function NewsPage({ params: { locale } }: Props) {
                 href={GET_APP_URL}
                 target="_blank"
                 rel="noopener"
-                className="flex flex-col gap-2 rounded-[22px] border border-[#ECEEF2] bg-white p-5 transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
+                className="flex flex-col gap-2 rounded-[22px] border border-[#E7EBF4] bg-white p-5 transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
               >
                 {event.coverUrl && (
                   <div className="relative mb-2 aspect-[2/1] overflow-hidden rounded-[14px]">
@@ -91,7 +92,7 @@ export default async function NewsPage({ params: { locale } }: Props) {
           <Link
             href={`/${locale}/tin-tuc/${featured.slug}`}
             prefetch={false}
-            className="group mt-8 grid items-center gap-6 rounded-[24px] border border-[#ECEEF2] bg-white p-5 transition-all duration-200 hover:border-accent/30 hover:shadow-[0_22px_44px_-26px_rgba(16,24,40,.3)] md:p-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10"
+            className="group mt-8 grid items-center gap-6 rounded-[24px] border border-[#E7EBF4] bg-white p-5 transition-all duration-200 hover:border-accent/30 hover:shadow-[0_22px_44px_-26px_rgba(16,24,40,.3)] md:p-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10"
           >
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[18px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)]">
               {featured.coverUrl && (

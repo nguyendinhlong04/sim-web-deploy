@@ -27,45 +27,47 @@ export default function AppFeatures({
   if (features.length === 0) return null;
 
   return (
-    <section className="rounded-[28px] border border-line-soft bg-white p-6 sm:p-10 lg:p-14">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <section className="relative overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#0E2450_0%,#1E63D0_72%,#2BA8CF_100%)] p-5 sm:p-7 lg:p-8">
+      <span className="absolute -right-7 -top-10 h-[142px] w-[142px] rounded-full bg-white/[.09] lg:h-[220px] lg:w-[220px]" />
+      <span className="absolute -bottom-[52px] -left-6 h-[104px] w-[104px] rounded-full bg-white/[.06]" />
+      <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="font-mono text-xs font-medium uppercase tracking-[.16em] text-[#9AA3B2]">
+          <div className="text-[11px] font-bold uppercase tracking-[.12em] text-white/85">
             {t("appOnly")}
           </div>
-          <h2 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[34px]">
+          <h2 className="mt-2 text-xl font-bold leading-tight tracking-[-.01em] text-white lg:text-[26px]">
             {t("appOnlyTitle")}
           </h2>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-3">
+        <div className="flex shrink-0 flex-wrap gap-2.5">
           {links.map(({ name, url }) => (
             <a
               key={url}
               href={url}
               target="_blank"
               rel="noopener"
-              className="rounded-[13px] bg-accent px-6 py-3.5 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-accent-dark"
+              className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-accent transition-opacity hover:opacity-90"
             >
               {name}
             </a>
           ))}
         </div>
       </div>
-      <div className="mt-8 grid gap-4 md:grid-cols-3 lg:mt-10 lg:gap-5">
+      <div className="relative mt-5 grid gap-3 md:grid-cols-3 lg:mt-7 lg:gap-4">
         {features.map(({ key, Icon }) => (
           <div
             key={key}
-            className="min-w-0 rounded-card border border-[#ECEEF2] bg-page p-6"
+            className="flex min-w-0 gap-3.5 rounded-[13px] border border-white/15 bg-[#0E2450]/35 p-4"
           >
-            <div className="flex h-[50px] w-[50px] items-center justify-center rounded-[14px] bg-accent/[0.08] text-accent">
-              <Icon className="h-6 w-6" strokeWidth={1.7} />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-white/[.18] text-white">
+              <Icon className="h-[21px] w-[21px]" strokeWidth={1.9} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-bold text-white">{t(key)}</h3>
+              <p className="mt-1 text-[13px] leading-[1.5] text-white/85">
+                {t(`${key}Desc`)}
+              </p>
             </div>
-            <h3 className="mt-5 text-[17px] font-semibold text-ink sm:text-[19px]">
-              {t(key)}
-            </h3>
-            <p className="mt-2 text-sm leading-[1.55] text-[#697186]">
-              {t(`${key}Desc`)}
-            </p>
           </div>
         ))}
       </div>

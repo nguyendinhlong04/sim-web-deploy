@@ -111,7 +111,7 @@ export default function DenkiCompare() {
                   className={`flex min-w-0 items-center gap-3 rounded-[14px] border px-3 py-3 text-left transition-all sm:px-4 ${
                     active
                       ? "border-accent bg-accent/5"
-                      : "border-[#ECEEF2] bg-white hover:border-accent/40"
+                      : "border-[#E7EBF4] bg-white hover:border-accent/40"
                   }`}
                 >
                   <span
@@ -132,14 +132,14 @@ export default function DenkiCompare() {
               );
             })}
           </div>
-          <div className="hidden items-center justify-center rounded-[22px] border border-[#ECEEF2] bg-white p-6 md:flex">
+          <div className="hidden items-center justify-center rounded-[22px] border border-[#E7EBF4] bg-white p-6 md:flex">
             <JapanRegionMap activeRegion={region} onSelect={selectRegion} />
           </div>
         </div>
       </section>
 
-      <section className="mt-14 overflow-hidden rounded-[22px] border border-[#ECEEF2] bg-white">
-        <div className="relative overflow-hidden bg-[#0B0F1A] px-6 py-5">
+      <section className="mt-14 overflow-hidden rounded-[22px] border border-[#E7EBF4] bg-white">
+        <div className="relative overflow-hidden bg-[#0E2450] px-6 py-5">
           <div className="absolute -right-[40px] -top-[70px] h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.36]" />
           <h2 className="relative text-lg font-semibold text-white">
             {t("denkiTitle")}
@@ -234,7 +234,7 @@ export default function DenkiCompare() {
                           className={`min-w-[52px] flex-1 rounded-[11px] border py-2 font-mono text-sm font-semibold transition-colors ${
                             option === result.amperage
                               ? "border-accent bg-accent/5 text-accent"
-                              : "border-[#ECEEF2] text-ink-3 hover:border-accent/40"
+                              : "border-[#E7EBF4] text-ink-3 hover:border-accent/40"
                           }`}
                         >
                           {option}A
@@ -263,7 +263,7 @@ export default function DenkiCompare() {
                         className={`flex items-center justify-between gap-4 rounded-[14px] border px-4 py-3.5 transition-colors sm:px-5 ${
                           plan.diffFromBest === 0
                             ? "border-accent/20 bg-accent/5 hover:border-accent"
-                            : "border-[#ECEEF2] hover:border-accent/40"
+                            : "border-[#E7EBF4] hover:border-accent/40"
                         }`}
                       >
                         <span className="min-w-0">

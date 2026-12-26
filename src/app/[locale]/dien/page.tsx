@@ -4,18 +4,19 @@ import DenkiCompare from "@/components/shop/DenkiCompare";
 import OrderButtons from "@/components/shop/OrderButtons";
 import ProductGrid from "@/components/shop/ProductGrid";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getProducts } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
 export async function generateMetadata({ params: { locale } }: Props) {
   const t = await getTranslations({ locale, namespace: "Shop" });
-  return {
+  return pageMetadata({
+    locale,
+    path: "/dien",
     title: t("denkiTitle"),
     description: t("denkiDesc"),
-    alternates: localizedAlternates(locale, "/dien"),
-  };
+  });
 }
 
 export default async function ElectricityPage({ params: { locale } }: Props) {
@@ -28,7 +29,7 @@ export default async function ElectricityPage({ params: { locale } }: Props) {
   return (
     <div>
       <RefreshIfStale renderedAt={Date.now()} />
-      <section className="relative overflow-hidden rounded-[30px] bg-[#0B0F1A] px-6 py-12 sm:px-12 sm:py-14 lg:px-16 lg:py-[72px]">
+      <section className="relative overflow-hidden rounded-[30px] bg-[#0E2450] px-6 py-12 sm:px-12 sm:py-14 lg:px-16 lg:py-[72px]">
         <div className="absolute -right-[60px] -top-[90px] h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.36]" />
         <div className="absolute -bottom-[100px] -left-[50px] h-[300px] w-[300px] rounded-full bg-[radial-gradient(circle,#4F2FD0_0%,transparent_70%)] opacity-[.26]" />
         <div className="relative max-w-[640px]">
@@ -45,7 +46,7 @@ export default async function ElectricityPage({ params: { locale } }: Props) {
           {products.length > 0 && (
             <a
               href="#plans"
-              className="mt-[30px] inline-block rounded-[11px] bg-white px-[18px] py-[11px] text-[13.5px] font-semibold text-[#0B0F1A] transition hover:-translate-y-px"
+              className="mt-[30px] inline-block rounded-[11px] bg-white px-[18px] py-[11px] text-[13.5px] font-semibold text-[#0E2450] transition hover:-translate-y-px"
             >
               {t("plans")}
             </a>
@@ -64,8 +65,11 @@ export default async function ElectricityPage({ params: { locale } }: Props) {
         </section>
       )}
 
-      <section className="mt-14 rounded-[22px] border border-[#ECEEF2] bg-white p-6 sm:p-[30px]">
-        <OrderButtons chatDraft={t("denkiChatDraft")} />
+      <section className="mt-14 rounded-[22px] border border-[#E7EBF4] bg-white p-6 sm:p-[30px]">
+        <OrderButtons
+          product={{ id: null, name: "electricity" }}
+          chatDraft={t("denkiChatDraft")}
+        />
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { SIMCARD_URL } from "@/lib/simcard";
 // Read-only lookups the browser needs. The SimCard API does not allow
 // cross-origin calls from this site, so they go through here.
 const ALLOWED: Record<string, string[]> = {
+  "catalog/products": ["q", "sort", "size", "lang"],
   "denki/resolve": ["postalCode"],
   "denki/compare": ["regionKey", "amperage", "kwh", "bill", "moveType", "lang"],
   "hikari/coverage-check": ["productId", "postalCode", "lang"],
@@ -11,7 +12,7 @@ const ALLOWED: Record<string, string[]> = {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  { params }: { params: { path: string[] } },
 ) {
   const path = params.path.join("/");
   const allowed = Object.hasOwn(ALLOWED, path) ? ALLOWED[path] : null;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
+import BesideGallery from "./BesideGallery";
 import HikariCoverage from "./HikariCoverage";
 import OrderButtons from "./OrderButtons";
 import { PriceCard, PriceRow } from "./PriceCard";
@@ -57,8 +58,9 @@ export default function HikariPlans({ productId, name, hikari }: Props) {
           label={t("monthlyPrice")}
           price={hikari.monthly[housing][speed]}
           originalPrice={null}
+          main
         />
-        <dl className="divide-y divide-[#F4F5F8] bg-[#FAFBFC] px-5">
+        <dl className="divide-y divide-[#F4F5F8] bg-[#FAFBFC] px-5 lg:bg-white">
           {fees.map(
             ([label, value]) =>
               value && (
@@ -100,8 +102,19 @@ export default function HikariPlans({ productId, name, hikari }: Props) {
           ))}
         </ul>
       )}
-      <HikariCoverage productId={productId} />
+      <BesideGallery>
+        <HikariCoverage productId={productId} />
+      </BesideGallery>
       <OrderButtons
+        product={{ id: hikari.productIds[housing][speed], name }}
+        bar={
+          <>
+            {yen(hikari.monthly[housing][speed])}{" "}
+            <span className="whitespace-nowrap text-xs font-medium text-ink-2">
+              {t("perMonth")}
+            </span>
+          </>
+        }
         chatDraft={t("chatDraft", {
           product: `${name} (${housingName(hikari.housingTypes[housing])}, ${hikari.speeds[speed]})`,
         })}

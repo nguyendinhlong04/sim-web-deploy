@@ -10,8 +10,16 @@ export default function ProductGallery({ images, name }: Props) {
   const current = images[index] ?? images[0];
 
   return (
-    <div className="min-w-0">
-      <div className="relative aspect-square overflow-hidden rounded-[24px] border border-[#ECEEF2] bg-white">
+    <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative aspect-square overflow-hidden rounded-[24px] border border-[#E7EBF4] bg-white lg:aspect-auto lg:max-h-[680px] lg:min-h-[416px] lg:flex-1 lg:border-white">
+        {/* Fills the space around photos that are not square. */}
+        <ShopImage
+          src={current.url}
+          alt=""
+          sizes="(max-width: 1024px) 100vw, 620px"
+          className="scale-125 object-cover opacity-60 blur-2xl"
+          priority
+        />
         <ShopImage
           src={current.url}
           alt={current.alt ?? name}
@@ -32,7 +40,7 @@ export default function ProductGallery({ images, name }: Props) {
               className={`relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[14px] bg-white transition ${
                 i === index
                   ? "border-[1.6px] border-accent"
-                  : "border border-[#ECEEF2] hover:border-ink-3"
+                  : "border border-[#E7EBF4] hover:border-ink-3"
               }`}
             >
               <ShopImage

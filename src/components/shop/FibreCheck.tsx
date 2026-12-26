@@ -11,7 +11,7 @@ export default function FibreCheck({ providers }: Props) {
   const [providerId, setProviderId] = useState(providers[0].id);
 
   return (
-    <div className="rounded-[22px] border border-[#ECEEF2] bg-white p-5 sm:p-[30px]">
+    <div className="rounded-[22px] border border-[#E7EBF4] bg-white p-5 sm:p-[30px]">
       <div className="mb-5 grid gap-3 md:grid-cols-3">
         {providers.map(({ id, name }) => {
           const active = id === providerId;
@@ -24,7 +24,7 @@ export default function FibreCheck({ providers }: Props) {
               className={`flex min-w-0 items-center gap-4 rounded-[14px] border px-4 py-3.5 text-left transition ${
                 active
                   ? "border-accent bg-accent/5"
-                  : "border-[#ECEEF2] hover:border-accent/40"
+                  : "border-[#E7EBF4] hover:border-accent/40"
               }`}
             >
               <span

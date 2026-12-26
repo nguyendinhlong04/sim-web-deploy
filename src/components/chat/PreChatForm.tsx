@@ -33,7 +33,7 @@ export default function PreChatForm({
   const armedRef = useRef(false);
   const activate = (
     e: React.MouseEvent,
-    data: { name?: string; email?: string }
+    data: { name?: string; email?: string },
   ) => {
     const isKeyboard = e.detail === 0;
     if (!armedRef.current && !isKeyboard) return;

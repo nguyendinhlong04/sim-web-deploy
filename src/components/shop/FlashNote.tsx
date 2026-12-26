@@ -2,7 +2,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { shopDateTime, yen } from "@/lib/format";
 import type { Flash } from "@/lib/simcard";
 
-export default function FlashNote({ flash }: { flash: Flash }) {
+export default function FlashNote({
+  flash,
+  terms,
+}: {
+  flash: Flash;
+  /** Only the gift and how long it lasts; the rest is shown elsewhere. */
+  terms?: boolean;
+}) {
   const t = useTranslations("Shop");
   const locale = useLocale();
   const { gift } = flash;
@@ -19,8 +26,9 @@ export default function FlashNote({ flash }: { flash: Flash }) {
         flash.target === "billing" &&
           flash.billingMonths &&
           t("flashMonths", { months: flash.billingMonths }),
-        t("flashEnds", { date: shopDateTime(flash.endsAt, locale) }),
-        flash.soldPercent !== null &&
+        !terms && t("flashEnds", { date: shopDateTime(flash.endsAt, locale) }),
+        !terms &&
+          flash.soldPercent !== null &&
           t("flashSold", { percent: flash.soldPercent }),
       ]
         .filter(Boolean)
