@@ -28,6 +28,39 @@ export function shopDateTime(iso: string, locale: string): string {
   return `${shopDate(iso, locale)} ${time}`;
 }
 
+/** "17/01/2027 18:00 – 20:30"; both dates when it ends on another day. */
+export function eventTime(
+  event: { startsAt: string; endsAt: string | null },
+  locale: string,
+): string {
+  const start = shopDateTime(event.startsAt, locale);
+  if (!event.endsAt) return start;
+  const end = shopDateTime(event.endsAt, locale);
+  const sameDay =
+    shopDate(event.startsAt, locale) === shopDate(event.endsAt, locale);
+  return `${start} – ${sameDay ? end.slice(-5) : end}`;
+}
+
+/** Month, day and weekday in Japan, for a calendar page. */
+export function calendarDay(iso: string, locale: string) {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(`${locale}-u-ca-gregory-nu-latn`, {
+      timeZone: "Asia/Tokyo",
+      ...options,
+    }).format(new Date(iso));
+  const capital = (text: string) =>
+    text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  return {
+    month: capital(part({ month: "long" })),
+    date: part({ day: "numeric" }).replace(/\D/g, ""),
+    weekday: capital(part({ weekday: "long" })),
+  };
+}
+
+export function eventPath(locale: string, id: number | string): string {
+  return `/${locale}/su-kien/${encodeURIComponent(id)}`;
+}
+
 export function productPath(
   locale: string,
   product: { categoryKey: string; id: number },

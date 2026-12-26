@@ -5,8 +5,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import NewsCardLink from "@/components/posts/NewsCardLink";
 import ShareButtons from "@/components/posts/ShareButtons";
 import ShopImage from "@/components/shop/ShopImage";
+import OpenInApp from "@/components/shop/OpenInApp";
+import { appPath } from "@/lib/app-links";
 import { shopDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
+import { shareImage } from "@/lib/seo";
 import { getArticle, getNews, type NewsArticle } from "@/lib/simcard";
 
 type Props = { params: { locale: string; slug: string } };
@@ -26,7 +29,12 @@ export async function generateMetadata({ params: { locale, slug } }: Props) {
     path: `/tin-tuc/${slug}`,
     title: article.title,
     description: article.summary ?? undefined,
-    image: article.coverUrl ?? undefined,
+    image: shareImage("news", locale, slug, [
+      article.title,
+      article.categoryName,
+      article.coverUrl,
+    ]),
+    appPath: appPath.news(slug),
   });
 }
 
@@ -90,6 +98,7 @@ export default async function ArticlePage({ params: { locale, slug } }: Props) {
             <Block key={i} block={block} />
           ))}
         </div>
+        <OpenInApp path={appPath.news(slug)} className="mb-4" />
       </div>
 
       {related.length > 0 && (

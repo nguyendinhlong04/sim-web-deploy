@@ -3,9 +3,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import NewsCardLink from "@/components/posts/NewsCardLink";
 import PageHeading from "@/components/shop/PageHeading";
 import ShopImage from "@/components/shop/ShopImage";
-import { shopDate, shopDateTime, yen } from "@/lib/format";
+import { eventPath, shopDate, shopDateTime, yen } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
-import { GET_APP_URL, getEvents, getNews } from "@/lib/simcard";
+import { getEvents, getNews } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
@@ -46,11 +46,10 @@ export default async function NewsPage({ params: { locale } }: Props) {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {events.map((event) => (
-              <a
+              <Link
                 key={event.id}
-                href={GET_APP_URL}
-                target="_blank"
-                rel="noopener"
+                href={eventPath(locale, event.id)}
+                prefetch={false}
                 className="flex flex-col gap-2 rounded-[22px] border border-[#E7EBF4] bg-white p-5 transition-all duration-200 hover:-translate-y-[3px] hover:border-accent/40 hover:shadow-[0_18px_36px_-22px_rgba(16,24,40,.3)]"
               >
                 {event.coverUrl && (
@@ -79,9 +78,9 @@ export default async function NewsPage({ params: { locale } }: Props) {
                     .join(" · ")}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-accent">
-                  {tShop("joinInApp")}
+                  {t("newsReadMore")}
                 </p>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
