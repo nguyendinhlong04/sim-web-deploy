@@ -240,5 +240,12 @@
   "ElecPrice": {
     "inputByBill": "Kalkulahin mula sa Bill",
     "inputByKwh": "Kalkulahin mula sa kWh"
+  },
+  "Explore": {
+    "open": "Tuklasin ang {name}",
+    "choose": "Pumili ng plan",
+    "loading": "Inihahanda ang 3D model",
+    "scroll": "Mag-scroll pababa para tumuklas",
+    "close": "Isara"
   }
 }

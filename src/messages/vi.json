@@ -240,5 +240,12 @@
   "ElecPrice": {
     "inputByBill": "Tính theo hóa đơn",
     "inputByKwh": "Tính theo kWh"
+  },
+  "Explore": {
+    "open": "Khám phá {name}",
+    "choose": "Chọn gói",
+    "loading": "Đang dựng mô hình 3D",
+    "scroll": "Lăn chuột xuống để khám phá",
+    "close": "Đóng"
   }
 }

@@ -240,5 +240,12 @@
   "ElecPrice": {
     "inputByBill": "Hitung dari Tagihan",
     "inputByKwh": "Hitung dari kWh"
+  },
+  "Explore": {
+    "open": "Jelajahi {name}",
+    "choose": "Pilih paket",
+    "loading": "Menyiapkan model 3D",
+    "scroll": "Gulir ke bawah untuk menjelajah",
+    "close": "Tutup"
   }
 }

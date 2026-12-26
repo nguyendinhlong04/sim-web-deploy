@@ -240,5 +240,12 @@
   "ElecPrice": {
     "inputByBill": "बिल से गणना",
     "inputByKwh": "kWh से गणना"
+  },
+  "Explore": {
+    "open": "{name} को करीब से देखें",
+    "choose": "प्लान चुनें",
+    "loading": "3D मॉडल तैयार हो रहा है",
+    "scroll": "देखने के लिए नीचे स्क्रॉल करें",
+    "close": "बंद करें"
   }
 }

@@ -1,0 +1,80 @@
+[
+  {
+    "family": "Be Vietnam Pro",
+    "weight": 400,
+    "style": "normal",
+    "file": "BeVietnamPro-400.woff2"
+  },
+  {
+    "family": "Be Vietnam Pro",
+    "weight": 500,
+    "style": "normal",
+    "file": "BeVietnamPro-500.woff2"
+  },
+  {
+    "family": "Be Vietnam Pro",
+    "weight": 600,
+    "style": "normal",
+    "file": "BeVietnamPro-600.woff2"
+  },
+  {
+    "family": "Be Vietnam Pro",
+    "weight": 700,
+    "style": "normal",
+    "file": "BeVietnamPro-700.woff2"
+  },
+  {
+    "family": "Asap Condensed",
+    "weight": 500,
+    "style": "italic",
+    "file": "AsapCondensed-500.woff2"
+  },
+  {
+    "family": "Asap Condensed",
+    "weight": 600,
+    "style": "italic",
+    "file": "AsapCondensed-600.woff2"
+  },
+  {
+    "family": "Noto Sans Thai",
+    "weight": 400,
+    "style": "normal",
+    "lang": "th",
+    "file": "NotoSansThai-400.woff2"
+  },
+  {
+    "family": "Noto Sans Thai",
+    "weight": 600,
+    "style": "normal",
+    "lang": "th",
+    "file": "NotoSansThai-600.woff2"
+  },
+  {
+    "family": "Noto Sans Thai",
+    "weight": 700,
+    "style": "normal",
+    "lang": "th",
+    "file": "NotoSansThai-700.woff2"
+  },
+  {
+    "family": "Noto Sans Myanmar",
+    "weight": 400,
+    "style": "normal",
+    "lang": "my",
+    "file": "NotoSansMyanmar-400.woff2"
+  },
+  {
+    "family": "Noto Sans Myanmar",
+    "weight": 600,
+    "style": "normal",
+    "lang": "my",
+    "file": "NotoSansMyanmar-600.woff2"
+  },
+  {
+    "family": "Noto Sans Myanmar",
+    "weight": 700,
+    "style": "normal",
+    "lang": "my",
+    "file": "NotoSansMyanmar-700.woff2"
+  }
+]

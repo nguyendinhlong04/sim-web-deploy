@@ -240,5 +240,12 @@
   "ElecPrice": {
     "inputByBill": "Calcular pela conta",
     "inputByKwh": "Calcular por kWh"
+  },
+  "Explore": {
+    "open": "Conheça o {name}",
+    "choose": "Escolher plano",
+    "loading": "Montando o modelo 3D",
+    "scroll": "Role para baixo para explorar",
+    "close": "Fechar"
   }
 }

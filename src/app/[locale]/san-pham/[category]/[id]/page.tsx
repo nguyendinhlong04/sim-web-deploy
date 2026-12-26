@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check, ChevronDown } from "lucide-react";
+import { deviceOf } from "@/components/explore/device";
 import StructuredData from "@/components/seo/StructuredData";
 import AssuranceCard from "@/components/shop/AssuranceCard";
 import { categoryIcon } from "@/components/shop/category-icons";
@@ -110,6 +111,7 @@ export default async function ProductPage({
     categories.find((c) => c.key === category)?.name ?? labels("title");
   const images = product.images.filter((image) => image.kind === "image");
 
+  const device = deviceOf(product);
   const Icon = categoryIcon(category);
   const statCards = HIGHLIGHTS.flatMap((key) => spec(key) ?? [])
     .filter((s) => s.value.length <= 20)
@@ -195,7 +197,17 @@ export default async function ProductPage({
       <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8 lg:rounded-[28px] lg:bg-[linear-gradient(150deg,#DCE6FD_0%,#EEF2FB_100%)] lg:p-8">
         <div className="flex min-w-0 flex-col gap-[18px] lg:h-full">
           {images.length > 0 ? (
-            <ProductGallery images={images} name={product.name} />
+            <ProductGallery
+              key={product.id}
+              images={images}
+              name={product.name}
+              explore={
+                device && {
+                  device,
+                  href: `${productPath(locale, product)}/kham-pha`,
+                }
+              }
+            />
           ) : (
             <div className="flex aspect-[4/3] items-center justify-center rounded-[24px] border border-[#E7EBF4] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)]">
               <Icon className="h-24 w-24 text-[#C2CAD6]" strokeWidth={1.2} />
