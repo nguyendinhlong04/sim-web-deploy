@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { locales } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import ReferralNote from "@/components/shop/Referral";
 import { StoreUrlsProvider } from "@/components/shop/StoreLinks";
 import Analytics from "@/components/seo/Analytics";
 import SiteStructuredData from "@/components/seo/SiteStructuredData";
@@ -94,6 +95,9 @@ export default async function LocaleLayout({
       />
       <StoreUrlsProvider value={company.storeUrls}>
         <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">
+          {company.features.affiliate && company.features.signup && (
+            <ReferralNote />
+          )}
           {children}
         </main>
         <Footer

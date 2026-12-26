@@ -1,7 +1,12 @@
 import type { MetadataRoute } from "next";
 import { locales, defaultLocale } from "@/i18n/routing";
 import { absoluteUrl } from "@/lib/seo";
-import { getCategories, getNews, getProducts } from "@/lib/simcard";
+import {
+  getCategories,
+  getEvents,
+  getNews,
+  getProducts,
+} from "@/lib/simcard";
 
 // Built on request: listing products must not make a deploy depend on the
 // SimCard API. The API responses themselves are cached.
@@ -16,10 +21,11 @@ function languagesFor(path: string): Record<string, string> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, products, news] = await Promise.all([
+  const [categories, products, news, events] = await Promise.all([
     getCategories(defaultLocale),
     getProducts(defaultLocale),
     getNews(defaultLocale),
+    getEvents(defaultLocale).catch(() => []),
   ]);
 
   const paths = [
@@ -32,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...categories.map((c) => `/san-pham/${c.key}`),
     ...products.map((p) => `/san-pham/${p.categoryKey}/${p.id}`),
     ...news.map((n) => `/tin-tuc/${n.slug}`),
+    ...events.map((e) => `/su-kien/${e.id}`),
   ];
 
   return paths.flatMap((path) => {

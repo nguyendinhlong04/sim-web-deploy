@@ -11,7 +11,8 @@ web**, chỉ đề xuất bổ sung sản phẩm và tính năng mới đang có
   bố trí lại; sản phẩm chia đúng 8 danh mục như app. Bảng màu của app (`tailwind.config.ts`) vì vậy dùng chung cho mọi trang.
 - Phần bổ sung phải được chủ dự án duyệt trước khi làm.
 - **Đặt hàng**: web không nhận đơn. Nút đặt hàng mở cửa hàng ứng dụng theo hệ điều hành của khách: iPhone, iPad mở App Store, Android mở
-  Google Play. Link cửa hàng lấy từ SimCard (`storeUrls` trong bootstrap của app), không viết cứng.
+  Google Play. Link cửa hàng lấy từ SimCard (`storeUrls` trong bootstrap của app), không viết cứng. Link "Đã có app? Mở trong app" đứng
+  riêng, không thay nút đặt hàng (iPhone chưa có app mà bấm sẽ báo lỗi).
   Bên cạnh luôn có nút chat với nhân viên (Hoàng chọn 25/12/2026).
 
 ## Gemini DemoLab: chỉ áp cho phần bổ sung

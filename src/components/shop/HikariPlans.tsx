@@ -7,6 +7,7 @@ import BesideGallery from "./BesideGallery";
 import HikariCoverage from "./HikariCoverage";
 import OrderButtons from "./OrderButtons";
 import { PriceCard, PriceRow } from "./PriceCard";
+import { appPath } from "@/lib/app-links";
 import { yen } from "@/lib/format";
 import type { Hikari } from "@/lib/simcard";
 
@@ -107,6 +108,7 @@ export default function HikariPlans({ productId, name, hikari }: Props) {
       </BesideGallery>
       <OrderButtons
         product={{ id: hikari.productIds[housing][speed], name }}
+        appPath={appPath.product(hikari.productIds[housing][speed])}
         bar={
           <>
             {yen(hikari.monthly[housing][speed])}{" "}

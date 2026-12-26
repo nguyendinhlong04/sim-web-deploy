@@ -68,6 +68,31 @@ export function localizedAlternates(locale: string, path = "") {
   };
 }
 
+export type ShareKind = "product" | "news" | "event";
+
+/**
+ * Share picture of one product, article or event. Facebook keeps a picture for
+ * as long as its address stays the same, so `content` (everything drawn on it)
+ * goes into the address.
+ */
+export function shareImage(
+  kind: ShareKind,
+  locale: string,
+  id: string | number,
+  content: (string | null | undefined)[],
+) {
+  let hash = 5381;
+  for (const char of content.join("|"))
+    hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0;
+  return {
+    url: absoluteUrl(
+      `/api/og/share/${kind}/${locale}/${encodeURIComponent(id)}?v=${hash.toString(36)}`,
+    ),
+    width: 1200,
+    height: 630,
+  };
+}
+
 /** Share image (logo and product photos) for "home" or a product category. */
 export function ogImage(group = "home"): string {
   return absoluteUrl(`/api/og/${group}`);

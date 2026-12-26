@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import OpenInApp from "./OpenInApp";
 import { useAppStore } from "./StoreLinks";
 import { track } from "@/lib/analytics";
 import { OPEN_CHAT_EVENT } from "@/lib/chat";
@@ -14,6 +15,12 @@ type Props = {
   /** Text placed in the chat box so staff know what the visitor asks about. */
   chatDraft?: string;
   soldOut?: boolean;
+  /** Why there is no order button; "sold out" when not given. */
+  soldOutLabel?: string;
+  /** Text of the order button, if not "order in the app". */
+  orderLabel?: string;
+  /** This page in the customer app, for visitors who already have it. */
+  appPath?: string;
   /**
    * Price text. When given, phones get the buttons in a bar that stays at the
    * bottom of the screen.
@@ -26,9 +33,13 @@ export default function OrderButtons({
   product,
   chatDraft,
   soldOut,
+  soldOutLabel,
+  orderLabel,
+  appPath,
   bar,
 }: Props) {
   const t = useTranslations("Shop");
+  const orderText = orderLabel ?? t("orderInApp");
   const { phoneUrl, stores } = useAppStore();
   const [choosing, setChoosing] = useState(false);
   const askStore = !phoneUrl && stores.length > 0;
@@ -117,13 +128,14 @@ export default function OrderButtons({
               {...order}
               className="flex flex-1 items-center justify-center gap-2 rounded-[13px] bg-accent p-4 text-[15px] font-semibold text-white transition-all duration-200 hover:-translate-y-[1px] hover:bg-accent-dark"
             >
-              {t("orderInApp")}
+              {orderText}
               <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} />
             </a>
           )}
         </div>
         {storePicker && <div className="mt-3">{storePicker}</div>}
       </div>
+      {appPath && <OpenInApp path={appPath} />}
 
       {hasBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 md:hidden">
@@ -135,7 +147,7 @@ export default function OrderButtons({
               </div>
               {soldOut && (
                 <div className="mt-0.5 text-xs font-semibold text-danger">
-                  {t("soldOut")}
+                  {soldOutLabel ?? t("soldOut")}
                 </div>
               )}
             </div>
@@ -153,7 +165,7 @@ export default function OrderButtons({
                 {...order}
                 className="flex h-12 max-w-[52%] items-center justify-center rounded-[13px] bg-accent px-3 text-center text-sm font-semibold leading-tight text-white active:bg-accent-dark"
               >
-                {t("orderInApp")}
+                {orderText}
               </a>
             )}
           </div>
