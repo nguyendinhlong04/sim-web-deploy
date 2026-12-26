@@ -17,9 +17,11 @@ import ProductReviews from "@/components/shop/ProductReviews";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { ASSURANCES, assurancesOf } from "@/lib/assurance";
+import { appPath } from "@/lib/app-links";
+import { shareSummary } from "@/lib/description";
 import { productPath, yen } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
-import { absoluteUrl, ogImage } from "@/lib/seo";
+import { absoluteUrl, shareImage } from "@/lib/seo";
 import {
   getCategories,
   getCompany,
@@ -72,7 +74,12 @@ export async function generateMetadata({ params: { locale, id } }: Props) {
     path: `/san-pham/${product.categoryKey}/${product.id}`,
     title: product.name,
     description,
-    image: product.imageUrl ?? ogImage(product.categoryKey),
+    shareDescription: shareSummary(product.description) ?? product.name,
+    image: shareImage("product", locale, product.id, [
+      product.name,
+      product.imageUrl,
+    ]),
+    appPath: appPath.product(product.id),
   });
 }
 
@@ -284,6 +291,7 @@ export default async function ProductPage({
               )}
               <OrderButtons
                 product={{ id: product.id, name: product.name }}
+                appPath={appPath.product(product.id)}
                 bar={t("priceByUsage")}
                 chatDraft={t("chatDraft", { product: product.name })}
               />

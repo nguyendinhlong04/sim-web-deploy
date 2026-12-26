@@ -8,6 +8,7 @@ import BesideGallery from "./BesideGallery";
 import FlashNote from "./FlashNote";
 import OrderButtons from "./OrderButtons";
 import { PriceCard, PriceRow } from "./PriceCard";
+import { appPath } from "@/lib/app-links";
 import { shopDate, yen } from "@/lib/format";
 import type { Assurance } from "@/lib/assurance";
 import type { PlanOption, ProductDetailData } from "@/lib/simcard";
@@ -172,6 +173,7 @@ export default function ProductDetail({ product, assurances }: Props) {
       <div className="mt-6">
         <OrderButtons
           product={{ id: plan.productId, name: title }}
+          appPath={appPath.product(plan.productId)}
           bar={
             <>
               {yen(plan.price)}{" "}

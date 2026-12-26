@@ -10,6 +10,7 @@ const nextConfig = {
       "/api/og/[group]": [
         "./node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf",
       ],
+      "/api/og/share/[kind]/[locale]/[id]": ["./src/assets/share-fonts/*.ttf"],
     },
   },
   // Addresses of the previous site.

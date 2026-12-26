@@ -167,8 +167,18 @@ export type ShopEvent = {
   subtitle: string | null;
   coverUrl: string | null;
   startsAt: string;
+  endsAt: string | null;
   locationName: string | null;
   feeJpy: number;
+};
+
+export type ShopEventDetail = ShopEvent & {
+  capacity: number;
+  slotsLeft: number;
+  status: "open" | "soon" | "full" | "closed" | "cancelled";
+  about: string[];
+  agenda: { time: string; text: string }[];
+  prizes: { rank: string; value: string }[];
 };
 
 /** Company details staff edit in SimCard ("Nội dung app"), shared with the app. */
@@ -321,6 +331,16 @@ export async function getEvents(locale: string) {
     300,
   );
   return res.items;
+}
+
+/** Null when the event does not exist or events are switched off in the app. */
+export function getEvent(locale: string, id: string) {
+  return get<ShopEventDetail>(
+    `/events/${encodeURIComponent(id)}`,
+    { lang: apiLang(locale) },
+    300,
+    [403],
+  );
 }
 
 export function getContentPage(locale: string, slug: string) {
