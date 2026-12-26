@@ -8,6 +8,7 @@ export const appPath = {
   product: (id: number) => `shop/product/${id}`,
   news: (slug: string) => `community/news/${encodeURIComponent(slug)}`,
   event: (id: number | string) => `community/events/${encodeURIComponent(id)}`,
+  spin: "spin",
 };
 
 /**

@@ -31,6 +31,8 @@ events (`/<lang>/su-kien/<id>`). Ids and slugs are the ones the app uses.
   show (`src/lib/share-card.ts`). No prices: old posts keep their picture.
 - `?ref=<code>` is the referral code of the customer who shared the link. The
   visitor sees it on the page and it is passed on when the app opens.
+- `/<lang>/qua/<code>` shows a lucky-spin gift a customer shared. SimCard hands
+  out the link, the text (`/qua/<code>.json`) and the picture.
 - `/.well-known/*` lets phones open these links straight in the app. Android
   also needs `ANDROID_CERT_SHA256` (see `.env.example`). The app has the same
   three paths in its `app.config.ts` and `src/shared/utils/webLinks.ts`.

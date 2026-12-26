@@ -15,6 +15,8 @@ type Page = {
   /** Text under the title when the page is shared, if not `description`. */
   shareDescription?: string;
   image?: string | { url: string; width: number; height: number };
+  /** Kept out of search engines. */
+  unlisted?: boolean;
   /** This page in the customer app. Safari on iPhone then offers to open it. */
   appPath?: string;
 };
@@ -28,6 +30,7 @@ export async function pageMetadata({
   shareDescription = description,
   image = ogImage(),
   appPath,
+  unlisted,
 }: Page): Promise<Metadata> {
   const { name, storeUrls } = await getCompany();
   const appId = storeUrls.ios?.match(/\/id(\d+)/)?.[1];
@@ -45,6 +48,7 @@ export async function pageMetadata({
       images: [image],
     },
     twitter: { card: "summary_large_image" },
+    robots: unlisted ? { index: false, follow: false } : undefined,
     itunes:
       appPath && appId
         ? { appId, appArgument: `${APP_SCHEME}${appPath}` }
