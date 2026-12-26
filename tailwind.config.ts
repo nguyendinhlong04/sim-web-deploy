@@ -22,7 +22,7 @@ const config: Config = {
       fontFamily: {
         sans: [
           "var(--font-geist-sans)",
-          "var(--font-noto-jp)",
+          '"Noto Sans JP Variable"',
           "system-ui",
           "sans-serif",
         ],
