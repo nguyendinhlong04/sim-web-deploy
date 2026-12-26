@@ -26,3 +26,24 @@ export function descriptionBlocks(source: string): DescriptionBlock[] {
     return { type: heading ? "heading" : "text", text: line };
   });
 }
+
+const SUMMARY_MAX = 140;
+
+/**
+ * One line about a product for a shared link. Facebook keeps old posts as they
+ * are, so lines with a price are left out.
+ */
+export function shareSummary(source: string | null): string | undefined {
+  const facts = descriptionBlocks(source ?? "").filter(
+    ({ type, text }) => type !== "heading" && !/[¥￥]|\d\s*(?:円|yen)/i.test(text),
+  );
+  let summary = "";
+  for (const { text } of facts) {
+    const next = summary ? `${summary} · ${text}` : text;
+    if (next.length > SUMMARY_MAX) break;
+    summary = next;
+  }
+  if (summary || facts.length === 0) return summary || undefined;
+  const cut = facts[0].text.slice(0, SUMMARY_MAX);
+  return `${cut.slice(0, cut.lastIndexOf(" ") + 1 || undefined).trimEnd()}…`;
+}

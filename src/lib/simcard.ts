@@ -167,8 +167,18 @@ export type ShopEvent = {
   subtitle: string | null;
   coverUrl: string | null;
   startsAt: string;
+  endsAt: string | null;
   locationName: string | null;
   feeJpy: number;
+};
+
+export type ShopEventDetail = ShopEvent & {
+  capacity: number;
+  slotsLeft: number;
+  status: "open" | "soon" | "full" | "closed" | "cancelled";
+  about: string[];
+  agenda: { time: string; text: string }[];
+  prizes: { rank: string; value: string }[];
 };
 
 /** Company details staff edit in SimCard ("Nội dung app"), shared with the app. */
@@ -321,6 +331,35 @@ export async function getEvents(locale: string) {
     300,
   );
   return res.items;
+}
+
+export type SpinGift = { lang: string; title: string; description: string };
+
+const giftUrl = (code: string) =>
+  `${SIMCARD_URL}/qua/${encodeURIComponent(code)}`;
+
+/** Lucky-spin gift a customer shared. Null when the shop cancelled it. */
+export async function getSpinGift(code: string): Promise<SpinGift | null> {
+  const res = await fetch(`${giftUrl(code)}.json`, {
+    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`SimCard gift responded ${res.status}`);
+  return res.json();
+}
+
+/** Its share picture (1200 × 630), drawn by SimCard. */
+export const spinGiftImage = (code: string) => `${giftUrl(code)}.jpg`;
+
+/** Null when the event does not exist or events are switched off in the app. */
+export function getEvent(locale: string, id: string) {
+  return get<ShopEventDetail>(
+    `/events/${encodeURIComponent(id)}`,
+    { lang: apiLang(locale) },
+    300,
+    [403],
+  );
 }
 
 export function getContentPage(locale: string, slug: string) {

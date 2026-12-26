@@ -3,6 +3,7 @@
 import { Facebook, Twitter, Link2, Check } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { absoluteUrl } from "@/lib/seo";
 
 type ShareButtonsProps = {
   url: string;
@@ -13,8 +14,8 @@ export default function ShareButtons({ url, title }: ShareButtonsProps) {
   const t = useTranslations("Comments");
   const [copied, setCopied] = useState(false);
 
-  const fullUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${url}` : url;
+  // The same on the server and in the browser: React keeps the server's link.
+  const fullUrl = absoluteUrl(url);
 
   const copyLink = async () => {
     try {
