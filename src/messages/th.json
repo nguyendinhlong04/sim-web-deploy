@@ -216,5 +216,12 @@
   "ElecPrice": {
     "inputByBill": "คำนวณจากบิล",
     "inputByKwh": "คำนวณจาก kWh"
+  },
+  "Explore": {
+    "open": "สำรวจ {name}",
+    "choose": "เลือกแพ็กเกจ",
+    "loading": "กำลังเตรียมโมเดล 3D",
+    "scroll": "เลื่อนลงเพื่อสำรวจ",
+    "close": "ปิด"
   }
 }

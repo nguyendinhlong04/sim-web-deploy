@@ -216,5 +216,12 @@
   "ElecPrice": {
     "inputByBill": "電気代から計算",
     "inputByKwh": "kWhから計算"
+  },
+  "Explore": {
+    "open": "{name}を詳しく見る",
+    "choose": "プランを選ぶ",
+    "loading": "3Dモデルを準備しています",
+    "scroll": "下にスクロールして詳しく見る",
+    "close": "閉じる"
   }
 }

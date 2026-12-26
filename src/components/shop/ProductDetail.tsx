@@ -38,6 +38,7 @@ export default function ProductDetail({ product }: Props) {
           ...product,
           productId: product.id,
           label: null,
+          months: null,
           compareTotal: null,
           saving: null,
           returnSupport: null,

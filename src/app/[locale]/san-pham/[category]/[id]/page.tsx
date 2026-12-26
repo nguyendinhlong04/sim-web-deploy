@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check, ChevronDown } from "lucide-react";
+import { deviceOf } from "@/components/explore/device";
 import StructuredData from "@/components/seo/StructuredData";
 import Collapsible from "@/components/shop/Collapsible";
 import HikariPlans from "@/components/shop/HikariPlans";
@@ -81,6 +82,7 @@ export default async function ProductPage({
     categories.find((c) => c.key === category)?.name ?? labels("title");
   const images = product.images.filter((image) => image.kind === "image");
 
+  const device = deviceOf(product);
   const Icon = categoryIcon(category);
   const statCards = [spec("capacity"), spec("carrier"), spec("cycle")].filter(
     (s) => s !== undefined,
@@ -135,7 +137,17 @@ export default async function ProductPage({
       <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
         <div className="min-w-0 lg:sticky lg:top-24">
           {images.length > 0 ? (
-            <ProductGallery images={images} name={product.name} />
+            <ProductGallery
+              key={product.id}
+              images={images}
+              name={product.name}
+              explore={
+                device && {
+                  device,
+                  href: `${productPath(locale, product)}/kham-pha`,
+                }
+              }
+            />
           ) : (
             <div className="flex aspect-[4/3] items-center justify-center rounded-[24px] border border-[#ECEEF2] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)]">
               <Icon className="h-24 w-24 text-[#C2CAD6]" strokeWidth={1.2} />
