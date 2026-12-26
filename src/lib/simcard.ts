@@ -363,7 +363,7 @@ export function getEvent(locale: string, id: string) {
 }
 
 export function getContentPage(locale: string, slug: string) {
-  return get<{ title: string; body: string }>(
+  return get<{ title: string; body: string; updatedAt: string | null }>(
     `/content/${slug}`,
     { lang: apiLang(locale) },
     300,
