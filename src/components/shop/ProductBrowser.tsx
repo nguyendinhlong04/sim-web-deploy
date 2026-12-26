@@ -103,7 +103,7 @@ export default function ProductBrowser({ products, isSim }: Props) {
             </div>
           </div>
         )}
-        <div className="relative hidden overflow-hidden rounded-[18px] bg-[#0B0F1A] p-[18px] lg:block">
+        <div className="relative hidden overflow-hidden rounded-[18px] bg-[#0E2450] p-[18px] lg:block">
           <div className="absolute -right-[26px] -top-[30px] h-[120px] w-[120px] rounded-full bg-[radial-gradient(circle,#5C81EC_0%,transparent_70%)] opacity-50" />
           <div className="relative">
             <div className="font-mono text-[9.5px] uppercase tracking-[.08em] text-[#87A3F1]">
@@ -117,7 +117,7 @@ export default function ProductBrowser({ products, isSim }: Props) {
               onClick={() =>
                 window.dispatchEvent(new CustomEvent(OPEN_CHAT_EVENT))
               }
-              className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-white px-[15px] py-[9px] text-[13px] font-semibold text-[#0B0F1A] transition-transform hover:-translate-y-px"
+              className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-white px-[15px] py-[9px] text-[13px] font-semibold text-[#0E2450] transition-transform hover:-translate-y-px"
             >
               {nav("contact")} →
             </button>

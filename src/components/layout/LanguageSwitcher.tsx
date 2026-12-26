@@ -60,7 +60,14 @@ function Flag({ code }: { code: string }) {
         <rect width="30" height="6.67" fill="#FF9933" />
         <rect y="6.67" width="30" height="6.66" fill="#fff" />
         <rect y="13.33" width="30" height="6.67" fill="#138808" />
-        <circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" strokeWidth="0.7" />
+        <circle
+          cx="15"
+          cy="10"
+          r="2.5"
+          fill="none"
+          stroke="#000080"
+          strokeWidth="0.7"
+        />
       </>
     ),
     id: (
@@ -140,7 +147,14 @@ export default function LanguageSwitcher() {
         aria-expanded={open}
         className="inline-flex items-center gap-[7px] rounded-[11px] border border-[#E2E5EA] bg-white px-3 py-2 font-mono text-[12.5px] font-semibold text-ink transition-colors hover:border-ink"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B6472" strokeWidth="1.7">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#5B6883"
+          strokeWidth="1.7"
+        >
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18" />
           <path d="M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18" />
@@ -163,7 +177,10 @@ export default function LanguageSwitcher() {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
+          <div
+            className="fixed inset-0 z-[55]"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute right-0 top-[calc(100%+8px)] z-[60] w-[212px] rounded-[14px] border border-line bg-white p-1.5 shadow-[0_22px_48px_-20px_rgba(16,24,40,.34)]">
             {LANGS.map((lang) =>
               lang.code === locale ? (
@@ -198,7 +215,7 @@ export default function LanguageSwitcher() {
                   <Flag code={lang.code} />
                   <span className="flex-1">{lang.name}</span>
                 </button>
-              )
+              ),
             )}
           </div>
         </>

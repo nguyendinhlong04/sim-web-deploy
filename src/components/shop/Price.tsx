@@ -5,10 +5,17 @@ type Props = {
   price: number;
   originalPrice: number | null;
   priceUnit: "month" | "once" | "none";
+  /** Flash sale prices are red, as in the app. */
+  sale?: boolean;
 };
 
 /** Price line of a product card. */
-export default function Price({ price, originalPrice, priceUnit }: Props) {
+export default function Price({
+  price,
+  originalPrice,
+  priceUnit,
+  sale,
+}: Props) {
   const t = useTranslations("Shop");
   // Electricity has no single price; it depends on area and usage.
   if (priceUnit === "none") {
@@ -20,7 +27,9 @@ export default function Price({ price, originalPrice, priceUnit }: Props) {
   }
   return (
     <span className="flex flex-wrap items-baseline gap-1.5">
-      <span className="text-xl font-semibold tracking-[-.02em] text-ink">
+      <span
+        className={`text-xl font-bold tracking-[-.02em] ${sale ? "text-danger" : "text-accent"}`}
+      >
         {yen(price)}
       </span>
       {priceUnit === "month" && (

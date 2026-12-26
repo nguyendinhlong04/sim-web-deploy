@@ -48,7 +48,11 @@ function mapMessage(m: SimCardMessage, conversationId: string): Message {
   let content = m.text || "";
   let messageType = "TEXT";
 
-  if (m.contentType === "image" || m.contentType === "file" || m.contentType === "product") {
+  if (
+    m.contentType === "image" ||
+    m.contentType === "file" ||
+    m.contentType === "product"
+  ) {
     let first: Record<string, unknown> | null = null;
     try {
       const atts = m.attachmentsJson ? JSON.parse(m.attachmentsJson) : [];
@@ -97,11 +101,17 @@ const byCreatedAt = (a: Message, b: Message) =>
 // often exceed the server's 10MB cap. Downscale big images to a chat-friendly
 // JPEG client-side; on any failure (old WebKit, exotic format) send the original.
 async function compressImage(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 1_000_000) {
+  if (
+    !file.type.startsWith("image/") ||
+    file.type === "image/gif" ||
+    file.size < 1_000_000
+  ) {
     return file;
   }
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
     const MAX_DIM = 1600;
     const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height));
     const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -114,10 +124,12 @@ async function compressImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.82)
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
     );
     if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {
+      type: "image/jpeg",
+    });
   } catch {
     return file;
   }
@@ -158,7 +170,8 @@ export default function ChatWindow({
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [conversationStatus, setConversationStatus] = useState<string>("WAITING");
+  const [conversationStatus, setConversationStatus] =
+    useState<string>("WAITING");
   const [showPreChat, setShowPreChat] = useState(true);
   const [connectionLost, setConnectionLost] = useState(false);
   const hasInitRef = useRef(false);
@@ -181,15 +194,22 @@ export default function ChatWindow({
   const handleBodyScroll = useCallback(() => {
     const el = bodyRef.current;
     if (!el) return;
-    nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    nearBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   }, []);
 
   // Track the visible viewport so the full-screen mobile window fits the area
   // above the on-screen keyboard and adapts to each device's chrome. Without
   // this the keyboard reflows the layout and taps land on the wrong control.
-  const [viewport, setViewport] = useState<{ h: number; top: number } | null>(null);
+  const [viewport, setViewport] = useState<{ h: number; top: number } | null>(
+    null,
+  );
   useEffect(() => {
-    if (!isFullScreen || typeof window === "undefined" || !window.visualViewport) {
+    if (
+      !isFullScreen ||
+      typeof window === "undefined" ||
+      !window.visualViewport
+    ) {
       return;
     }
     const vv = window.visualViewport;
@@ -253,18 +273,31 @@ export default function ChatWindow({
         // Read-only existence probe: restores an in-progress chat without
         // creating one. A brand-new visitor gets 404 here and stays on the
         // pre-chat form (the conversation is created when they submit/skip it).
-        const checkRes = await fetch(`${SIMCARD_API}/api/webchat/conversations`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visitorId, visitorLocale: locale, checkOnly: true }),
-        });
+        const checkRes = await fetch(
+          `${SIMCARD_API}/api/webchat/conversations`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              visitorId,
+              visitorLocale: locale,
+              checkOnly: true,
+            }),
+          },
+        );
         if (checkRes.ok) {
           const conv = await checkRes.json();
           if (conv?.conversationId) {
             const id = String(conv.conversationId);
             setConversationId(id);
-            setMessages((conv.messages || []).map((m: SimCardMessage) => mapMessage(m, id)));
-            setConversationStatus(conv.status === "resolved" ? "CLOSED" : "ACTIVE");
+            setMessages(
+              (conv.messages || []).map((m: SimCardMessage) =>
+                mapMessage(m, id),
+              ),
+            );
+            setConversationStatus(
+              conv.status === "resolved" ? "CLOSED" : "ACTIVE",
+            );
             setShowPreChat(false);
           }
         }
@@ -301,7 +334,7 @@ export default function ChatWindow({
       try {
         const res = await fetch(
           `${SIMCARD_API}/api/webchat/conversations/${conversationId}/messages?visitorId=${encodeURIComponent(visitorId)}`,
-          { cache: "no-store" }
+          { cache: "no-store" },
         );
         if (!res.ok) throw new Error(`poll ${res.status}`);
         const data = await res.json();
@@ -309,10 +342,16 @@ export default function ChatWindow({
           failures = 0;
           setConnectionLost(false);
           if (Array.isArray(data.messages)) {
-            mergeMessages(data.messages.map((m: SimCardMessage) => mapMessage(m, conversationId)));
+            mergeMessages(
+              data.messages.map((m: SimCardMessage) =>
+                mapMessage(m, conversationId),
+              ),
+            );
           }
           if (data.status) {
-            setConversationStatus(data.status === "resolved" ? "CLOSED" : "ACTIVE");
+            setConversationStatus(
+              data.status === "resolved" ? "CLOSED" : "ACTIVE",
+            );
           }
         }
       } catch {
@@ -323,7 +362,12 @@ export default function ChatWindow({
       } finally {
         inFlight = false;
       }
-      schedule(Math.min(POLL_INTERVAL * 2 ** Math.max(0, failures - 1), POLL_MAX_BACKOFF));
+      schedule(
+        Math.min(
+          POLL_INTERVAL * 2 ** Math.max(0, failures - 1),
+          POLL_MAX_BACKOFF,
+        ),
+      );
     };
 
     const onVisibilityChange = () => {
@@ -355,7 +399,10 @@ export default function ChatWindow({
     }
   }, [messages, scrollToBottom]);
 
-  const startConversation = async (preChatData: { name?: string; email?: string }) => {
+  const startConversation = async (preChatData: {
+    name?: string;
+    email?: string;
+  }) => {
     if (conversationId || startingRef.current) return; // Already started
     startingRef.current = true;
     setShowPreChat(false);
@@ -383,7 +430,9 @@ export default function ChatWindow({
         const id = String(conv.conversationId);
         setConversationId(id);
         setConversationStatus(conv.status === "resolved" ? "CLOSED" : "ACTIVE");
-        setMessages((conv.messages || []).map((m: SimCardMessage) => mapMessage(m, id)));
+        setMessages(
+          (conv.messages || []).map((m: SimCardMessage) => mapMessage(m, id)),
+        );
         setConnectionLost(false);
       }
     } catch {
@@ -405,11 +454,18 @@ export default function ChatWindow({
   const deliverText = useCallback(
     async (localId: string, convId: string, content: string) => {
       try {
-        const res = await fetch(`${SIMCARD_API}/api/webchat/conversations/${convId}/messages`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visitorId, contentType: "text", text: content }),
-        });
+        const res = await fetch(
+          `${SIMCARD_API}/api/webchat/conversations/${convId}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              visitorId,
+              contentType: "text",
+              text: content,
+            }),
+          },
+        );
         if (!res.ok) throw new Error(`send ${res.status}`);
         const real = mapMessage(await res.json(), convId);
         setMessages((prev) => {
@@ -419,11 +475,13 @@ export default function ChatWindow({
         });
       } catch {
         setMessages((prev) =>
-          prev.map((m) => (m.id === localId ? { ...m, pending: false, failed: true } : m))
+          prev.map((m) =>
+            m.id === localId ? { ...m, pending: false, failed: true } : m,
+          ),
         );
       }
     },
-    [visitorId]
+    [visitorId],
   );
 
   const deliverFile = useCallback(
@@ -432,26 +490,32 @@ export default function ChatWindow({
         const toSend = await compressImage(file);
         const formData = new FormData();
         formData.append("file", toSend);
-        const upRes = await fetch(`${SIMCARD_API}/api/webchat/attachments/upload`, {
-          method: "POST",
-          body: formData,
-        });
+        const upRes = await fetch(
+          `${SIMCARD_API}/api/webchat/attachments/upload`,
+          {
+            method: "POST",
+            body: formData,
+          },
+        );
         if (!upRes.ok) throw new Error("Upload failed");
         const { url } = await upRes.json();
 
         const isImage = toSend.type.startsWith("image/");
-        const res = await fetch(`${SIMCARD_API}/api/webchat/conversations/${convId}/messages`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            visitorId,
-            contentType: isImage ? "image" : "file",
-            text: caption,
-            attachmentsJson: JSON.stringify([
-              { url, fileName: toSend.name, size: toSend.size },
-            ]),
-          }),
-        });
+        const res = await fetch(
+          `${SIMCARD_API}/api/webchat/conversations/${convId}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              visitorId,
+              contentType: isImage ? "image" : "file",
+              text: caption,
+              attachmentsJson: JSON.stringify([
+                { url, fileName: toSend.name, size: toSend.size },
+              ]),
+            }),
+          },
+        );
         if (!res.ok) throw new Error("Send failed");
         const real = mapMessage(await res.json(), convId);
         const objUrl = objectUrlsRef.current.get(localId);
@@ -466,11 +530,13 @@ export default function ChatWindow({
         });
       } catch {
         setMessages((prev) =>
-          prev.map((m) => (m.id === localId ? { ...m, pending: false, failed: true } : m))
+          prev.map((m) =>
+            m.id === localId ? { ...m, pending: false, failed: true } : m,
+          ),
         );
       }
     },
-    [visitorId]
+    [visitorId],
   );
 
   const sendMessage = (content: string) => {
@@ -505,7 +571,11 @@ export default function ChatWindow({
       senderType: "VISITOR",
       messageType: isImage ? "IMAGE" : "FILE",
       content: caption || "",
-      metadata: JSON.stringify({ url: objUrl, fileName: file.name, fileSize: file.size }),
+      metadata: JSON.stringify({
+        url: objUrl,
+        fileName: file.name,
+        fileSize: file.size,
+      }),
       isRead: false,
       createdAt: new Date().toISOString(),
       pending: true,
@@ -520,7 +590,9 @@ export default function ChatWindow({
     const id = conversationId;
     if (!id || msg.pending) return;
     setMessages((prev) =>
-      prev.map((m) => (m.id === msg.id ? { ...m, pending: true, failed: false } : m))
+      prev.map((m) =>
+        m.id === msg.id ? { ...m, pending: true, failed: false } : m,
+      ),
     );
     if (msg.file) {
       deliverFile(msg.id, id, msg.file, msg.content || undefined);
@@ -531,11 +603,14 @@ export default function ChatWindow({
 
   const handleRate = async (rating: number) => {
     if (!conversationId) return;
-    await fetch(`${SIMCARD_API}/api/webchat/conversations/${conversationId}/rating`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visitorId, rating }),
-    }).catch(() => {});
+    await fetch(
+      `${SIMCARD_API}/api/webchat/conversations/${conversationId}/rating`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId, rating }),
+      },
+    ).catch(() => {});
   };
 
   return (
@@ -550,7 +625,10 @@ export default function ChatWindow({
       style={
         isFullScreen
           ? viewport
-            ? { height: `${viewport.h}px`, transform: `translateY(${viewport.top}px)` }
+            ? {
+                height: `${viewport.h}px`,
+                transform: `translateY(${viewport.top}px)`,
+              }
             : { height: "100dvh" }
           : undefined
       }
@@ -559,7 +637,11 @@ export default function ChatWindow({
       <div className="flex items-center justify-between bg-accent px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
-            <svg className="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <svg
+              className="h-4 w-4 text-white"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
               <path d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7z" />
             </svg>
           </div>
@@ -612,7 +694,10 @@ export default function ChatWindow({
         ) : (
           <>
             {messages.map((msg) => (
-              <div key={msg.id} className={msg.pending ? "opacity-60" : undefined}>
+              <div
+                key={msg.id}
+                className={msg.pending ? "opacity-60" : undefined}
+              >
                 <ChatBubble
                   senderType={msg.senderType}
                   messageType={msg.messageType}

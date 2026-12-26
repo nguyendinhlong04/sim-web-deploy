@@ -7,6 +7,8 @@ web**, chỉ đề xuất bổ sung sản phẩm và tính năng mới đang có
 
 - Không đổi màu, phông, cỡ chữ, bo góc, bố cục của trang đang có. Phần bổ sung dùng lại token (`tailwind.config.ts`,
   `src/app/globals.css`) và thành phần sẵn có trong `src/components`, nhìn vào phải thấy cùng một web.
+- **Ngoại lệ (Hoàng yêu cầu 26/12/2026)**: trang chủ theo màu sắc và bố cục trang chủ của app khách; trang chi tiết sản phẩm trên máy tính được
+  bố trí lại; sản phẩm chia đúng 8 danh mục như app. Bảng màu của app (`tailwind.config.ts`) vì vậy dùng chung cho mọi trang.
 - Phần bổ sung phải được chủ dự án duyệt trước khi làm.
 - **Đặt hàng**: web không nhận đơn. Nút đặt hàng mở cửa hàng ứng dụng theo hệ điều hành của khách: iPhone, iPad mở App Store, Android mở
   Google Play. Link cửa hàng lấy từ SimCard (`storeUrls` trong bootstrap của app), không viết cứng.

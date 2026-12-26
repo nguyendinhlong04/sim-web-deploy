@@ -3,17 +3,22 @@ import { ChevronDown } from "lucide-react";
 import CompanyContacts from "@/components/layout/CompanyContacts";
 import OrderButtons from "@/components/shop/OrderButtons";
 import PageHeading from "@/components/shop/PageHeading";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getCompany, getFaqs } from "@/lib/simcard";
 
 type Props = { params: { locale: string } };
 
 export async function generateMetadata({ params: { locale } }: Props) {
-  const t = await getTranslations({ locale, namespace: "Pages" });
-  return {
+  const [t, shop] = await Promise.all([
+    getTranslations({ locale, namespace: "Pages" }),
+    getTranslations({ locale, namespace: "Shop" }),
+  ]);
+  return pageMetadata({
+    locale,
+    path: "/lien-he",
     title: t("contact"),
-    alternates: localizedAlternates(locale, "/lien-he"),
-  };
+    description: shop("contactDesc"),
+  });
 }
 
 export default async function ContactPage({ params: { locale } }: Props) {
@@ -35,7 +40,7 @@ export default async function ContactPage({ params: { locale } }: Props) {
       <div className="mt-9 grid items-start gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
         <CompanyContacts company={company} />
         <div className="flex min-w-0 flex-col gap-8">
-          <div className="rounded-[22px] border border-[#ECEEF2] bg-white p-6 sm:p-[30px]">
+          <div className="rounded-[22px] border border-[#E7EBF4] bg-white p-6 sm:p-[30px]">
             <h2 className="mb-5 text-[20px] font-semibold tracking-[-.01em] text-ink">
               {t("contactFormTitle")}
             </h2>
@@ -46,7 +51,7 @@ export default async function ContactPage({ params: { locale } }: Props) {
               <h2 className="font-mono text-xs uppercase tracking-[.16em] text-[#9AA3B2]">
                 {t("dienFaq")}
               </h2>
-              <div className="mt-5 divide-y divide-[#F4F5F8] overflow-hidden rounded-[18px] border border-[#ECEEF2] bg-white">
+              <div className="mt-5 divide-y divide-[#F4F5F8] overflow-hidden rounded-[18px] border border-[#E7EBF4] bg-white">
                 {faqs.map((faq) => (
                   <details key={faq.id} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">

@@ -26,7 +26,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "",
     "/san-pham",
     "/dien",
-    "/home-wifi",
     "/gioi-thieu",
     "/tin-tuc",
     "/lien-he",

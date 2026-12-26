@@ -20,3 +20,8 @@ npm run build  # needs no connection to SimCard
 ```
 
 Settings are listed in `.env.example`.
+
+## Google Analytics
+
+Set `NEXT_PUBLIC_GA_ID` (`G-...`) to count page views, `order_click` and
+`chat_click`. Without it no tracking script is loaded.

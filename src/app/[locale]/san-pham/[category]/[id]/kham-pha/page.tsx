@@ -6,7 +6,7 @@ import ExploreScreen from "@/components/explore/ExploreScreen";
 import { priceBoard } from "@/components/explore/price";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import { productPath } from "@/lib/format";
-import { localizedAlternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-metadata";
 import { apiLang, getProduct } from "@/lib/simcard";
 
 type Props = { params: { locale: string; category: string; id: string } };
@@ -28,17 +28,13 @@ async function loadTour(locale: string, id: string) {
 export async function generateMetadata({ params: { locale, id } }: Props) {
   const { product, device, copy } = await loadTour(locale, id);
   const t = await getTranslations({ locale, namespace: "Explore" });
-  const title = t("open", { name: DEVICE_NAME[device] });
-  const description = copy.scenes[`${device}-hero`].body;
-  return {
-    title,
-    description,
-    alternates: localizedAlternates(
-      locale,
-      `/san-pham/${product.categoryKey}/${product.id}/kham-pha`,
-    ),
-    openGraph: { title, description, images: [`/explore/${device}.jpg`] },
-  };
+  return pageMetadata({
+    locale,
+    path: `/san-pham/${product.categoryKey}/${product.id}/kham-pha`,
+    title: t("open", { name: DEVICE_NAME[device] }),
+    description: copy.scenes[`${device}-hero`].body,
+    image: `/explore/${device}.jpg`,
+  });
 }
 
 /** The customer app's 3D tour of a WiFi device. */

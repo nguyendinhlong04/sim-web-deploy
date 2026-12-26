@@ -37,7 +37,7 @@ export default function CompanyContacts({ company }: { company: Company }) {
         <li key={label}>
           <a
             href={href}
-            className="flex items-center gap-[15px] rounded-[16px] border border-[#ECEEF2] bg-white p-5 transition-colors hover:border-accent/40"
+            className="flex items-center gap-[15px] rounded-[16px] border border-[#E7EBF4] bg-white p-5 transition-colors hover:border-accent/40"
           >
             <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[13px] bg-accent/[.08] text-accent">
               <Icon size={21} strokeWidth={1.7} />

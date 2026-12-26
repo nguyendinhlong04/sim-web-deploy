@@ -97,7 +97,13 @@ export default function ChatInput({
     if (!file) return;
 
     // Validate file type
-    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "application/pdf",
+    ];
     if (!allowed.includes(file.type)) {
       alert("Only images (JPG, PNG, GIF, WebP) and PDF files are allowed.");
       return;
@@ -135,7 +141,11 @@ export default function ChatInput({
       {pendingFile && (
         <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
           {previewUrl ? (
-            <img src={previewUrl} alt="preview" className="h-16 w-16 rounded-lg object-cover" />
+            <img
+              src={previewUrl}
+              alt="preview"
+              className="h-16 w-16 rounded-lg object-cover"
+            />
           ) : (
             <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-red-50">
               <span className="text-xs font-bold text-red-500">PDF</span>
@@ -143,7 +153,9 @@ export default function ChatInput({
           )}
           <div className="flex-1 truncate">
             <p className="truncate text-sm text-gray-700">{pendingFile.name}</p>
-            <p className="text-xs text-gray-400">{(pendingFile.size / 1024).toFixed(1)} KB</p>
+            <p className="text-xs text-gray-400">
+              {(pendingFile.size / 1024).toFixed(1)} KB
+            </p>
           </div>
           <button
             onClick={clearPendingFile}
@@ -187,7 +199,9 @@ export default function ChatInput({
           value={message}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={pendingFile ? "Add a caption (optional)..." : placeholder}
+          placeholder={
+            pendingFile ? "Add a caption (optional)..." : placeholder
+          }
           disabled={disabled}
           rows={1}
           enterKeyHint="send"

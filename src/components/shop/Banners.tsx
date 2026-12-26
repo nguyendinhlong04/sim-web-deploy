@@ -1,8 +1,16 @@
 import { useLocale } from "next-intl";
 import BannerCarousel from "./BannerCarousel";
 import ShopImage from "./ShopImage";
-import { productPath } from "@/lib/format";
+import { categoryPath, productPath } from "@/lib/format";
 import { GET_APP_URL, type Banner, type ProductCardData } from "@/lib/simcard";
+
+/** The app's backgrounds for banners without a picture, in the same order. */
+const BACKGROUNDS = [
+  "linear-gradient(120deg,#1E63D0,#14337F)",
+  "linear-gradient(120deg,#2BA8CF,#1E63D0)",
+  "linear-gradient(120deg,#1FA971,#0E7A56)",
+  "linear-gradient(120deg,#5B6EE6,#8A4FD8)",
+];
 
 type Props = { banners: Banner[]; products: ProductCardData[] };
 
@@ -13,7 +21,7 @@ export default function Banners({ banners, products }: Props) {
   /** Where a banner leads on the web; app-only screens open the app. */
   function hrefOf({ targetType, targetValue }: Banner): string | null {
     if (!targetType || !targetValue) return null;
-    if (targetType === "category") return `/${locale}/san-pham/${targetValue}`;
+    if (targetType === "category") return categoryPath(locale, targetValue);
     if (targetType === "url") return targetValue;
     const product =
       targetType === "product" &&
@@ -23,7 +31,7 @@ export default function Banners({ banners, products }: Props) {
 
   return (
     <BannerCarousel labels={banners.map((banner) => banner.title)}>
-      {banners.map((banner) => {
+      {banners.map((banner, i) => {
         const href = hrefOf(banner);
         const external = href?.startsWith("http");
         const Box = href ? "a" : "div";
@@ -34,41 +42,41 @@ export default function Banners({ banners, products }: Props) {
               href,
               ...(external && { target: "_blank", rel: "noopener" }),
             })}
-            className="relative flex min-h-[210px] lg:min-h-[260px] w-full shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[22px] bg-[#0B0F1A] p-6 sm:w-[calc(50%-11px)] sm:p-[30px]"
+            style={{ backgroundImage: BACKGROUNDS[i % BACKGROUNDS.length] }}
+            className={`relative flex min-h-[180px] w-full shrink-0 snap-start flex-col items-start overflow-hidden rounded-[16px] px-[18px] py-5 sm:w-[calc(50%-8px)] sm:p-7 lg:min-h-[230px] ${banner.imageUrl ? "pr-[27%] sm:pr-[29%]" : ""}`}
           >
             {banner.imageUrl ? (
-              <>
-                <ShopImage
-                  src={banner.imageUrl}
-                  alt=""
-                  sizes="(max-width: 640px) 100vw, 560px"
-                  className="object-cover object-top"
-                />
-                <span className="absolute inset-0 bg-gradient-to-t from-[#0B0F1A]/90 via-[#0B0F1A]/55 to-[#0B0F1A]/20" />
-              </>
+              // Staff pictures keep their subject on the right quarter.
+              <ShopImage
+                src={banner.imageUrl}
+                alt=""
+                sizes="(max-width: 640px) 100vw, 570px"
+                className="object-cover object-[75%_0%]"
+              />
             ) : (
-              <span className="absolute -right-10 -top-[60px] h-[240px] w-[240px] rounded-full bg-[radial-gradient(circle,#6286ED_0%,transparent_68%)] opacity-[.4]" />
+              <>
+                <span className="absolute -right-[34px] -top-[34px] h-[140px] w-[140px] rounded-full bg-white/[.08] lg:h-[200px] lg:w-[200px]" />
+                <span className="absolute -bottom-[46px] right-[26px] h-[110px] w-[110px] rounded-full bg-white/[.16] lg:right-[60px] lg:h-[150px] lg:w-[150px]" />
+              </>
             )}
-            <span className="relative">
-              {banner.tag && (
-                <span className="block font-mono text-[10.5px] uppercase tracking-[.08em] text-[#A9BEF7]">
-                  {banner.tag}
-                </span>
-              )}
-              <span className="mt-2.5 block text-balance text-[21px] font-semibold leading-[1.25] tracking-[-.02em] text-white sm:text-2xl">
-                {banner.title}
+            {banner.tag && (
+              <span className="relative rounded-full bg-white/[.18] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[.05em] text-white">
+                {banner.tag}
               </span>
-              {banner.subtitle && (
-                <span className="mt-2 block text-sm leading-[1.55] text-[#D3D9E5]">
-                  {banner.subtitle}
-                </span>
-              )}
-              {href && banner.cta && (
-                <span className="mt-4 inline-block rounded-[11px] bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#0B0F1A]">
-                  {banner.cta} →
-                </span>
-              )}
+            )}
+            <span className="relative mt-2.5 block max-w-[380px] text-balance text-[19px] font-bold leading-[1.3] text-white lg:text-[25px]">
+              {banner.title}
             </span>
+            {banner.subtitle && (
+              <span className="relative mt-1.5 block max-w-[380px] text-[12.5px] leading-[1.45] text-white/90 lg:text-[14.5px]">
+                {banner.subtitle}
+              </span>
+            )}
+            {href && banner.cta && (
+              <span className="relative mt-3.5 rounded-full bg-white px-4 py-2 text-[13px] font-bold text-accent lg:px-5 lg:py-2.5 lg:text-sm">
+                {banner.cta}
+              </span>
+            )}
           </Box>
         );
       })}

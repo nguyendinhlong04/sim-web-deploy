@@ -58,11 +58,11 @@ export type PlanOption = {
   price: number;
   originalPrice: number | null;
   priceUnit: PriceUnit;
-  /** Prepaid plans: months of use included. */
-  months: number | null;
   firstMonthFee: number | null;
   firstMonthFeeOriginal: number | null;
   nextBillingDate: string | null;
+  /** Prepaid plans: how many months the price covers. */
+  months: number | null;
   compareTotal: number | null;
   saving: number | null;
   returnSupport: string | null;
