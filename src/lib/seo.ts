@@ -1,27 +1,13 @@
 import { locales, defaultLocale, type Locale } from "@/i18n/routing";
 
-// The real public domain. The apex skymobile.jp 307-redirects to www, so this
+// The real public domain. The apex skymobile.jp redirects to www, so this
 // www origin is the canonical one that actually serves 200s.
 const PRIMARY_DOMAIN = "https://www.skymobile.jp";
 
-/**
- * Absolute site origin, no trailing slash. Uses NEXT_PUBLIC_SITE_URL when it is
- * a real public domain, but ignores Vercel's internal *.vercel.app host (and a
- * missing value) so canonical / hreflang / sitemap URLs always use the public
- * domain regardless of how the Vercel env var is configured.
- */
-function resolveSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return PRIMARY_DOMAIN;
-  try {
-    if (new URL(raw).host.endsWith(".vercel.app")) return PRIMARY_DOMAIN;
-  } catch {
-    return PRIMARY_DOMAIN;
-  }
-  return raw;
-}
-
-export const SITE_URL = resolveSiteUrl().replace(/\/+$/, "");
+/** Absolute site origin, no trailing slash. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || PRIMARY_DOMAIN
+).replace(/\/+$/, "");
 
 /** Build an absolute URL from a root-relative path (e.g. "/ja/san-pham"). */
 export function absoluteUrl(path = ""): string {

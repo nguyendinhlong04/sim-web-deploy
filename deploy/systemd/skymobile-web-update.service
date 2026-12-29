@@ -1,0 +1,9 @@
+[Unit]
+Description=Update skymobile.jp to the latest published image
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/skymobile-web/update.sh
+TimeoutStartSec=15min

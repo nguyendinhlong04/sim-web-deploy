@@ -4,6 +4,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Self-contained server for the Docker image.
+  output: "standalone",
   experimental: {
     // Read at run time by the share-image route.
     outputFileTracingIncludes: {

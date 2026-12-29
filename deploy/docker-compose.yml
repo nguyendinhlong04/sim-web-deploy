@@ -1,0 +1,33 @@
+# The website on the server. /opt/skymobile-web/docker-compose.yml is a copy,
+# put there by install.sh.
+name: skymobile-web
+
+services:
+  web:
+    # update.sh sets WEB_IMAGE when it puts the previous version back.
+    image: ${WEB_IMAGE:-ghcr.io/nguyendinhlong04/sim-web-deploy:latest}
+    container_name: skymobile-web
+    restart: unless-stopped
+    ports:
+      # Loopback only: nginx in front handles TLS and the domain.
+      - "127.0.0.1:8083:3000"
+    # The server also runs SimCard. A traffic spike here must not slow it down.
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
+    environment:
+      NODE_OPTIONS: --max-old-space-size=640
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  default:
+    name: skymobile-web-net
+    ipam:
+      config:
+        - subnet: 172.28.7.0/24

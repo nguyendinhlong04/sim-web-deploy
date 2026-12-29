@@ -21,6 +21,9 @@ npm run build  # needs no connection to SimCard
 
 Settings are listed in `.env.example`.
 
+The site runs on the company's own server, next to SimCard. Merging into `main`
+puts a new version online by itself: see `deploy/README.md`.
+
 ## Shared links
 
 The customer app shares links to three kinds of pages here: products
