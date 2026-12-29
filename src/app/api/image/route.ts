@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 
-// Resizes SimCard photos for next/image. Vercel's own optimizer has a monthly
-// quota and answers 402 once it is used up; this route's results are kept by
-// the CDN, so each size of a photo is made about once.
+// Resizes SimCard photos for next/image. nginx keeps the results
+// (deploy/nginx), so each size of a photo is made about once.
 const SOURCE = "https://storage.googleapis.com/sim-app-files-2025-09-14/";
 const WIDTHS = [32, 64, 96, 128, 256, 384, 640, 828, 1200, 1920];
 

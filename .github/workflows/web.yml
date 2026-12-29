@@ -1,0 +1,62 @@
+name: Web
+
+# This repository is public, so these jobs must stay on GitHub's machines. Never
+# give it a runner on the production server: anyone can open a pull request.
+# The server fetches the finished image by itself (deploy/README.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/nguyendinhlong04/sim-web-deploy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        env:
+          GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+          CERT: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_GA_ID="$GA_ID" \
+            --build-arg ANDROID_CERT_SHA256="$CERT" \
+            --label org.opencontainers.image.source="https://github.com/nguyendinhlong04/sim-web-deploy" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$IMAGE:${GITHUB_SHA::12}" -t "$IMAGE:latest" .
+
+      - name: The container starts and serves pages
+        run: |
+          docker compose -f deploy/docker-compose.yml up -d --wait --wait-timeout 90 --pull never
+          for path in /robots.txt /vi /ja/san-pham /api/og/home; do
+            echo "$path"
+            curl -fsS -o /dev/null --max-time 40 "http://127.0.0.1:8083$path"
+          done
+
+      - name: Logs
+        if: failure()
+        run: docker logs skymobile-web
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+          docker push "$IMAGE:latest"
