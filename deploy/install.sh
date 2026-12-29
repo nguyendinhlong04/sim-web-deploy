@@ -84,5 +84,10 @@ if [ ! -e /etc/letsencrypt/live/skymobile.jp/fullchain.pem ]; then
     --deploy-hook "systemctl reload nginx"
 fi
 site skymobile.jp.conf
-curl -fsS -o /dev/null --max-time 20 --resolve www.skymobile.jp:443:127.0.0.1 https://www.skymobile.jp/vi
+# nginx needs a moment to hand over after the reload.
+for try in 1 2 3 4 5; do
+  sleep 2
+  curl -fsS -o /dev/null --max-time 20 --resolve www.skymobile.jp:443:127.0.0.1 https://www.skymobile.jp/vi && break
+  [ "$try" -lt 5 ] || exit 1
+done
 echo "https://www.skymobile.jp is live from this server."
