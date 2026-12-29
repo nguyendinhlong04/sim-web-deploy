@@ -10,9 +10,10 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { categoryPath } from "@/lib/format";
 import { getCategories, getProducts } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const [shop, categories] = await Promise.all([
     getTranslations({ locale, namespace: "Shop" }),
     getCategories(locale),
@@ -25,7 +26,8 @@ export async function generateMetadata({ params: { locale } }: Props) {
   });
 }
 
-export default async function ProductsPage({ params: { locale } }: Props) {
+export default async function ProductsPage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, shop, allCategories, products] = await Promise.all([
     getTranslations({ locale, namespace: "Products" }),

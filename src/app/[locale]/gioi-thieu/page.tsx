@@ -19,7 +19,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { SITE_URL } from "@/lib/seo";
 import { apiLang, getCompany, getContentPage, type Company } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
 const VALUES = ["v1", "v2", "v3", "v4"] as const;
 const ECOSYSTEM = [
@@ -40,7 +40,8 @@ const REVEAL =
 // Staff write this page in SimCard under the slug "about", as for the app.
 const loadAbout = cache((locale: string) => getContentPage(locale, "about"));
 
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const [t, footer, about] = await Promise.all([
     getTranslations({ locale, namespace: "About" }),
     getTranslations({ locale, namespace: "Footer" }),
@@ -58,7 +59,8 @@ export async function generateMetadata({ params: { locale } }: Props) {
  * Same sections and words as the app's "About SKY MOBILE" screen. Text that
  * staff write in SimCard replaces the introduction, as it does in the app.
  */
-export default async function AboutPage({ params: { locale } }: Props) {
+export default async function AboutPage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, about, company] = await Promise.all([
     getTranslations({ locale, namespace: "About" }),

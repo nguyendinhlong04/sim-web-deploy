@@ -7,9 +7,10 @@ import { eventPath, shopDate, shopDateTime, yen } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
 import { getEvents, getNews } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: "Pages" });
   return pageMetadata({
     locale,
@@ -19,7 +20,8 @@ export async function generateMetadata({ params: { locale } }: Props) {
   });
 }
 
-export default async function NewsPage({ params: { locale } }: Props) {
+export default async function NewsPage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, tShop, tHome, news, events] = await Promise.all([
     getTranslations({ locale, namespace: "Pages" }),

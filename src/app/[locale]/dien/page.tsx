@@ -7,9 +7,10 @@ import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import { pageMetadata } from "@/lib/page-metadata";
 import { getProducts } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: "Shop" });
   return pageMetadata({
     locale,
@@ -19,7 +20,8 @@ export async function generateMetadata({ params: { locale } }: Props) {
   });
 }
 
-export default async function ElectricityPage({ params: { locale } }: Props) {
+export default async function ElectricityPage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, nav, products] = await Promise.all([
     getTranslations({ locale, namespace: "Shop" }),

@@ -6,9 +6,10 @@ import PageHeading from "@/components/shop/PageHeading";
 import { pageMetadata } from "@/lib/page-metadata";
 import { getCompany, getFaqs } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const [t, shop] = await Promise.all([
     getTranslations({ locale, namespace: "Pages" }),
     getTranslations({ locale, namespace: "Shop" }),
@@ -21,7 +22,8 @@ export async function generateMetadata({ params: { locale } }: Props) {
   });
 }
 
-export default async function ContactPage({ params: { locale } }: Props) {
+export default async function ContactPage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, tShop, company, faqs] = await Promise.all([
     getTranslations({ locale, namespace: "Pages" }),

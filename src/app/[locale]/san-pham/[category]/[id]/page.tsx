@@ -1,7 +1,7 @@
 import { cache } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Check, ChevronDown } from "lucide-react";
 import { deviceOf } from "@/components/explore/device";
 import StructuredData from "@/components/seo/StructuredData";
@@ -17,6 +17,7 @@ import ProductGrid from "@/components/shop/ProductGrid";
 import ProductReviews from "@/components/shop/ProductReviews";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
 import Breadcrumb from "@/components/ui/Breadcrumb";
+import { setPageLocale } from "@/i18n/page-locale";
 import { ASSURANCES, assurancesOf } from "@/lib/assurance";
 import { appPath } from "@/lib/app-links";
 import { shareSummary } from "@/lib/description";
@@ -31,7 +32,7 @@ import {
   getReviews,
 } from "@/lib/simcard";
 
-type Props = { params: { locale: string; category: string; id: string } };
+type Props = { params: Promise<{ locale: string; category: string; id: string }> };
 
 const PANEL =
   "overflow-hidden rounded-[18px] border border-[#E7EBF4] bg-white lg:rounded-[24px]";
@@ -59,7 +60,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params: { locale, id } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, id } = await props.params;
   const product = await loadProduct(locale, id);
   if (!product) return {};
   const t = await getTranslations({ locale, namespace: "Shop" });
@@ -84,10 +86,9 @@ export async function generateMetadata({ params: { locale, id } }: Props) {
   });
 }
 
-export default async function ProductPage({
-  params: { locale, category, id },
-}: Props) {
-  setRequestLocale(locale);
+export default async function ProductPage(props: Props) {
+  const { locale, category, id } = await props.params;
+  setPageLocale(locale);
   const product = await loadProduct(locale, id);
   if (!product) notFound();
   if (product.categoryKey !== category) redirect(productPath(locale, product));

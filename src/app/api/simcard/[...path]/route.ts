@@ -10,10 +10,8 @@ const ALLOWED: Record<string, string[]> = {
   "hikari/coverage-check": ["productId", "postalCode", "lang"],
 };
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { path: string[] } },
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   const path = params.path.join("/");
   const allowed = Object.hasOwn(ALLOWED, path) ? ALLOWED[path] : null;
   if (!allowed) {

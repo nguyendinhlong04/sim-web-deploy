@@ -13,7 +13,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { absoluteUrl, shareImage } from "@/lib/seo";
 import { getEvent } from "@/lib/simcard";
 
-type Props = { params: { locale: string; id: string } };
+type Props = { params: Promise<{ locale: string; id: string }> };
 
 const loadEvent = cache(async (locale: string, id: string) =>
   /^[\w-]{1,40}$/.test(id) ? getEvent(locale, id) : null,
@@ -24,7 +24,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params: { locale, id } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, id } = await props.params;
   const event = await loadEvent(locale, id);
   if (!event) return {};
   const time = eventTime(event, locale);
@@ -46,7 +47,8 @@ export async function generateMetadata({ params: { locale, id } }: Props) {
   });
 }
 
-export default async function EventPage({ params: { locale, id } }: Props) {
+export default async function EventPage(props: Props) {
+  const { locale, id } = await props.params;
   setRequestLocale(locale);
   const [t, pages, event] = await Promise.all([
     getTranslations({ locale, namespace: "Shop" }),

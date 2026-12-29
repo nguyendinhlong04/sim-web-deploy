@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { shareImage } from "@/lib/seo";
 import { getArticle, getNews, type NewsArticle } from "@/lib/simcard";
 
-type Props = { params: { locale: string; slug: string } };
+type Props = { params: Promise<{ locale: string; slug: string }> };
 
 const loadArticle = cache(getArticle);
 
@@ -21,7 +21,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params: { locale, slug } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, slug } = await props.params;
   const article = await loadArticle(locale, slug);
   if (!article) return {};
   return pageMetadata({
@@ -38,7 +39,8 @@ export async function generateMetadata({ params: { locale, slug } }: Props) {
   });
 }
 
-export default async function ArticlePage({ params: { locale, slug } }: Props) {
+export default async function ArticlePage(props: Props) {
+  const { locale, slug } = await props.params;
   setRequestLocale(locale);
   const [t, article, news] = await Promise.all([
     getTranslations({ locale, namespace: "Pages" }),

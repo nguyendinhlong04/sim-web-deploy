@@ -1,10 +1,12 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import OrderButtons from "@/components/shop/OrderButtons";
 import ProductGrid from "@/components/shop/ProductGrid";
+import { pageLocaleReady } from "@/i18n/page-locale";
 import { getHome } from "@/lib/simcard";
 
 /** Links people shared stay around after a product is taken off sale. */
 export default async function ProductNotFound() {
+  await pageLocaleReady();
   const locale = await getLocale();
   const [t, home] = await Promise.all([
     getTranslations("Shop"),
