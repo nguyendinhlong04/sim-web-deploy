@@ -11,10 +11,8 @@ export const dynamic = "force-dynamic";
 const HOME_CATEGORIES = ["pocket_wifi", "home_wifi", "phone"];
 
 /** The picture shown when a page is shared: logo and up to 3 products. */
-export async function GET(
-  _request: Request,
-  { params: { group } }: { params: { group: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ group: string }> }) {
+  const { group } = await props.params;
   const [company, products] = await Promise.all([
     getCompany(),
     getProducts(defaultLocale),

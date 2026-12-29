@@ -19,10 +19,8 @@ type Content = Omit<ShareCard, "shopName" | "logo" | "photo"> & {
 };
 
 /** The picture Facebook, Zalo, LINE… show for a product, article or event. */
-export async function GET(
-  _request: Request,
-  { params: { kind, locale, id } }: { params: Params },
-) {
+export async function GET(_request: Request, props: { params: Promise<Params> }) {
+  const { kind, locale, id } = await props.params;
   if (!locales.includes(locale as (typeof locales)[number])) return notFound();
   // Text comes from SimCard in the app's 8 languages; Hindi readers get English.
   const content = await load(kind, apiLang(locale), id);

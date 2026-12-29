@@ -6,7 +6,7 @@ import { appPath } from "@/lib/app-links";
 import { pageMetadata } from "@/lib/page-metadata";
 import { getSpinGift, spinGiftImage } from "@/lib/simcard";
 
-type Props = { params: { locale: string; code: string } };
+type Props = { params: Promise<{ locale: string; code: string }> };
 
 const loadGift = cache(async (code: string) =>
   /^[A-Za-z0-9]{10}$/.test(code) ? getSpinGift(code) : null,
@@ -17,7 +17,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params: { locale, code } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, code } = await props.params;
   const gift = await loadGift(code);
   if (!gift) return {};
   return pageMetadata({
@@ -32,9 +33,8 @@ export async function generateMetadata({ params: { locale, code } }: Props) {
 }
 
 /** Gift won at the app's lucky spin, shared by the customer who won it. */
-export default async function SpinGiftPage({
-  params: { locale, code },
-}: Props) {
+export default async function SpinGiftPage(props: Props) {
+  const { locale, code } = await props.params;
   setRequestLocale(locale);
   const [t, gift] = await Promise.all([
     getTranslations({ locale, namespace: "Shop" }),

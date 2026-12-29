@@ -1,15 +1,16 @@
 import { notFound, redirect } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { copyFor } from "@/components/explore/copy";
 import { DEVICE_NAME, deviceOf } from "@/components/explore/device";
 import ExploreScreen from "@/components/explore/ExploreScreen";
 import { priceBoard } from "@/components/explore/price";
 import RefreshIfStale from "@/components/shop/RefreshIfStale";
+import { setPageLocale } from "@/i18n/page-locale";
 import { productPath } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
 import { apiLang, getProduct } from "@/lib/simcard";
 
-type Props = { params: { locale: string; category: string; id: string } };
+type Props = { params: Promise<{ locale: string; category: string; id: string }> };
 
 // Built and cached on first visit (see the layout).
 export function generateStaticParams() {
@@ -25,7 +26,8 @@ async function loadTour(locale: string, id: string) {
   return { product, device, copy };
 }
 
-export async function generateMetadata({ params: { locale, id } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, id } = await props.params;
   const { product, device, copy } = await loadTour(locale, id);
   const t = await getTranslations({ locale, namespace: "Explore" });
   return pageMetadata({
@@ -38,8 +40,9 @@ export async function generateMetadata({ params: { locale, id } }: Props) {
 }
 
 /** The customer app's 3D tour of a WiFi device. */
-export default async function ExploreRoute({ params: { locale, id } }: Props) {
-  setRequestLocale(locale);
+export default async function ExploreRoute(props: Props) {
+  const { locale, id } = await props.params;
+  setPageLocale(locale);
   const { product, device, copy } = await loadTour(locale, id);
   const t = await getTranslations({ locale, namespace: "Shop" });
   const price = priceBoard(product, copy.price, t);

@@ -6,14 +6,12 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig = {
   // Self-contained server for the Docker image.
   output: "standalone",
-  experimental: {
-    // Read at run time by the share-image route.
-    outputFileTracingIncludes: {
-      "/api/og/[group]": [
-        "./node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf",
-      ],
-      "/api/og/share/[kind]/[locale]/[id]": ["./src/assets/share-fonts/*.ttf"],
-    },
+  // Read at run time by the share-image route.
+  outputFileTracingIncludes: {
+    "/api/og/[group]": [
+      "./node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf",
+    ],
+    "/api/og/share/[kind]/[locale]/[id]": ["./src/assets/share-fonts/*.ttf"],
   },
   // Addresses of the previous site.
   async redirects() {

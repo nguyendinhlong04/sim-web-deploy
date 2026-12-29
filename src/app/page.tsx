@@ -24,7 +24,7 @@ function detectLocale(acceptLanguage: string | null): Locale {
   return defaultLocale;
 }
 
-export default function RootPage() {
-  const locale = detectLocale(headers().get("accept-language"));
+export default async function RootPage() {
+  const locale = detectLocale((await headers()).get("accept-language"));
   redirect(`/${locale}`);
 }

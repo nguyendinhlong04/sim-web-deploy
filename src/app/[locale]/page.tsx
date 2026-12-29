@@ -20,10 +20,11 @@ import {
   getProducts,
 } from "@/lib/simcard";
 
-type Props = { params: { locale: string } };
+type Props = { params: Promise<{ locale: string }> };
 
 /** No prices here: a shared post keeps its text after the shop changes them. */
-export async function generateMetadata({ params: { locale } }: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: "Home" });
   return pageMetadata({ locale, path: "", description: t("heroSubtitle") });
 }
@@ -42,7 +43,8 @@ const CATEGORY_TILES = [
 const CYAN_TILES = ["sim", "fixed_broadband", "phone", "tablet"];
 
 /** Same order of sections as the customer app's home screen. */
-export default async function HomePage({ params: { locale } }: Props) {
+export default async function HomePage(props: Props) {
+  const { locale } = await props.params;
   setRequestLocale(locale);
   const [t, nav, shop, home, company, categories, products, news] =
     await Promise.all([

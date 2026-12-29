@@ -1,4 +1,3 @@
-import dynamic from "next/dynamic";
 import { NextIntlClientProvider } from "next-intl";
 import {
   getMessages,
@@ -7,6 +6,7 @@ import {
 } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/i18n/routing";
+import ChatWidget from "@/components/chat/LazyChatWidget";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ReferralNote from "@/components/shop/Referral";
@@ -16,15 +16,12 @@ import SiteStructuredData from "@/components/seo/SiteStructuredData";
 import { getCategories, getCompany } from "@/lib/simcard";
 import { SITE_URL, ogLocale } from "@/lib/seo";
 
-const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), {
-  ssr: false,
-});
-
-export async function generateMetadata({
-  params,
-}: {
-  params: { locale: string };
-}) {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ locale: string }>;
+  }
+) {
+  const params = await props.params;
   const [t, company] = await Promise.all([
     getTranslations({ locale: params.locale, namespace: "Home" }),
     getCompany(),
@@ -58,13 +55,15 @@ export function generateStaticParams() {
   return [];
 }
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: Readonly<{
-  children: React.ReactNode;
-  params: { locale: string };
-}>) {
+export default async function LocaleLayout(
+  props: Readonly<{
+    children: React.ReactNode;
+    params: Promise<{ locale: string }>;
+  }>
+) {
+  const params = await props.params;
+  const { children } = props;
+
   if (!locales.includes(params.locale as (typeof locales)[number])) {
     notFound();
   }

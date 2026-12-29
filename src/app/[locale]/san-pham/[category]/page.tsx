@@ -11,7 +11,7 @@ import { describeProducts, pageMetadata } from "@/lib/page-metadata";
 import { ogImage } from "@/lib/seo";
 import { getCategories, getProducts } from "@/lib/simcard";
 
-type Props = { params: { locale: string; category: string } };
+type Props = { params: Promise<{ locale: string; category: string }> };
 
 const loadCategories = cache(getCategories);
 
@@ -20,9 +20,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({
-  params: { locale, category },
-}: Props) {
+export async function generateMetadata(props: Props) {
+  const { locale, category } = await props.params;
   const [t, categories, products] = await Promise.all([
     getTranslations({ locale, namespace: "Shop" }),
     loadCategories(locale),
@@ -41,9 +40,8 @@ export async function generateMetadata({
   });
 }
 
-export default async function CategoryPage({
-  params: { locale, category },
-}: Props) {
+export default async function CategoryPage(props: Props) {
+  const { locale, category } = await props.params;
   setRequestLocale(locale);
   const categories = await loadCategories(locale);
   const current = categories.find((c) => c.key === category);
