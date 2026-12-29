@@ -10,9 +10,15 @@
 set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ "$(id -u)" = 0 ] || { echo "Run as root." >&2; exit 1; }
+export DOCKER_CONFIG=/opt/skymobile-web/.docker   # see update.sh
 for cmd in docker nginx certbot dig flock curl; do
   command -v "$cmd" >/dev/null || { echo "Missing: $cmd" >&2; exit 1; }
 done
+
+# HTTPS arrives through the shared port 443 (see nginx/skymobile.jp.conf).
+if ! ss -lntH 'sport = :4443' | grep -q 127.0.0.1; then
+  echo "nginx does not listen on 127.0.0.1:4443; this server is set up differently." >&2; exit 1
+fi
 
 # Another program on our port, or another nginx site with our name: stop here.
 if ! docker inspect skymobile-web >/dev/null 2>&1 && ss -lntH 'sport = :8083' | grep -q .; then

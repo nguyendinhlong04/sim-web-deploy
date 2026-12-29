@@ -4,6 +4,9 @@
 # version back and does not try the bad one again.
 set -euo pipefail
 cd /opt/skymobile-web
+# The image is public. Root's saved ghcr.io login belongs to another project and
+# is refused here, so use an empty Docker login of our own.
+export DOCKER_CONFIG=/opt/skymobile-web/.docker
 
 exec 9>.lock
 flock -n 9 || exit 0
