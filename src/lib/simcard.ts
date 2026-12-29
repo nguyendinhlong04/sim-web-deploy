@@ -238,7 +238,13 @@ async function get<T>(
       signal: AbortSignal.timeout(8_000),
     });
   // One retry: a single stalled connection should not become an error page.
-  const res = await request().catch(request);
+  let res = await request().catch(request);
+  // The whole site shares one allowance (120 calls a minute, 20 back every 10
+  // seconds). A crawler can use it up: wait for the refill, not an error page.
+  for (let tries = 0; res.status === 429 && tries < 3; tries++) {
+    await new Promise((done) => setTimeout(done, 5_000 + Math.random() * 6_000));
+    res = await request().catch(request);
+  }
   if (res.status === 404 || nullStatuses.includes(res.status)) return null;
   if (!res.ok) throw new Error(`SimCard API ${res.status}: ${path}`);
   return res.json() as Promise<T>;
