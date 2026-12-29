@@ -24,6 +24,11 @@ The first run starts the site on `127.0.0.1:8083`. Once `skymobile.jp` and
 `www.skymobile.jp` both point to the server, run `bash deploy/install.sh` again:
 it gets the certificate (renewed by certbot's own timer) and opens HTTPS.
 
+Two things this server shares with other projects: port 443, which
+`/etc/nginx/stream.d/sky-443.conf` hands on to `127.0.0.1:4443`, and root's
+saved ghcr.io login, which cannot read this image. The scripts use port 4443 and
+an empty `DOCKER_CONFIG` of their own; leave both shared parts as they are.
+
 ## Look after it
 
 ```bash
@@ -38,6 +43,7 @@ Go back to an older version and stay there (12 first characters of the commit):
 ```bash
 systemctl stop skymobile-web-update.timer
 cd /opt/skymobile-web
+export DOCKER_CONFIG=/opt/skymobile-web/.docker
 WEB_IMAGE=ghcr.io/nguyendinhlong04/sim-web-deploy:<commit> docker compose up -d --wait
 ```
 
