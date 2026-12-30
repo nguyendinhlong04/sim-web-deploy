@@ -35,7 +35,8 @@ export async function pageMetadata({
   const { name, storeUrls } = await getCompany();
   const appId = storeUrls.ios?.match(/\/id(\d+)/)?.[1];
   return {
-    title,
+    // An undefined title would drop the layout's default one, leaving no <title>.
+    title: title ?? { absolute: name },
     description,
     alternates: localizedAlternates(locale, path),
     // Next.js replaces the layout's openGraph with this one, it does not merge.
