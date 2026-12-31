@@ -52,7 +52,9 @@ export default function NavLinks({ links, categories }: Props) {
   );
 
   return (
-    <nav className="hidden items-center gap-[26px] xl:flex">
+    <nav
+      className={`hidden items-center xl:flex ${locale === "my" ? "gap-3.5" : "gap-[26px]"}`}
+    >
       {links.map((item) =>
         item.hasCategories ? (
           <div

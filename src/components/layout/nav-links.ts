@@ -2,7 +2,14 @@
 export function navLinks(
   locale: string,
   t: (
-    key: "home" | "products" | "electric" | "sim" | "about" | "news",
+    key:
+      | "home"
+      | "products"
+      | "electric"
+      | "sim"
+      | "about"
+      | "news"
+      | "careers",
   ) => string,
 ) {
   return [
@@ -20,5 +27,6 @@ export function navLinks(
     { href: `/${locale}/san-pham/sim`, label: t("sim"), icon: "📱" },
     { href: `/${locale}/gioi-thieu`, label: t("about"), icon: "ℹ️" },
     { href: `/${locale}/tin-tuc`, label: t("news"), icon: "📰" },
+    { href: `/${locale}/tuyen-dung`, label: t("careers"), icon: "💼" },
   ];
 }

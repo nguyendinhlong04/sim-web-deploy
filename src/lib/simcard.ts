@@ -231,7 +231,8 @@ async function get<T>(
   revalidate = 60,
   nullStatuses: number[] = [],
 ): Promise<T | null> {
-  const url = `${SIMCARD_URL}/api/app${path}?${new URLSearchParams(params)}`;
+  const base = path.startsWith("/api/") ? "" : "/api/app";
+  const url = `${SIMCARD_URL}${base}${path}?${new URLSearchParams(params)}`;
   const request = () =>
     fetch(url, {
       next: { revalidate },
@@ -366,6 +367,34 @@ export function getEvent(locale: string, id: string) {
     300,
     [403],
   );
+}
+
+export type Job = {
+  id: number;
+  workCountry: string;
+  employmentType: "full_time" | "contract" | "part_time";
+  japaneseLevel: "none" | "n5" | "n4" | "n3" | "n2" | "n1";
+  headcount: number | null;
+  /** Last day to apply in Japan, yyyy-MM-dd. */
+  deadline: string | null;
+  /** The form must ask for nationality and residence status. */
+  askResidence: boolean;
+  /** Text staff wrote, by field name. The list has title, location and salary. */
+  text: Record<string, string | null>;
+};
+
+/** Open jobs. Empty when the SimCard server does not have recruitment yet. */
+export async function getJobs(locale: string): Promise<Job[]> {
+  const res = await get<{ items: Job[] }>("/api/public/recruit/jobs", {
+    lang: apiLang(locale),
+  });
+  return res?.items ?? [];
+}
+
+/** Null once the job no longer takes applications. */
+export async function getJob(locale: string, id: string): Promise<Job | null> {
+  if (!/^\d{1,9}$/.test(id)) return null;
+  return get<Job>(`/api/public/recruit/jobs/${id}`, { lang: apiLang(locale) });
 }
 
 export function getContentPage(locale: string, slug: string) {

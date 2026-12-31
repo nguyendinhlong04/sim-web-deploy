@@ -57,6 +57,16 @@ export function calendarDay(iso: string, locale: string) {
   };
 }
 
+export function jobPath(locale: string, id: number | string): string {
+  return `/${locale}/tuyen-dung/${encodeURIComponent(id)}`;
+}
+
+/** Country name in the reader's language, from a two-letter code. */
+export function countryName(code: string, locale: string): string {
+  const upper = code.toUpperCase();
+  return new Intl.DisplayNames([locale], { type: "region" }).of(upper) ?? upper;
+}
+
 export function eventPath(locale: string, id: number | string): string {
   return `/${locale}/su-kien/${encodeURIComponent(id)}`;
 }

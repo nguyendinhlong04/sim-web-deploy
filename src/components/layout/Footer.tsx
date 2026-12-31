@@ -80,6 +80,13 @@ export default function Footer({ locale, company, categories }: FooterProps) {
             >
               {tNav("news")}
             </Link>
+            <Link
+              href={`/${locale}/tuyen-dung`}
+              prefetch={false}
+              className="text-sm text-white/80 transition-colors hover:text-white"
+            >
+              {tNav("careers")}
+            </Link>
           </nav>
 
           <div className="flex flex-col gap-[11px]">
