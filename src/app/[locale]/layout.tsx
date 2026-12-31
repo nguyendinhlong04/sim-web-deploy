@@ -80,11 +80,14 @@ export default async function LocaleLayout(
   ]);
   const categories = allCategories.filter((c) => c.productCount > 0);
 
+  // Only the recruitment pages use these texts; they add them back themselves.
+  const { Recruit: _recruit, ...clientMessages } = messages;
+
   const chatTranslations =
     (messages as Record<string, Record<string, string>>).Chat || {};
 
   return (
-    <NextIntlClientProvider locale={params.locale} messages={messages}>
+    <NextIntlClientProvider locale={params.locale} messages={clientMessages}>
       <Analytics />
       <SiteStructuredData locale={params.locale} company={company} />
       <Header
