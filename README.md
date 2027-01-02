@@ -1,6 +1,6 @@
 # skymobile.jp
 
-Next.js 15 (App Router) website in 9 languages. It has no database: products,
+Next.js 16 (App Router) website in 9 languages. It has no database: products,
 prices, promotions, news, events, FAQs and company details all come from the
 SimCard backend, through the same `/api/app/*` endpoints as the customer app
 (`docs/mobile-app/API-CONTRACT.md` in the SimCard repository). Staff edit
