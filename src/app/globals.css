@@ -70,6 +70,185 @@ body {
   animation: heroFadeIn 0.6s ease-out both;
 }
 
+/* ── Motion: same feel and timings as the customer app ─────────────── */
+:root {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Everything that can be tapped gives a little. */
+:is(a, summary):active {
+  scale: 0.98;
+}
+button:not(:disabled, .photo-zoom-tap):active {
+  scale: 0.97;
+}
+
+[data-reveal] {
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.24s var(--ease-out);
+}
+[data-reveal="wait"] {
+  opacity: 0;
+  translate: 0 12px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+  60% {
+    scale: 1.06;
+  }
+}
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes draw-bar {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes drift {
+  to {
+    translate: 0 50%;
+  }
+}
+@keyframes shine {
+  from {
+    translate: -140px 0;
+  }
+  to {
+    translate: 100cqw 0;
+  }
+}
+
+.rise {
+  animation: rise 0.24s var(--ease-out) backwards;
+}
+.chat-rise {
+  animation: rise 0.16s var(--ease-out) backwards;
+}
+.swap {
+  animation: swap 0.2s ease-out backwards;
+}
+.pop {
+  animation: pop 0.16s var(--ease-out) backwards;
+}
+.badge-pop {
+  animation: badge-pop 0.32s var(--ease-out) backwards;
+}
+.draw-check path {
+  stroke-dasharray: 24;
+  animation: draw-check 0.42s var(--ease-out) backwards;
+}
+.draw-bar {
+  transform-origin: left;
+}
+[data-reveal="in"] .draw-bar {
+  animation: draw-bar 0.45s var(--ease-out) backwards;
+}
+.photo-zoom[open] {
+  animation: pop 0.22s var(--ease-out) backwards;
+}
+/* A band of light that crosses a card once. */
+.shine {
+  container-type: inline-size;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 90px;
+  transform: skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.28),
+    transparent
+  );
+  animation: shine 0.9s ease-in-out both;
+}
+
+/* Cover pictures leave the screen at half speed. */
+@supports (animation-timeline: view()) {
+  .drift {
+    animation: drift linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+
+/* Answers slide open where the browser can measure them. */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.22s var(--ease-out),
+    content-visibility 0.22s allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* Home title on a seasonal picture. */
+.theme-hero[data-tone="light"] :is(h1, .theme-greeting) {
+  color: #fff;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(a, summary, button):active {
+    scale: none !important;
+  }
+  [data-reveal="wait"] {
+    opacity: 1;
+    translate: none;
+  }
+  :is(
+      .rise,
+      .chat-rise,
+      .pop,
+      .badge-pop,
+      .draw-bar,
+      .drift,
+      .photo-zoom,
+      .hero-animate
+    ),
+  .draw-check path {
+    animation: none !important;
+  }
+  .shine::after {
+    display: none;
+  }
+  details::details-content {
+    transition: none;
+  }
+}
+
 /* Phones: the order bar of a product page (OrderButtons) stays at the bottom. */
 @media (max-width: 767px) {
   .has-order-bar {

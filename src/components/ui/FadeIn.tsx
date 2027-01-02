@@ -1,50 +1,46 @@
 "use client";
 
-import { useRef, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type FadeInProps = {
   children: ReactNode;
   className?: string;
-  delay?: number;
+  as?: "div" | "section";
 };
 
+/**
+ * Rises into place the first time it is scrolled to (styles in globals.css).
+ * Only what is still below the screen is hidden, and only once the script runs,
+ * so the page is complete without it.
+ */
 export default function FadeIn({
   children,
-  className = "",
-  delay = 0,
+  className,
+  as: Box = "div",
 }: FadeInProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [state, setState] = useState<"wait" | "in">();
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(el);
-        }
+        // Above the screen counts as seen: the visitor jumped past it.
+        if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+          setState("in");
+          observer.disconnect();
+        } else setState("wait");
       },
-      { rootMargin: "-60px", threshold: 0 },
+      { rootMargin: "0px 0px -40px" },
     );
-
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : "translateY(32px)",
-        transition: `opacity 0.55s ease-out ${delay}s, transform 0.55s ease-out ${delay}s`,
-      }}
-    >
+    <Box ref={ref} data-reveal={state} className={className}>
       {children}
-    </div>
+    </Box>
   );
 }

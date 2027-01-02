@@ -75,7 +75,7 @@ export default function NavLinks({ links, categories }: Props) {
             {link(item)}
             {open && (
               // The padding keeps the pointer inside on its way to the list.
-              <div className="absolute -left-5 top-full z-50 pt-4">
+              <div className="pop absolute -left-5 top-full origin-top-left z-50 pt-4">
                 <div className="grid w-[460px] grid-cols-2 gap-1 rounded-[18px] border border-line bg-white p-3 shadow-pop">
                   {categories.map(({ key, name }) => {
                     const Icon = categoryIcon(key);

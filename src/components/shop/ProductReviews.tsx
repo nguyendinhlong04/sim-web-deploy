@@ -44,7 +44,7 @@ export default function ProductReviews({ reviews, shopName }: Props) {
                 <span className="w-6">{star}★</span>
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-soft">
                   <span
-                    className="block h-full rounded-full bg-accent"
+                    className="draw-bar block h-full rounded-full bg-accent"
                     style={{ width: `${(histogram[star - 1] / count) * 100}%` }}
                   />
                 </span>

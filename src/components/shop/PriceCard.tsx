@@ -35,7 +35,9 @@ export function PriceRow({
           </div>
           <div className="mt-[7px] flex flex-wrap items-baseline gap-2">
             <span
-              className={`text-[26px] font-semibold tracking-[-.02em] text-ink ${main ? "lg:text-[36px] lg:leading-none lg:text-accent" : "lg:text-[20px]"}`}
+              // A new price fades in; amounts never count up.
+              key={price}
+              className={`swap text-[26px] font-semibold tracking-[-.02em] text-ink ${main ? "lg:text-[36px] lg:leading-none lg:text-accent" : "lg:text-[20px]"}`}
             >
               {yen(price)}
             </span>

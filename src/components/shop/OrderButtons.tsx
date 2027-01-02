@@ -76,7 +76,7 @@ export default function OrderButtons({
     },
   };
   const storePicker = choosing && askStore && (
-    <div className="flex items-center gap-4 rounded-[14px] border border-accent/[.14] bg-[#F5F7FE] p-4">
+    <div className="rise flex items-center gap-4 rounded-[14px] border border-accent/[.14] bg-[#F5F7FE] p-4">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/app-qr.svg"

@@ -36,6 +36,15 @@ const config: Config = {
       boxShadow: {
         pop: "0 22px 48px -20px rgba(16,24,40,.25)",
       },
+      // `scale` belongs to the press effect in globals.css.
+      transitionProperty: {
+        DEFAULT:
+          "color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, scale",
+        colors:
+          "color, background-color, border-color, text-decoration-color, fill, stroke, scale",
+        opacity: "opacity, scale",
+        transform: "transform, scale",
+      },
       maxWidth: {
         container: "1200px",
       },

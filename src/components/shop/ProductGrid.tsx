@@ -1,4 +1,5 @@
 import ProductCard from "./ProductCard";
+import { ThemeSticker } from "@/components/theme/Decor";
 import type { ProductCardData } from "@/lib/simcard";
 
 type Props = { products: ProductCardData[]; className?: string };
@@ -9,8 +10,11 @@ export default function ProductGrid({
 }: Props) {
   return (
     <div className={`grid gap-3 sm:gap-4 lg:gap-[22px] ${className}`}>
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      {products.map((product, i) => (
+        <div key={product.id} className="relative grid min-w-0">
+          <ProductCard product={product} />
+          <ThemeSticker index={i} promo={product.flash !== null} />
+        </div>
       ))}
     </div>
   );

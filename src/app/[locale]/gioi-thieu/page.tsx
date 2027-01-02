@@ -34,8 +34,6 @@ const LEGAL = ["privacy", "terms", "dataDeletion"] as const;
 const CARD = "rounded-[16px] border border-[#E7EBF4] bg-white";
 const HEADING =
   "text-[17px] font-bold tracking-[-.01em] text-ink lg:text-[22px]";
-const REVEAL =
-  "motion-reduce:!transform-none motion-reduce:!opacity-100 motion-reduce:!transition-none";
 
 // Staff write this page in SimCard under the slug "about", as for the app.
 const loadAbout = cache((locale: string) => getContentPage(locale, "about"));
@@ -290,7 +288,7 @@ async function Introduction({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: "About" });
   return (
     <>
-      <FadeIn className={REVEAL}>
+      <FadeIn>
         <h2 className={HEADING}>{t("valuesTitle")}</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:mt-4 lg:grid-cols-4 lg:gap-4">
           {VALUES.map((key, i) => (
@@ -311,7 +309,7 @@ async function Introduction({ locale }: { locale: string }) {
         </div>
       </FadeIn>
 
-      <FadeIn className={REVEAL}>
+      <FadeIn>
         <h2 className={HEADING}>{t("ecoTitle")}</h2>
         <p className="mt-2 max-w-[760px] text-[15px] leading-[1.65] text-ink-2">
           {t("ecoIntro")}
@@ -337,7 +335,7 @@ async function Introduction({ locale }: { locale: string }) {
         </div>
       </FadeIn>
 
-      <FadeIn className={REVEAL}>
+      <FadeIn>
         <dl className="relative grid grid-cols-2 gap-x-4 gap-y-6 overflow-hidden rounded-[16px] bg-[linear-gradient(120deg,#14337F,#1E63D0)] px-5 py-6 lg:grid-cols-4 lg:px-10 lg:py-9">
           <span className="absolute -right-8 -top-9 h-[120px] w-[120px] rounded-full bg-white/[.07] lg:h-[200px] lg:w-[200px]" />
           {STATS.map((key) => (
@@ -353,7 +351,7 @@ async function Introduction({ locale }: { locale: string }) {
         </dl>
       </FadeIn>
 
-      <FadeIn className={REVEAL}>
+      <FadeIn>
         <h2 className={HEADING}>{t("historyTitle")}</h2>
         <ol className="mt-4 lg:mt-6 lg:grid lg:grid-cols-4 lg:gap-6">
           {HISTORY.map((key) => (

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, FileText, Upload, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import AskInChat from "./AskInChat";
+import { shake } from "@/lib/motion";
 import { SIMCARD_URL } from "@/lib/simcard";
 
 /** Residence statuses SimCard accepts, with the name printed on the card. */
@@ -91,6 +92,7 @@ export default function ApplyForm({
         .join(","),
     );
     first?.focus();
+    shake(first?.closest("label") ?? first);
   };
 
   const addFiles = (picked: File[]) => {
@@ -173,8 +175,8 @@ export default function ApplyForm({
   if (code) {
     return (
       <div className="flex flex-col items-center gap-5 py-6 text-center">
-        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-ok/10 text-ok">
-          <Check className="h-8 w-8" strokeWidth={2.4} aria-hidden />
+        <span className="badge-pop flex h-[72px] w-[72px] items-center justify-center rounded-full bg-ok/10 text-ok">
+          <Check className="draw-check h-8 w-8" strokeWidth={2.4} aria-hidden />
         </span>
         <h1
           ref={done}
