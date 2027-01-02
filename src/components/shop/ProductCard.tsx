@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { categoryIcon } from "./category-icons";
 import Price from "./Price";
@@ -9,6 +10,7 @@ import type { ProductCardData } from "@/lib/simcard";
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const t = useTranslations("Shop");
+  const rental = useTranslations("Rental");
   const common = useTranslations("Common");
   const locale = useLocale();
   const isSim = product.categoryKey === "sim";
@@ -99,6 +101,19 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
                   {t("saveUpTo", { amount: yen(planSummary.maxSaving) })}
                 </span>
               )}
+            </p>
+          )}
+          {planSummary?.rentalFrom != null && (
+            <p className="mt-1.5 flex items-start gap-1 text-xs font-semibold leading-[1.45] text-[#11633F]">
+              <Undo2
+                className="mt-[2.5px] h-3 w-3 shrink-0"
+                strokeWidth={2.4}
+              />
+              <span className="min-w-0">
+                {rental("cardFrom", {
+                  price: `${yen(planSummary.rentalFrom)}${t("perMonth")}`,
+                })}
+              </span>
             </p>
           )}
           {product.inStock === false && (
