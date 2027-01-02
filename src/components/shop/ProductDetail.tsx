@@ -72,7 +72,7 @@ export default function ProductDetail({ product, assurances }: Props) {
       ) : plan.priceUnit === "once" && plans.length === 1 ? (
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-4xl font-semibold tracking-[-.025em] text-ink lg:text-[42px] lg:text-accent">
+            <span key={plan.price} className="swap text-4xl font-semibold tracking-[-.025em] text-ink lg:text-[42px] lg:text-accent">
               {yen(plan.price)}
             </span>
             {plan.originalPrice !== null && (

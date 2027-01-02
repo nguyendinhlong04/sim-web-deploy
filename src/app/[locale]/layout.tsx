@@ -11,6 +11,8 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ReferralNote from "@/components/shop/Referral";
 import { StoreUrlsProvider } from "@/components/shop/StoreLinks";
+import ThemeProvider from "@/components/theme/ThemeProvider";
+import { ThemeStrip } from "@/components/theme/Decor";
 import Analytics from "@/components/seo/Analytics";
 import SiteStructuredData from "@/components/seo/SiteStructuredData";
 import { getCategories, getCompany } from "@/lib/simcard";
@@ -96,12 +98,22 @@ export default async function LocaleLayout(
         categories={categories}
       />
       <StoreUrlsProvider value={company.storeUrls}>
-        <main className="mx-auto w-full max-w-container overflow-x-clip px-4 py-10 sm:px-8">
-          {company.features.affiliate && company.features.signup && (
-            <ReferralNote />
-          )}
-          {children}
-        </main>
+        <ThemeProvider
+          themes={company.themes}
+          locale={params.locale}
+          renderedAt={Date.now()}
+        >
+          {/* Clips at the window, so the home picture can reach both edges. */}
+          <div className="overflow-x-clip">
+            <main className="mx-auto w-full max-w-container px-4 py-10 sm:px-8">
+              {company.features.affiliate && company.features.signup && (
+                <ReferralNote />
+              )}
+              {children}
+            </main>
+          </div>
+          <ThemeStrip />
+        </ThemeProvider>
         <Footer
           locale={params.locale}
           company={company}

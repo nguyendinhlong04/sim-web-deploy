@@ -170,6 +170,7 @@ export default function LanguageSwitcher() {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         >
           <path d="M6 9l6 6 6-6" />
         </svg>
@@ -181,7 +182,7 @@ export default function LanguageSwitcher() {
             className="fixed inset-0 z-[55]"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 top-[calc(100%+8px)] z-[60] w-[212px] rounded-[14px] border border-line bg-white p-1.5 shadow-[0_22px_48px_-20px_rgba(16,24,40,.34)]">
+          <div className="pop absolute right-0 top-[calc(100%+8px)] origin-top-right z-[60] w-[212px] rounded-[14px] border border-line bg-white p-1.5 shadow-[0_22px_48px_-20px_rgba(16,24,40,.34)]">
             {LANGS.map((lang) =>
               lang.code === locale ? (
                 <button

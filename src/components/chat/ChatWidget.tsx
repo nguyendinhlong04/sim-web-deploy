@@ -150,8 +150,8 @@ export default function ChatWidget({ locale, translations }: ChatWidgetProps) {
         <div
           className={
             isMobile
-              ? "fixed inset-0 z-[9999]"
-              : "fixed bottom-6 right-6 z-[9999]"
+              ? "rise fixed inset-0 z-[9999]"
+              : "pop fixed bottom-6 right-6 z-[9999] origin-bottom-right"
           }
         >
           <ChatWindow

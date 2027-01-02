@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { shake } from "@/lib/motion";
 import { apiLang } from "@/lib/simcard";
 
 type Coverage = {
@@ -36,7 +37,8 @@ export default function HikariCoverage({ productId }: { productId: number }) {
       });
       const res = await fetch(`/api/simcard/hikari/coverage-check?${query}`);
       if (res.ok) setCoverage(await res.json());
-      else
+      else {
+        shake(document.getElementById("hikari-postal"));
         setError(
           t(
             res.status === 400 || res.status === 404
@@ -44,6 +46,7 @@ export default function HikariCoverage({ productId }: { productId: number }) {
               : "tryAgain",
           ),
         );
+      }
     } catch {
       setError(t("tryAgain"));
     } finally {
@@ -80,7 +83,7 @@ export default function HikariCoverage({ productId }: { productId: number }) {
       <div aria-live="polite" className="text-sm">
         {error && <p className="mt-3 text-danger">{error}</p>}
         {coverage && (
-          <div className="mt-3 text-ink-2">
+          <div className="rise mt-3 text-ink-2">
             <p>
               {coverage.prefecture}
               {coverage.city}

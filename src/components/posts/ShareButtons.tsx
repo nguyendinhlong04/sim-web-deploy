@@ -53,7 +53,7 @@ export default function ShareButtons({ url, title }: ShareButtonsProps) {
         title={t("copyLink")}
       >
         {copied ? (
-          <Check size={15} strokeWidth={1.7} className="text-ok" />
+          <Check size={15} strokeWidth={1.7} className="draw-check text-ok" />
         ) : (
           <Link2 size={15} strokeWidth={1.7} />
         )}

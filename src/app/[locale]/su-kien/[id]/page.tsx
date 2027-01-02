@@ -105,14 +105,14 @@ export default async function EventPage(props: Props) {
         ← {pages("news")}
       </Link>
 
-      <div className="mt-6 overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#14337F,#1E63D0)]">
+      <div className="mt-6 overflow-clip rounded-[24px] bg-[linear-gradient(135deg,#14337F,#1E63D0)]">
         {event.coverUrl && (
-          <div className="relative aspect-[2/1] w-full">
+          <div className="relative aspect-[2/1] w-full overflow-clip">
             <ShopImage
               src={event.coverUrl}
               alt=""
               sizes="(max-width: 880px) 100vw, 820px"
-              className="object-cover"
+              className="drift object-cover"
               priority
             />
           </div>

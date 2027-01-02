@@ -1,3 +1,4 @@
+import type { Theme } from "./theme";
 /**
  * Everything the public site shows comes from the SimCard API that also feeds
  * the SKY MOBILE customer app (contract: SimCard repo,
@@ -245,6 +246,8 @@ export type Company = {
   links: { label: string; url: string }[];
   /** App features staff have switched on or off, by flag name. */
   features: Record<string, boolean>;
+  /** Seasonal decorations running now or starting soon. */
+  themes: Theme[];
 };
 
 export type Reviews = {
@@ -507,6 +510,7 @@ export async function getCompany(): Promise<Company> {
     storeUrls: Company["storeUrls"];
     contacts: Record<string, string | null>;
     features: Record<string, boolean>;
+    themes?: Theme[] | null;
   }>("/public/bootstrap", { lang: "ja" });
 
   return {
@@ -517,6 +521,7 @@ export async function getCompany(): Promise<Company> {
     email: res.supportEmail,
     storeUrls: res.storeUrls,
     features: res.features,
+    themes: res.themes ?? [],
     links: Object.entries(CONTACT_LABELS).flatMap(([key, label]) => {
       const url = res.contacts[key];
       return url ? [{ label, url }] : [];

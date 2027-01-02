@@ -1,6 +1,7 @@
 "use client";
 
 import { Gift, Hash, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAppStore } from "./StoreLinks";
 import { GET_APP_URL, type Company } from "@/lib/simcard";
@@ -11,6 +12,9 @@ const FEATURES = [
   { key: "affiliate", Icon: Users },
 ] as const;
 
+// Until the page is loaded again: coming back to the home page stays calm.
+let shone = false;
+
 /** What only the app offers. Follows the feature switches in SimCard. */
 export default function AppFeatures({
   enabled,
@@ -19,6 +23,24 @@ export default function AppFeatures({
 }) {
   const t = useTranslations("Shop");
   const { phoneUrl, stores } = useAppStore();
+  const card = useRef<HTMLElement>(null);
+  const [shining, setShining] = useState(false);
+
+  useEffect(() => {
+    if (!card.current || shone) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        shone = true;
+        setShining(true);
+        observer.disconnect();
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(card.current);
+    return () => observer.disconnect();
+  }, []);
+
   const features = FEATURES.filter(({ key }) => enabled[key]);
   const links =
     phoneUrl || stores.length === 0
@@ -27,7 +49,10 @@ export default function AppFeatures({
   if (features.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#0E2450_0%,#1E63D0_72%,#2BA8CF_100%)] p-5 sm:p-7 lg:p-8">
+    <section
+      ref={card}
+      className={`${shining ? "shine" : ""} relative overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#0E2450_0%,#1E63D0_72%,#2BA8CF_100%)] p-5 sm:p-7 lg:p-8`}
+    >
       <span className="absolute -right-7 -top-10 h-[142px] w-[142px] rounded-full bg-white/[.09] lg:h-[220px] lg:w-[220px]" />
       <span className="absolute -bottom-[52px] -left-6 h-[104px] w-[104px] rounded-full bg-white/[.06]" />
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">

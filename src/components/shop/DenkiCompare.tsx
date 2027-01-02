@@ -165,7 +165,11 @@ export default function DenkiCompare() {
                 <option value="switch">{t("moveSwitch")}</option>
               </select>
             </label>
-            <div className="flex rounded-[11px] bg-line-soft p-1">
+            <div className="relative flex rounded-[11px] bg-line-soft p-1">
+              <span
+                aria-hidden
+                className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[8px] bg-white shadow-sm transition-transform duration-200 ${unit === "kwh" ? "translate-x-full" : ""}`}
+              />
               {(["bill", "kwh"] as const).map((option) => (
                 <button
                   key={option}
@@ -176,9 +180,9 @@ export default function DenkiCompare() {
                     setUsage("");
                     setResult(null);
                   }}
-                  className={`min-w-0 flex-1 rounded-[8px] px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`relative min-w-0 flex-1 rounded-[8px] px-3 py-2 text-xs font-semibold transition-colors ${
                     unit === option
-                      ? "bg-white text-ink shadow-sm"
+                      ? "text-ink"
                       : "text-ink-3"
                   }`}
                 >

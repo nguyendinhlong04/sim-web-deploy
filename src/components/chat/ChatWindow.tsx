@@ -696,7 +696,13 @@ export default function ChatWindow({
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={msg.pending ? "opacity-60" : undefined}
+                className={
+                  msg.pending
+                    ? "chat-rise opacity-60"
+                    : msg.senderType !== "VISITOR" && isFresh(msg.createdAt)
+                      ? "chat-rise"
+                      : undefined
+                }
               >
                 <ChatBubble
                   senderType={msg.senderType}
@@ -746,6 +752,9 @@ export default function ChatWindow({
 }
 
 // Helpers
+/** Just arrived, unlike the older messages shown when the chat opens. */
+const isFresh = (sentAt: string) => Date.now() - Date.parse(sentAt) < 15_000;
+
 function getBrowserName(ua: string): string {
   if (ua.includes("Firefox")) return "Firefox";
   if (ua.includes("Edg")) return "Edge";

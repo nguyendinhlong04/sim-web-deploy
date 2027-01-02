@@ -85,12 +85,12 @@ export default async function ArticlePage(props: Props) {
           </div>
         </header>
         {article.coverUrl && (
-          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)] md:rounded-[24px]">
+          <div className="relative mt-8 aspect-[16/9] w-full overflow-clip rounded-[20px] bg-[repeating-linear-gradient(135deg,#F1F4F8_0_13px,#F7F9FC_13px_26px)] md:rounded-[24px]">
             <ShopImage
               src={article.coverUrl}
               alt=""
               sizes="(max-width: 880px) 100vw, 820px"
-              className="object-cover"
+              className="drift object-cover"
               priority
             />
           </div>

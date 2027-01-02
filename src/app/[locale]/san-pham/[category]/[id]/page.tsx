@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { deviceOf } from "@/components/explore/device";
 import StructuredData from "@/components/seo/StructuredData";
 import AssuranceCard from "@/components/shop/AssuranceCard";
+import FadeIn from "@/components/ui/FadeIn";
 import { categoryIcon } from "@/components/shop/category-icons";
 import HikariPlans from "@/components/shop/HikariPlans";
 import OrderButtons from "@/components/shop/OrderButtons";
@@ -432,16 +433,18 @@ export default async function ProductPage(props: Props) {
       )}
 
       {reviews && reviews.summary.count > 0 && (
-        <ProductReviews reviews={reviews} shopName={company.name} />
+        <FadeIn>
+          <ProductReviews reviews={reviews} shopName={company.name} />
+        </FadeIn>
       )}
 
       {related.length > 0 && (
-        <section className="mt-14 lg:mt-16">
+        <FadeIn as="section" className="mt-14 lg:mt-16">
           <h2 className="mb-7 text-[26px] font-semibold tracking-[-.02em] text-ink">
             {labels("relatedProducts")}
           </h2>
           <ProductGrid products={related} />
-        </section>
+        </FadeIn>
       )}
     </article>
   );

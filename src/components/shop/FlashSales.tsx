@@ -6,6 +6,7 @@ import FlashNote from "./FlashNote";
 import Price from "./Price";
 import { categoryIcon } from "./category-icons";
 import ShopImage from "./ShopImage";
+import { ThemeSticker } from "@/components/theme/Decor";
 import { productPath } from "@/lib/format";
 import type { FlashSale, ProductCardData } from "@/lib/simcard";
 
@@ -41,7 +42,7 @@ export default function FlashSales({ sales, products }: Props) {
       <div
         className={`mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3.5 ${sales.length % 6 === 0 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
       >
-        {sales.map((sale) => {
+        {sales.map((sale, i) => {
           const Icon = categoryIcon(sale.categoryKey);
           // For a monthly product the sale price is what is paid on delivery.
           const monthly =
@@ -58,7 +59,7 @@ export default function FlashSales({ sales, products }: Props) {
               key={sale.id}
               href={productPath(locale, { ...sale, id: sale.productId })}
               prefetch={false}
-              className="flex min-w-0 flex-col rounded-[13px] border border-[#E7EBF4] bg-white p-2.5 transition-colors duration-200 hover:border-danger/50 lg:p-3"
+              className="relative flex min-w-0 flex-col rounded-[13px] border border-[#E7EBF4] bg-white p-2.5 transition-colors duration-200 hover:border-danger/50 lg:p-3"
             >
               <span className="relative flex aspect-[3/2] items-center justify-center overflow-hidden rounded-[9px] bg-[#EEF3FB]">
                 {sale.imageUrl ? (
@@ -94,7 +95,7 @@ export default function FlashSales({ sales, products }: Props) {
                   <>
                     <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#FBE3DE]">
                       <span
-                        className="block h-full rounded-full bg-[linear-gradient(90deg,#F0553B,#D0322E)]"
+                        className="draw-bar block h-full rounded-full bg-[linear-gradient(90deg,#F0553B,#D0322E)]"
                         style={{ width: `${Math.min(100, soldPercent)}%` }}
                       />
                     </span>
@@ -104,6 +105,7 @@ export default function FlashSales({ sales, products }: Props) {
                   </>
                 )}
               </span>
+              <ThemeSticker index={i} promo />
             </Link>
           );
         })}
