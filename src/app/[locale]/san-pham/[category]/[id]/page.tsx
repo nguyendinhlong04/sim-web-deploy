@@ -132,7 +132,7 @@ export default async function ProductPage(props: Props) {
         const plan =
           productId === product.id
             ? product
-            : await getProduct(locale, String(productId)).catch(() => null);
+            : await getProduct(locale, String(productId), 300).catch(() => null);
         return [productId, assurancesOf(plan?.policies ?? [])] as const;
       }),
     ),
@@ -316,6 +316,7 @@ export default async function ProductPage(props: Props) {
               product={{
                 id: product.id,
                 name: product.name,
+                categoryKey: product.categoryKey,
                 price: product.price,
                 originalPrice: product.originalPrice,
                 priceUnit: product.priceUnit,

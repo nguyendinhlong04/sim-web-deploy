@@ -51,9 +51,10 @@ const discount = (price: number, usual: number | null) =>
 
 /** `t`: chữ nhóm "Shop". */
 export function priceBoard(product: ProductDetailData, words: ExploreCopy['price'], t: Translate): PriceBoard {
-  // API đặt sản phẩm đang xem lên đầu.
-  const plans: Plan[] = product.planOptions.length
-    ? product.planOptions
+  // API đặt sản phẩm đang xem lên đầu. Trang 3D chỉ bán, không cho thuê (như app).
+  const buys = product.planOptions.filter((plan) => !plan.rental);
+  const plans: Plan[] = buys.length
+    ? buys
     : [{ ...product, productId: product.id, label: null, months: null, saving: null }];
   const row = (plan: Plan): PriceRow => ({
     id: plan.productId,

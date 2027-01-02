@@ -8,8 +8,9 @@ import BesideGallery from "./BesideGallery";
 import FlashNote from "./FlashNote";
 import OrderButtons from "./OrderButtons";
 import { PriceCard, PriceRow } from "./PriceCard";
+import { RentalPrices, RentalSteps, RentalTerms } from "./RentalParts";
 import { appPath } from "@/lib/app-links";
-import { shopDate, yen } from "@/lib/format";
+import { productPath, shopDate, yen } from "@/lib/format";
 import type { Assurance } from "@/lib/assurance";
 import type { PlanOption, ProductDetailData } from "@/lib/simcard";
 
@@ -18,6 +19,7 @@ type Props = {
     ProductDetailData,
     | "id"
     | "name"
+    | "categoryKey"
     | "price"
     | "originalPrice"
     | "priceUnit"
@@ -36,6 +38,7 @@ type Props = {
 /** Price, ways to pay and order buttons. Numbers follow the selected plan. */
 export default function ProductDetail({ product, assurances }: Props) {
   const t = useTranslations("Shop");
+  const rental = useTranslations("Rental");
   const locale = useLocale();
   const plans: PlanOption[] = product.planOptions.length
     ? product.planOptions
@@ -48,8 +51,14 @@ export default function ProductDetail({ product, assurances }: Props) {
           compareTotal: null,
           saving: null,
           returnSupport: null,
+          rental: null,
         },
       ];
+  // Every rental term is a plan of its own; they share one "Rental" button.
+  const buys = plans.filter((p) => !p.rental);
+  const rents = plans
+    .filter((p) => p.rental)
+    .sort((a, b) => (a.rental!.minMonths ?? 0) - (b.rental!.minMonths ?? 0));
   // The API lists the product being viewed first.
   const [selectedId, setSelectedId] = useState(plans[0].productId);
   const plan = plans.find((p) => p.productId === selectedId) ?? plans[0];
@@ -58,7 +67,9 @@ export default function ProductDetail({ product, assurances }: Props) {
 
   return (
     <div>
-      {plan.priceUnit === "once" && plans.length === 1 ? (
+      {plan.rental ? (
+        <RentalPrices plan={plan} />
+      ) : plan.priceUnit === "once" && plans.length === 1 ? (
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
             <span key={plan.price} className="swap text-4xl font-semibold tracking-[-.025em] text-ink lg:text-[42px] lg:text-accent">
@@ -121,23 +132,21 @@ export default function ProductDetail({ product, assurances }: Props) {
         <AssuranceCard items={assurances[plan.productId] ?? []} />
       </BesideGallery>
 
-      {plans.length > 1 && (
+      {plans.length > 1 && buys.length > 0 && (
         <div className="mt-6" role="group" aria-label={t("choosePlan")}>
           <div className="font-mono text-[11px] uppercase tracking-[.08em] text-[#9AA3B2]">
             {t("choosePlan")}
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-x-[9px] gap-y-4 sm:grid-cols-3">
-            {plans.map((option) => (
+          <div
+            className={`mt-4 grid grid-cols-2 gap-x-[9px] gap-y-4 ${buys.length === 3 && rents.length > 0 ? "" : "sm:grid-cols-3"}`}
+          >
+            {buys.map((option) => (
               <button
                 key={option.productId}
                 type="button"
                 aria-pressed={option === plan}
                 onClick={() => setSelectedId(option.productId)}
-                className={`relative rounded-[12px] px-2 py-[11px] text-center text-[13.5px] leading-tight transition-colors ${
-                  option === plan
-                    ? "border-[1.4px] border-accent bg-accent/[.05] font-semibold text-accent"
-                    : "border border-line font-medium text-ink-2 hover:border-ink"
-                }`}
+                className={planButton(option === plan)}
               >
                 {option.label}
                 <span className="mt-1 block text-[12px] font-medium text-ink-2">
@@ -156,11 +165,53 @@ export default function ProductDetail({ product, assurances }: Props) {
                 )}
               </button>
             ))}
+            {rents.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={!!plan.rental}
+                onClick={() => {
+                  if (plan.rental) return;
+                  // The shortest term commits the renter to the least.
+                  const first =
+                    rents.find((p) => p.inStock !== false) ?? rents[0];
+                  setSelectedId(first.productId);
+                }}
+                className={planButton(!!plan.rental)}
+              >
+                {rents.length > 1 ? rental("label") : rents[0].label}
+                <span className="mt-1 block text-[12px] font-medium text-ink-2">
+                  {rents.length > 1
+                    ? rental("from", {
+                        price: `${yen(Math.min(...rents.map((p) => p.price)))}${t("perMonth")}`,
+                      })
+                    : `${yen(rents[0].price)}${t("perMonth")}`}
+                </span>
+                {rents.every((p) => p.inStock === false) && (
+                  <span className="mt-1 block text-[11px] text-danger">
+                    {t("soldOut")}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         </div>
       )}
+      {plan.rental && rents.length > 1 && (
+        <RentalTerms
+          rents={rents}
+          selectedId={plan.productId}
+          onSelect={setSelectedId}
+        />
+      )}
+      {plan.rental && (
+        <BesideGallery>
+          <RentalSteps
+            contractUrl={`${productPath(locale, { categoryKey: product.categoryKey, id: plan.productId })}/hop-dong-thue`}
+          />
+        </BesideGallery>
+      )}
 
-      {plan.requiresDocuments && (
+      {plan.requiresDocuments && !plan.rental && (
         <p className="mt-5 rounded-[12px] border border-accent/[.14] bg-accent/5 px-3.5 py-3 text-[12.5px] leading-[1.5] text-[#3F4754]">
           {t("documentsNeeded")}
         </p>
@@ -185,12 +236,20 @@ export default function ProductDetail({ product, assurances }: Props) {
             </>
           }
           soldOut={soldOut}
+          orderLabel={plan.rental ? rental("order") : undefined}
           chatDraft={t("chatDraft", { product: title })}
         />
       </div>
     </div>
   );
 }
+
+const planButton = (selected: boolean) =>
+  `relative rounded-[12px] px-2 py-[11px] text-center text-[13.5px] leading-tight transition-colors ${
+    selected
+      ? "border-[1.4px] border-accent bg-accent/[.05] font-semibold text-accent"
+      : "border border-line font-medium text-ink-2 hover:border-ink"
+  }`;
 
 /** What a prepaid plan costs next to paying by the month, as in the app. */
 function PrepaidRows({ plan }: { plan: PlanOption }) {

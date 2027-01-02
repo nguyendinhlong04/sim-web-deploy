@@ -13,6 +13,8 @@ export function PriceCard({ children }: { children: ReactNode }) {
 type RowProps = {
   label: string;
   price: number;
+  /** "/month" after the price. */
+  unit?: string;
   originalPrice: number | null;
   /** The price that decides, set larger and in the brand colour. */
   main?: boolean;
@@ -22,6 +24,7 @@ type RowProps = {
 export function PriceRow({
   label,
   price,
+  unit,
   originalPrice,
   main,
   children,
@@ -41,6 +44,7 @@ export function PriceRow({
             >
               {yen(price)}
             </span>
+            {unit && <span className="text-[13px] text-ink-2">{unit}</span>}
             {originalPrice !== null && (
               <s className="text-[13px] text-[#A6AEBB]">{yen(originalPrice)}</s>
             )}

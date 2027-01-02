@@ -13,6 +13,22 @@ export const SIMCARD_URL = (
 /** Opens the right store on a phone and shows a QR code on a computer. */
 export const GET_APP_URL = `${SIMCARD_URL}/get-app`;
 
+/**
+ * The API lists rental plans only for app versions that can sign the rental
+ * contract. Visitors here install the newest app before they rent.
+ */
+export const SIMCARD_HEADERS = { "X-App-Version": "99.0.0" };
+
+/**
+ * That version also unlocks eSIMs, which this site does not sell yet: leave
+ * them out when staff open them to everyone.
+ */
+export function withoutEsim<T extends { simTypes?: string[] }>(items: T[]) {
+  return items.filter(
+    ({ simTypes }) => !simTypes?.length || simTypes.includes("physical"),
+  );
+}
+
 export type Flash = {
   id: number;
   target: "selling" | "billing" | "gift";
@@ -45,10 +61,14 @@ export type ProductCardData = {
     count: number;
     prepaidFrom: number | null;
     maxSaving: number | null;
+    /** Lowest monthly rent; null when it cannot be rented. */
+    rentalFrom: number | null;
   } | null;
   promotion: string | null;
   /** null = the shop does not check stock for this product. */
   inStock: boolean | null;
+  simType?: "physical" | "esim" | null;
+  simTypes?: string[];
   /** Flash-sale price of a monthly product, paid on delivery. */
   flashFirstPayment?: { price: number; originalPrice: number | null };
 };
@@ -69,8 +89,41 @@ export type PlanOption = {
   returnSupport: string | null;
   flash: Flash | null;
   inStock: boolean | null;
+  simType?: "physical" | "esim" | null;
   requiresDocuments: boolean;
+  /** Set when this plan is renting the device, not buying it. */
+  rental: Rental | null;
 };
+
+export type Rental = {
+  /** null = no fixed term. */
+  minMonths: number | null;
+  /** Paid once when the renter stops before the term ends. */
+  cancelFee: number | null;
+};
+
+/** The rental contract before the renter's details are filled in. */
+export type RentalContract = {
+  title: string;
+  company: { name: string; brand: string | null };
+  device: { name: string };
+  terms: {
+    monthlyFee: number;
+    firstPayment: number;
+    billingDay: number | null;
+    firstBillingDate: string | null;
+    minMonths: number | null;
+    minEndDate: string | null;
+    cancelFee: number | null;
+    trialDays: number;
+  };
+  mustKnow: string[];
+  body: ContractBlock[];
+  /** The Japanese text, which is the binding one. */
+  bodyJa: ContractBlock[];
+};
+
+export type ContractBlock = { type: string; text: string | null };
 
 export type HikariCell = {
   adminFee: number | null;
@@ -238,6 +291,7 @@ async function get<T>(
   const url = `${SIMCARD_URL}${base}${path}?${new URLSearchParams(params)}`;
   const request = () =>
     fetch(url, {
+      headers: SIMCARD_HEADERS,
       next: { revalidate },
       signal: AbortSignal.timeout(8_000),
     });
@@ -260,8 +314,9 @@ async function getRequired<T>(...args: Parameters<typeof get>): Promise<T> {
   return data;
 }
 
-export function getHome(locale: string) {
-  return getRequired<Home>("/home", { lang: apiLang(locale) });
+export async function getHome(locale: string) {
+  const home = await getRequired<Home>("/home", { lang: apiLang(locale) });
+  return { ...home, featured: withoutEsim(home.featured) };
 }
 
 export function getCategories(locale: string) {
@@ -286,7 +341,7 @@ export async function getProducts(locale: string, category = "all") {
     items.push(...res.items);
     if (!res.hasMore) break;
   }
-  return items.map((product) => {
+  return withoutEsim(items).map((product) => {
     // The product list says a flash sale is on, but not its price.
     const sale = flashSales.find((s) => s.productId === product.id);
     return sale && product.priceUnit === "month" && sale.priceUnit === "once"
@@ -301,10 +356,27 @@ export async function getProducts(locale: string, category = "all") {
   });
 }
 
-export function getProduct(locale: string, id: string) {
-  return get<ProductDetailData>(`/catalog/products/${id}`, {
-    lang: apiLang(locale),
-  });
+export async function getProduct(locale: string, id: string, revalidate = 60) {
+  const product = await get<ProductDetailData>(
+    `/catalog/products/${id}`,
+    { lang: apiLang(locale) },
+    revalidate,
+  );
+  if (!product || product.simType === "esim") return null;
+  return {
+    ...product,
+    planOptions: product.planOptions.filter((p) => p.simType !== "esim"),
+  };
+}
+
+/** Null when the product is not for rent. */
+export function getRentalContract(locale: string, id: string) {
+  return get<RentalContract>(
+    `/rentals/products/${id}/contract`,
+    { lang: apiLang(locale) },
+    300,
+    [409],
+  );
 }
 
 /** Approved reviews; null when staff have turned reviews off in the app. */
